@@ -610,8 +610,10 @@ def build(ui):
                     c.read_only = True
                 elif isinstance(c, ft.CupertinoSlidingSegmentedButton):
                     c.disabled = True
-        ui_helpers.show_dialog(page, dlg)
-        _viewer_split_front(dlg)
+        # Panneau à droite dans la zone Tâches, pas un dialogue modal :
+        # mails, onglets et barre du bas restent accessibles (retour
+        # user). Les callbacks lisent `dlg` à l'appel : le rebinder suffit.
+        dlg = _details_show(dlg)
 
         def _load_content():
             raw = _notion_call(
@@ -1447,6 +1449,39 @@ def build(ui):
                 "\"Actualiser\"",
         on_change=_kanban_toggle_auto_sync)
 
+    details_slot = ft.Container(visible=False, right=8, top=8, bottom=8,
+                                width=660)
+
+    class _PanelDlg:
+        """Remplace le dialogue : « dlg.open = False » ferme le panneau."""
+
+        @property
+        def open(self):
+            return details_slot.visible
+
+        @open.setter
+        def open(self, value):
+            details_slot.visible = bool(value)
+            details_slot.update()
+
+    def _details_show(dlg):
+        dlg.content.height = None
+        dlg.content.expand = True
+        details_slot.content = ft.Container(
+            ft.Column([
+                dlg.title,
+                ft.Container(dlg.content, expand=True,
+                             padding=ft.Padding(24, 0, 24, 0)),
+                ft.Container(ft.Row(dlg.actions, wrap=True,
+                                    alignment=ft.MainAxisAlignment.END),
+                             padding=12)], spacing=8, expand=True),
+            bgcolor=DARK, border=ft.Border.all(1, GREY),
+            border_radius=CONSTANTS.BUTTON_RADIUS, expand=True,
+            clip_behavior=ft.ClipBehavior.HARD_EDGE)
+        details_slot.visible = True
+        page.update()
+        return _PanelDlg()
+
     kanban_surface = ft.Column([
         ft.Container(
             # Recherche d'abord (extensible), les 2 boutons tout à droite
@@ -1487,7 +1522,8 @@ def build(ui):
             # Centrées : marge gauche = marge droite (retour user).
             alignment=ft.MainAxisAlignment.CENTER,
             vertical_alignment=ft.CrossAxisAlignment.STRETCH,
-            scroll=ft.ScrollMode.AUTO), kanban_sync_veil], expand=True),
+            scroll=ft.ScrollMode.AUTO), details_slot, kanban_sync_veil],
+             expand=True),
     ], expand=True, spacing=0,
        # Sans ça, une Column ne force pas ses enfants à sa pleine largeur
        # (horizontal_alignment=START par défaut) : la Row des colonnes se
