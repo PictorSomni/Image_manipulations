@@ -74,7 +74,10 @@ def build(ui):
     agenda_month_label = ft.Text("", size=CONSTANTS.TEXT_SM, color=WHITE,
                                  weight=ft.FontWeight.W_600, width=160,
                                  text_align=ft.TextAlign.CENTER)
-    agenda_grid = ft.Column(expand=True, spacing=0)
+    # Défilable : les tiroirs (mails, notes…) passent par-dessus sans
+    # écraser les semaines (retour user).
+    agenda_grid = ft.Column(expand=True, spacing=0,
+                            scroll=ft.ScrollMode.AUTO)
     # Couleurs Notion -> palette Hub (options des select/multi_select).
     NOTION_COLORS = {"gray": GREY, "default": GREY, "purple": VIOLET,
                      "blue": BLUE, "green": GREEN, "red": RED,
@@ -331,6 +334,12 @@ def build(ui):
             rows.append(ft.Row(cells, expand=True, spacing=0,
                                vertical_alignment=(
                                    ft.CrossAxisAlignment.STRETCH)))
+        # Hauteur fixe = celle de la fenêtre sans tiroir ; ponytail : pas
+        # recalculée au redimensionnement, seulement au prochain rendu.
+        row_h = max(110, ((page.height or 900) - 250) / max(1, len(rows)))
+        for r in rows:
+            r.expand = False
+            r.height = row_h
         agenda_grid.controls = rows
 
     def _agenda_shift(months):
