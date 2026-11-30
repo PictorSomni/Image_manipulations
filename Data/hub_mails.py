@@ -606,29 +606,8 @@ def build(ui):
         return cards
 
     def _task_cards(refill, b):
-        """À faire et En cours : clic = fiche, pastille = état suivant."""
+        """Pour aujourd'hui, fichiers prêts, à prévenir : clic = fiche."""
         rows = hooks["kanban_rows"]()
-        (todo, todo_c), (doing, doing_c) = ui.KANBAN_ETATS[:2]
-        nxt = {todo: (doing, doing_c),
-               doing: ("Terminé", ui.KANBAN_ETAT_COLORS["Terminé"])}
-
-        def _advance(row, etat):
-            hooks["set_etat"](row, etat)
-            if etat == "Terminé":
-                notify_client(row,
-                              on_sent=lambda: hooks["set_prevenu"](row))
-            refill(b)
-
-        def _line(row):
-            etat, color = nxt[row["etat"]]
-            return ft.ListTile(
-                title=ft.Text(row["demande"] or "(sans titre)",
-                              color=WHITE),
-                trailing=ft.Button(
-                    etat.split(" /")[0], icon=ft.Icons.ARROW_FORWARD,
-                    color=DARK, bgcolor=color,
-                    on_click=lambda e, r=row, t=etat: _advance(r, t)),
-                on_click=lambda e, r=row: hooks["open_task"](r))
         cards = []
         # Terminées, client pas encore prévenu (comme la webapp).
         waiting = [r for r in rows if r["etat"] == "Terminé"
@@ -672,15 +651,12 @@ def build(ui):
                                  selectable=True),
                 trailing=ft.Row(btns, tight=True, spacing=0),
                 on_click=lambda e, r=row: hooks["open_task"](r))
-        # Le matin : ce qui part aujourd'hui, ce qui est prêt, à encaisser.
+        # Le matin : ce qui part aujourd'hui et ce qui est prêt.
         today = datetime.date.today().isoformat()
         open_ = [r for r in rows if r["etat"] != "Terminé"]
         urgent = [r for r in open_
                   if (r.get("deadline") or "9")[:10] <= today]
         ready = [r for r in open_ if r.get("projet") == "Fichiers prêts"]
-        unpaid = [r for r in rows if r["etat"] == "Terminé"
-                  and r.get("paye") == "Non payé"
-                  and r.get("prevenu") in ("Prévenu", "Viendra d'office")]
 
         def _plain(row):
             return ft.ListTile(
@@ -691,20 +667,13 @@ def build(ui):
                 on_click=lambda e, r=row: hooks["open_task"](r))
         for title, color, lst in (
                 ("Pour aujourd'hui", RED, urgent),
-                ("Fichiers prêts", CONSTANTS.COLOR_CARAMEL, ready),
-                ("À encaisser", YELLOW, unpaid)):
+                ("Fichiers prêts", CONSTANTS.COLOR_CARAMEL, ready)):
             if lst:
                 cards.append(_card(f"{title} · {len(lst)}", color,
                                    [_plain(r) for r in lst[:8]]))
         if waiting:
             cards.append(_card(f"À prévenir · {len(waiting)}", green,
                                [_wait_line(r) for r in waiting]))
-        for etat, color in ((todo, todo_c), (doing, doing_c)):
-            mine = [r for r in rows if r["etat"] == etat]
-            more = ([ft.Text(f"+ {len(mine) - 8} autres", color=LIGHT_GREY)]
-                    if len(mine) > 8 else [])
-            cards.append(_card(f"{etat} · {len(mine)}", color,
-                               [_line(r) for r in mine[:8]] + more))
         return cards
 
     def _text_of(ctl):
@@ -734,40 +703,6 @@ def build(ui):
                         color=WHITE, size=CONSTANTS.TEXT_LG),
                 ft.Text(f"Pluie {wx.get('rain', '–')} % · vent "
                         f"{wx['wind']} km/h", color=LIGHT_GREY)]))
-        mails = b["mails"]
-
-        def _answered(m):
-            if m in b["mails"]:
-                b["mails"].remove(m)
-                refill(b)
-
-        def _dismiss(m):
-            _answered(m)
-            _bg(lambda: hub_sync.mail("done", id=m["message_id"]),
-                lambda out: None)
-        new_btn = ft.IconButton(
-            ft.Stack([
-                ft.Icon(ft.Icons.MAIL_OUTLINE, color=BLUE, size=26),
-                ft.Container(
-                    ft.Icon(ft.Icons.ADD, color=DARK, size=13),
-                    bgcolor=BLUE, border_radius=9, width=15, height=15,
-                    alignment=ft.Alignment.CENTER, right=0, bottom=0)],
-                width=30, height=30),
-            tooltip="Nouveau mail",
-            on_click=lambda e: new_mail())
-        new_btn = ft.Row([
-            ft.IconButton(ft.Icons.SEARCH, icon_color=BLUE,
-                          tooltip="Rechercher", on_click=search_mails),
-            new_btn], tight=True, spacing=0)
-        recap = next((body for t, body in _sections(b["text"])
-                      if "mail" in t.lower()), "").strip()
-        new_btn.controls.insert(0, ft.IconButton(
-            ft.Icons.UNFOLD_MORE, icon_color=BLUE, tooltip="Tous les mails",
-            on_click=lambda e: toggle_mails() if not mails_panel.visible
-            else None))
-        cards.append(_card(f"Mails · {len(mails)}" if mails else "Mails",
-                           BLUE, [ft.Markdown(recap, selectable=True)]
-                           if recap else [], new_btn))
         if b.get("quiz"):
             cards.append(_quiz_card(b["quiz"]))
         for title, body in _sections(b["text"]):
