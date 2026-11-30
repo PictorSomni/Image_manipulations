@@ -408,7 +408,8 @@ def build(ui):
             on_dismiss(m)
 
         def _to_task(e):
-            _close(box["dlg"])
+            # Mail laissé ouvert : on y relit numéro, adresse… pendant
+            # qu'on remplit la tâche (retour user).
             mail_to_task(m)
 
         # Dernier message précédent du fil (reçu ou envoyé), d'office.
