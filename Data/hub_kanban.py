@@ -1449,7 +1449,7 @@ def build(ui):
                 "\"Actualiser\"",
         on_change=_kanban_toggle_auto_sync)
 
-    details_slot = ft.Container(visible=False, right=8, top=8, bottom=8,
+    details_slot = ft.Container(visible=False, right=8, top=8, bottom=24,
                                 width=660)
 
     class _PanelDlg:
@@ -1477,7 +1477,12 @@ def build(ui):
                              padding=12)], spacing=8, expand=True),
             bgcolor=DARK, border=ft.Border.all(1, GREY),
             border_radius=CONSTANTS.BUTTON_RADIUS, expand=True,
-            clip_behavior=ft.ClipBehavior.HARD_EDGE)
+            # Grosse ombre : sépare nettement le volet des tâches dessous.
+            shadow=[ft.BoxShadow(spread_radius=30, blur_radius=80,
+                                 color="#F0000000",
+                                 offset=ft.Offset(-30, 0)),
+                    ft.BoxShadow(spread_radius=4, blur_radius=16,
+                                 color="#FF000000")])
         details_slot.visible = True
         page.update()
         return _PanelDlg()
