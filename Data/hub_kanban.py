@@ -829,7 +829,6 @@ def build(ui):
         # prefill : tâche créée depuis un rendez-vous de l'Agenda.
         if _leave_guard(lambda: _kanban_new_task(event, prefill)):
             return
-        from_tab = prefill is None
         prefill = prefill or {}
         title_field = ft.TextField(
             label="Demande", autofocus=True, width=560, bgcolor=DARK,
@@ -979,19 +978,15 @@ def build(ui):
                      _dlg_btn("Créer", "primary", on_click=_confirm)],
             inset_padding=ft.Padding(20, 40, 20, 40),
         )
-        if from_tab:
-            # Depuis l'onglet Tâches : volet à droite, comme l'édition,
-            # pour aller chercher un chemin ou une date et revenir.
-            # ponytail: depuis Mails/Agenda on reste en dialogue, le
-            # volet n'est visible que dans l'onglet Tâches.
-            dlg = _details_show(dlg)
-            fields = (title_field, deadline_field, telephone_field,
-                      email_field, prix_field, notes_field)
-            _unsaved["check"] = lambda: any(
-                (f.value or "").strip() for f in fields)
-        else:
-            ui_helpers.show_dialog(page, dlg)
-            _viewer_split_front(dlg)
+        # Volet à droite de l'onglet Tâches, comme l'édition : on peut
+        # aller lire le mail ou l'agenda et revenir (retour user). Depuis
+        # Mails ou Agenda, on bascule d'abord sur Tâches.
+        ui.late__select_surface("kanban")
+        dlg = _details_show(dlg)
+        fields = (title_field, deadline_field, telephone_field,
+                  email_field, prix_field, notes_field)
+        _unsaved["check"] = lambda: any(
+            (f.value or "").strip() for f in fields)
 
     # Voile par-dessus le tableau pendant une synchro Notion (retour
     # user) : bloque le glisser-déposer et les clics, message clair.
