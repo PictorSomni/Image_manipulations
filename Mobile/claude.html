@@ -309,7 +309,7 @@ function ask(qs, live, perm) {
   if (live && (qs.length > 1 || qs.some(q => q.multi))) {
     const v = document.createElement("button");
     v.textContent = "Valider";
-    v.onclick = () => { key("entree"); v.disabled = true; };
+    v.onclick = () => { key("valider"); v.disabled = true; };
     box.append(v);
   }
   return box;

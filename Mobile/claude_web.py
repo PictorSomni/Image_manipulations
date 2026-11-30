@@ -507,6 +507,15 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(0.2)
                 _tmux("Enter")
                 return self._send(200, {"ok": True})
+            if k == "valider":
+                # Choix multiples : les chiffres ne font que cocher, il
+                # faut passer à l'onglet « Submit » (→) puis confirmer.
+                # ponytail: suppose l'onglet Submit à droite de la
+                # dernière question, à revoir si Claude Code change.
+                _tmux("Right")
+                time.sleep(0.3)
+                _tmux("Enter")
+                return self._send(200, {"ok": True})
             key = {"oui": "Enter", "non": "Escape", "stop": "Escape",
                    "entree": "Enter"}.get(k) or (k if k in "123456789"
                                                  and len(k) == 1 else None)
