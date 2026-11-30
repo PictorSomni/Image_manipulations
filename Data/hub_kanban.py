@@ -301,6 +301,8 @@ def build(ui):
 
     def _kanban_open_details(row, trash=None):
         """trash = (entrée, dialogue corbeille) : lecture seule + Restaurer."""
+        if _leave_guard(lambda: _kanban_open_details(row, trash)):
+            return
         demande_field = ft.TextField(
             label="Demande", value=row["demande"], width=560,
             bgcolor=DARK, border=CONSTANTS.input_border(GREY), color=WHITE)
@@ -825,6 +827,9 @@ def build(ui):
         # de suite — remplir en un seul passage plutôt que de créer avec
         # juste un titre puis rouvrir le détail pour compléter).
         # prefill : tâche créée depuis un rendez-vous de l'Agenda.
+        if _leave_guard(lambda: _kanban_new_task(event, prefill)):
+            return
+        from_tab = prefill is None
         prefill = prefill or {}
         title_field = ft.TextField(
             label="Demande", autofocus=True, width=560, bgcolor=DARK,
@@ -974,8 +979,19 @@ def build(ui):
                      _dlg_btn("Créer", "primary", on_click=_confirm)],
             inset_padding=ft.Padding(20, 40, 20, 40),
         )
-        ui_helpers.show_dialog(page, dlg)
-        _viewer_split_front(dlg)
+        if from_tab:
+            # Depuis l'onglet Tâches : volet à droite, comme l'édition,
+            # pour aller chercher un chemin ou une date et revenir.
+            # ponytail: depuis Mails/Agenda on reste en dialogue, le
+            # volet n'est visible que dans l'onglet Tâches.
+            dlg = _details_show(dlg)
+            fields = (title_field, deadline_field, telephone_field,
+                      email_field, prix_field, notes_field)
+            _unsaved["check"] = lambda: any(
+                (f.value or "").strip() for f in fields)
+        else:
+            ui_helpers.show_dialog(page, dlg)
+            _viewer_split_front(dlg)
 
     # Voile par-dessus le tableau pendant une synchro Notion (retour
     # user) : bloque le glisser-déposer et les clics, message clair.
@@ -1452,6 +1468,31 @@ def build(ui):
     details_slot = ft.Container(visible=False, right=8, top=8, bottom=24,
                                 width=660)
 
+    # Nouvelle tâche pas encore créée : on prévient avant de la perdre.
+    _unsaved = {"check": None}
+
+    def _leave_guard(go):
+        """True si une saisie non enregistrée bloque ; go() si on part."""
+        chk = _unsaved["check"]
+        if not (details_slot.visible and chk and chk()):
+            return False
+
+        def _stay(e):
+            ask.open = False
+            page.update()
+
+        def _leave(e):
+            _unsaved["check"] = None
+            _stay(e)
+            go()
+        ask = _dialog(
+            title=ft.Text("Tâche pas enregistrée"),
+            content=ft.Text("Quitter sans enregistrer ?", color=WHITE),
+            actions=[_dlg_btn("Quitter", "cancel", on_click=_leave),
+                     _dlg_btn("Rester", "primary", on_click=_stay)])
+        ui_helpers.show_dialog(page, ask)
+        return True
+
     class _PanelDlg:
         """Remplace le dialogue : « dlg.open = False » ferme le panneau."""
 
@@ -1461,6 +1502,8 @@ def build(ui):
 
         @open.setter
         def open(self, value):
+            if not value:
+                _unsaved["check"] = None
             details_slot.visible = bool(value)
             details_slot.update()
 
