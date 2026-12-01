@@ -72,7 +72,7 @@ def run():
     last, user = state.get("uid"), state["user"]
     imap = imaplib.IMAP4_SSL("imap.gmail.com")
     imap.login(user, password)
-    imap.select("INBOX", readonly=True)  # ne marque rien comme lu
+    imap.select("INBOX")  # pubs marquées lues, importants laissés non lus
     if last is None:  # premier passage : les 2 derniers jours
         since = (datetime.date.today() - datetime.timedelta(days=2))
         _, data = imap.uid("search", None,
@@ -92,6 +92,8 @@ def run():
             res = {"important": True, "resume": "(tri impossible)"}
         if res.get("important"):
             lines.append(f"- **{subject}** — {sender}\n  {res['resume']}")
+        else:
+            imap.uid("store", str(uid), "+FLAGS", "(\\Seen)")
     imap.logout()
     if uids:
         with open(STATE, "w") as f:
