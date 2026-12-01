@@ -410,7 +410,13 @@ class Handler(BaseHTTPRequestHandler):
             upd = list(_updates["list"])
             if "Restart to update" in pane:  # MAJ installée, pas chargée
                 upd.insert(0, ("Claude installé", "relancer_claude"))
+            try:
+                with open(os.path.expanduser("~/.gmail_pending.json")) as f:
+                    mail = json.load(f).get("n", 0)
+            except (OSError, ValueError):
+                mail = 0
             return self._send(200, {"f": q["f"], "pos": pos, "ev": ev,
+                                    "mail": mail,
                                     "busy": _busy(pane), "upd": upd,
                                     "ask": _ask(pane)})
         if path == "/job":
@@ -492,6 +498,12 @@ class Handler(BaseHTTPRequestHandler):
                 _job.update(name=name, out="", done=False, code=None)
             threading.Thread(target=_run_job, args=(name,),
                              daemon=True).start()
+            return self._send(200, {"ok": True})
+        if self.path == "/mail_seen":  # bandeau « Mails perso » lu
+            try:
+                os.remove(os.path.expanduser("~/.gmail_pending.json"))
+            except OSError:
+                pass
             return self._send(200, {"ok": True})
         if self.path == "/hidden":  # page quittée : notifier tout de suite
             _watch["seen"] = 0
