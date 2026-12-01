@@ -61,7 +61,7 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
   flex-direction: column; gap: 10px; text-align: center; }
 .hide { display: none !important; }
 #upd { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-#mail { grid-column: 1 / -1; background: var(--red); color: #1b1d21;
+#upd #mail { flex-basis: 100%; background: var(--red); color: #1b1d21;
   font-size: 17px; font-weight: 700; border-radius: var(--r); padding: 10px; }
 #upd button { color: var(--orange); font-size: 14px; }
 #busy { padding: 6px 16px; font-size: 13px; color: var(--grey);
@@ -116,7 +116,6 @@ button.pressed, [role="button"].pressed, .chipbtn.pressed {
     <div class="bar"><i id="ctxb" style="width: 0"></i></div>
     <button onclick="compact()"><span class="ms">compress</span> Compacter</button>
     <button id="drawer" onclick="drawer()"><span class="ms">menu</span></button></div>
-  <button id="mail" hidden onclick="mails()"><span class="ms">mail</span> <span id="mailn"></span></button>
   <div id="upd"></div>
   <button onclick="key('stop')"><span class="ms">stop</span> Stop</button>
   <button onclick="grill()"><span class="ms">lightbulb</span> Brainstorming</button>
@@ -222,11 +221,8 @@ async function poll() {
     const live = pos !== null;  // pas de lecture de l'historique
     f = d.f; pos = d.pos;
     if (d.max) CTX_MAX = d.max;
-    if (d.upd) upd(d.upd);
-    if ("mail" in d) {
-      $("mail").hidden = !d.mail;
-      $("mailn").textContent = `${d.mail} mail(s) perso à voir`;
-    }
+    if (d.upd) upd((d.mail ? [[`${d.mail} mail(s) perso à voir`, "mail"]]
+                   : []).concat(d.upd));
     if ("ask" in d) showAsk(d.ask);
     if ("busy" in d) {
       if (d.busy) sent = 0;
@@ -265,7 +261,7 @@ $("files").addEventListener("change", async () => {
 });
 
 async function mails() {
-  $("mail").hidden = true;
+  $("mail").remove(); updKey = "";
   await call("/mail_seen", {});
   $("msg").value = "Mes mails perso"; send();
 }
@@ -370,6 +366,12 @@ function upd(list) {
   updKey = JSON.stringify(list);
   $("upd").replaceChildren(...list.map(([t, a]) => {
     const b = document.createElement("button");
+    if (a === "mail") {
+      b.id = "mail";
+      b.innerHTML = `<span class="ms">mail</span> ${t}`;
+      b.onclick = mails;
+      return b;
+    }
     b.innerHTML = `<span class="ms">upgrade</span> MAJ ${t}`;
     b.onclick = () => act(a, a === "relancer_claude" ?
       "Relancer Claude pour finir sa mise à jour" : "Mettre à jour " + t);
