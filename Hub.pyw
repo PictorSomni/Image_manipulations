@@ -383,6 +383,33 @@ def _lower_thread_priority():
         pass
 
 
+# Champ texte avec le focus : Ctrl+C/V/X/A y restent du texte, pas des
+# fichiers (retour user : notes, mails…). Tout ft.TextField le signale.
+_TEXT_FOCUS = set()
+_TextFieldInit = ft.TextField.__init__
+
+
+def _text_field_init(self, *args, **kwargs):
+    on_focus, on_blur = kwargs.pop("on_focus", None), kwargs.pop(
+        "on_blur", None)
+
+    def _focus(e, cb=on_focus):
+        _TEXT_FOCUS.add(id(self))
+        if cb:
+            cb(e)
+
+    def _blur(e, cb=on_blur):
+        _TEXT_FOCUS.discard(id(self))
+        if cb:
+            cb(e)
+    _TextFieldInit(self, *args, on_focus=_focus, on_blur=_blur, **kwargs)
+
+
+# ponytail: un on_focus/on_blur réassigné après coup court-circuite ce
+# suivi pour ce champ ; passer par le constructeur.
+ft.TextField.__init__ = _text_field_init
+
+
 def main(page: ft.Page):
     credentials.export_env()
     CONSTANTS.attach_error_copy_snackbar(page)
@@ -11127,7 +11154,8 @@ print("[délai dépassé]")
             if i < len(SURFACES):
                 _select_surface(SURFACES[i][0])
             return
-        if _kb_suspend["count"] > 0 or _dialog_open() or state["surface"] != "files":
+        if (_kb_suspend["count"] > 0 or _TEXT_FOCUS or _dialog_open()
+                or state["surface"] != "files"):
             return
         key = (event.key or "").upper()
         if event.key == "F2" and selected:
