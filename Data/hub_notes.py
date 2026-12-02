@@ -88,6 +88,9 @@ def build(ui):
             hint_style=ft.TextStyle(color=LIGHT_GREY, italic=True),
         )
         notes_editor_content = notes_field
+    # Ctrl+C/V dans les notes = texte, pas les fichiers (retour user).
+    notes_field.on_focus = ui._suspend_kb
+    notes_field.on_blur = ui._resume_kb
     notes_title = ft.Text("Notes", size=CONSTANTS.TEXT_LG, color=VIOLET,
                           weight=ft.FontWeight.W_500, expand=True, no_wrap=True)
     notes_preview = ft.Markdown(
