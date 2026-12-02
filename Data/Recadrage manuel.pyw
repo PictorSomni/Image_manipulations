@@ -5561,13 +5561,17 @@ class PhotoCropper:
         self.image_paths = [path]
         self.current_index = 0
         self.batch_mode = True
-        # Chaque nouvelle photo repart en Taille réelle (retour user) ;
-        # revenir sur la même (après Réglages…) garde le format choisi.
-        same = os.path.basename(path) == getattr(self, "_embed_name", None)
-        self._embed_name = os.path.basename(path)
+        # Nouvelle série (autre dossier) : Résolution + Taille réelle ;
+        # même série : on garde le mode et le format choisis (retour user).
+        folder = os.path.dirname(os.path.abspath(path))
+        same = folder == getattr(self, "_embed_dir", None)
+        self._embed_dir = folder
         if not same:
             self.current_format_label = _REAL_KEY
             self.format_radio_group.value = _REAL_KEY
+            reset = getattr(self, "reset_crop_mode", None)
+            if reset is not None:
+                reset()
         if self.current_format_label == _REAL_KEY:
             self.current_format = self._real_dims()
             self.update_canvas_size()
@@ -6037,6 +6041,12 @@ def main(page: ft.Page):
     def _on_crop_mode_change_and_sync(e):
         _restyle_crop_mode()
         app.on_crop_mode_change(e)
+        if (app.crop_mode != "ratio"
+                and app.format_radio_group.value in CINE_FORMATS):
+            app.format_radio_group.value = _REAL_KEY
+            app.change_ratio(types.SimpleNamespace(
+                control=types.SimpleNamespace(value=_REAL_KEY)))
+        _sync_format_visibility()
         _sync_custom_unit_for_crop_mode()
         page.update()
 
@@ -6065,6 +6075,9 @@ def main(page: ft.Page):
                              or radio.value not in
                              CONSTANTS.RECADRAGE_HIDDEN_FORMATS
                              or radio.value == app.format_radio_group.value)
+            # Formats cinéma : mode Ratio seulement (retour user).
+            if radio.value in CINE_FORMATS and app.crop_mode != "ratio":
+                radio.visible = False
     app.sync_format_visibility = _sync_format_visibility
     _sync_format_visibility()
 
@@ -6146,6 +6159,15 @@ def main(page: ft.Page):
                    else RIGHT_COL_WIDTH),
         )
     _restyle_crop_mode()
+
+    def _reset_crop_mode():
+        if app.crop_mode != "resolution":
+            crop_mode_seg.selected_index = 0
+            _restyle_crop_mode()
+            app.crop_mode = "resolution"
+            _sync_custom_unit_for_crop_mode()
+        _sync_format_visibility()
+    app.reset_crop_mode = _reset_crop_mode
     right_scroll_body = ft.Column([
         crop_mode_seg,
         app.format_list_container,
