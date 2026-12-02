@@ -88,7 +88,8 @@ def run():
         sender, subject = _dec(msg["From"]), _dec(msg["Subject"])
         try:
             res = _classify(sender, subject, _body(msg))
-        except Exception:
+        except Exception as exc:  # trace dans ~/.gmail_watch.log
+            print(f"tri impossible ({subject}) : {exc!r}", file=sys.stderr)
             res = {"important": True, "resume": "(tri impossible)"}
         if res.get("important"):
             lines.append(f"- **{subject}** — {sender}\n  {res['resume']}")
