@@ -89,8 +89,10 @@ def build(ui):
         )
         notes_editor_content = notes_field
     # Ctrl+C/V dans les notes = texte, pas les fichiers (retour user).
-    notes_field.on_focus = ui._suspend_kb
-    notes_field.on_blur = ui._resume_kb
+    notes_field.on_focus = lambda e: ui._TEXT_FOCUS.__setitem__(
+        id(notes_field), notes_field)
+    notes_field.on_blur = lambda e: ui._TEXT_FOCUS.pop(
+        id(notes_field), None)
     notes_title = ft.Text("Notes", size=CONSTANTS.TEXT_LG, color=VIOLET,
                           weight=ft.FontWeight.W_500, expand=True, no_wrap=True)
     notes_preview = ft.Markdown(

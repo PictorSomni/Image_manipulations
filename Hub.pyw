@@ -385,7 +385,7 @@ def _lower_thread_priority():
 
 # Champ texte avec le focus : Ctrl+C/V/X/A y restent du texte, pas des
 # fichiers (retour user : notes, mails…). Tout ft.TextField le signale.
-_TEXT_FOCUS = set()
+_TEXT_FOCUS = {}  # id -> champ
 _TextFieldInit = ft.TextField.__init__
 
 
@@ -394,12 +394,12 @@ def _text_field_init(self, *args, **kwargs):
         "on_blur", None)
 
     def _focus(e, cb=on_focus):
-        _TEXT_FOCUS.add(id(self))
+        _TEXT_FOCUS[id(self)] = self
         if cb:
             cb(e)
 
     def _blur(e, cb=on_blur):
-        _TEXT_FOCUS.discard(id(self))
+        _TEXT_FOCUS.pop(id(self), None)
         if cb:
             cb(e)
     _TextFieldInit(self, *args, on_focus=_focus, on_blur=_blur, **kwargs)
@@ -408,6 +408,22 @@ def _text_field_init(self, *args, **kwargs):
 # ponytail: un on_focus/on_blur réassigné après coup court-circuite ce
 # suivi pour ce champ ; passer par le constructeur.
 ft.TextField.__init__ = _text_field_init
+
+
+def _text_focused():
+    """Un champ a-t-il encore le focus ? Un champ fermé ou masqué sans
+    on_blur (volet mail refermé…) bloquait Ctrl+V à vie (retour user)."""
+    for key, field in list(_TEXT_FOCUS.items()):
+        c = field
+        try:
+            while c is not None and c.visible is not False:
+                c = c.parent
+            alive = c is None and field.page is not None
+        except Exception:
+            alive = False
+        if not alive:
+            _TEXT_FOCUS.pop(key, None)
+    return bool(_TEXT_FOCUS)
 
 
 def main(page: ft.Page):
@@ -5369,11 +5385,20 @@ def main(page: ft.Page):
         bgcolor=BACKGROUND)
     _render_folder_tabs()
 
+    _files_hover_state = {"on": False}
+
+    def _files_hover(e):
+        _files_hover_state["on"] = e.data in (True, "true")
+
     files_surface = ft.Column([
         files_header,
         folder_tabs_bar,
         ft.Divider(height=1, color=GREY),
-        ft.Stack([files_body, files_veil, files_prompt], expand=True),
+        # Souris sur les fichiers : Ctrl+C/V/X/A pour eux, même si un
+        # champ (Notes, Mails…) garde le focus (retour user).
+        ft.Stack([ft.Container(files_body, expand=True,
+                               on_hover=_files_hover),
+                  files_veil, files_prompt], expand=True),
     ], expand=True, spacing=0)
 
     # → Data/hub_notes.py
@@ -11154,7 +11179,8 @@ print("[délai dépassé]")
             if i < len(SURFACES):
                 _select_surface(SURFACES[i][0])
             return
-        if (_kb_suspend["count"] > 0 or _TEXT_FOCUS or _dialog_open()
+        if (_kb_suspend["count"] > 0 or _dialog_open()
+                or (_text_focused() and not _files_hover_state["on"])
                 or state["surface"] != "files"):
             return
         key = (event.key or "").upper()
