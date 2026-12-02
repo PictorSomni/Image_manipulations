@@ -5385,6 +5385,8 @@ def main(page: ft.Page):
         bgcolor=BACKGROUND)
     _render_folder_tabs()
 
+    # Souris sur l'onglet Fichiers : Ctrl+C/V/X/A pour lui, même si un
+    # champ (Notes, Mails…) garde le focus (retour user).
     _files_hover_state = {"on": False}
 
     def _files_hover(e):
@@ -5394,12 +5396,11 @@ def main(page: ft.Page):
         files_header,
         folder_tabs_bar,
         ft.Divider(height=1, color=GREY),
-        # Souris sur les fichiers : Ctrl+C/V/X/A pour eux, même si un
-        # champ (Notes, Mails…) garde le focus (retour user).
-        ft.Stack([ft.Container(files_body, expand=True,
-                               on_hover=_files_hover),
-                  files_veil, files_prompt], expand=True),
+        ft.Stack([files_body, files_veil, files_prompt], expand=True),
     ], expand=True, spacing=0)
+    # Toute la surface (barres du haut comprises), pas seulement la grille.
+    files_surface = ft.Container(files_surface, expand=True,
+                                 on_hover=_files_hover)
 
     # → Data/hub_notes.py
     _o = hub_notes.build(SimpleNamespace(**{**globals(), **locals()}, late__focus_active_surface=lambda *a, **k: _focus_active_surface(*a, **k), late__log_to_terminal=lambda *a, **k: _log_to_terminal(*a, **k), late__sync_notes_btn=lambda *a, **k: _sync_notes_btn(*a, **k)))
