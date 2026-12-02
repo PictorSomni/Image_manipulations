@@ -4902,7 +4902,8 @@ class PhotoCropper:
                 output_image = _src.convert('RGB')
             if job["is_bw"]:
                 output_image = output_image.convert('L').convert('RGB')
-        elif job["is_fit_in"]:
+        # Fit-in zoomé : on garde le cadrage vu à l'écran (retour user).
+        elif job["is_fit_in"] and job["scale"] <= 1.001:
             output_image = self._job_fit_in(
                 job, output_width_px, output_height_px, is_bw=job["is_bw"])
         else:
@@ -5232,7 +5233,8 @@ class PhotoCropper:
                 if snapshot.get("is_bw", False):
                     snapshot_output_image = snapshot_output_image.convert(
                         'L').convert('RGB')
-            elif snapshot.get("fit_in", False):
+            elif (snapshot.get("fit_in", False)
+                  and snapshot["scale"] <= 1.001):
                 snapshot_output_image = self._job_fit_in(
                     job, snapshot_output_width_px,
                     snapshot_output_height_px,
