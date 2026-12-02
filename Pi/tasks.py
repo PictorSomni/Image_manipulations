@@ -246,7 +246,9 @@ def _push(page):
             "in_trash": False,
             "properties": notion_rest._props_for(ds, _notion_props(page))})
     if page["trashed"]:  # Notion refuse d'éditer une page à la corbeille
-        notion_rest._req("PATCH", f"/pages/{nid}", {"in_trash": True})
+        # Déjà à la corbeille côté Notion : re-PATCH = HTTP 400 en boucle.
+        if not notion_rest._req("GET", f"/pages/{nid}").get("in_trash"):
+            notion_rest._req("PATCH", f"/pages/{nid}", {"in_trash": True})
     elif page.get("notes_dirty"):
         notion_rest._update({"page_id": nid, "command": "replace_content",
                              "new_str": page["notes"]})
