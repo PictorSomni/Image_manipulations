@@ -707,7 +707,7 @@ def build(ui):
             actions=actions,
             inset_padding=ft.Padding(20, 40, 20, 40))
         _build_extras(AGENDA_SOURCES[seg.selected_index][0])
-        ui_helpers.show_dialog(page, dlg)
+        dlg = _agenda_panel(dlg)
 
         def _load_notes():
             raw = _notion_call("mcp__notion__notion-fetch",
@@ -734,6 +734,45 @@ def build(ui):
         return ft.IconButton(icon, icon_color=SURFACE_ACCENT["agenda"],
                              icon_size=CONSTANTS.ICON_SM, tooltip=tip,
                              on_click=fn, **SQUARE_BTN)
+
+    # Volet à droite au lieu d'un dialogue (retour user) : Notes, Mails
+    # et Tâches restent accessibles pendant la saisie d'un rendez-vous.
+    agenda_slot = ft.Container(visible=False, right=8, top=8, bottom=24,
+                               width=660)
+
+    class _AgendaPanel:
+        """« dlg.open = False » ferme le volet, comme un dialogue."""
+
+        @property
+        def open(self):
+            return agenda_slot.visible
+
+        @open.setter
+        def open(self, value):
+            agenda_slot.visible = bool(value)
+            agenda_slot.update()
+
+    def _agenda_panel(dlg):
+        dlg.content.height = None
+        dlg.content.expand = True
+        agenda_slot.content = ft.Container(
+            ft.Column([
+                dlg.title,
+                ft.Container(dlg.content, expand=True,
+                             padding=ft.Padding(24, 0, 24, 0)),
+                ft.Container(ft.Row(dlg.actions, wrap=True,
+                                    alignment=ft.MainAxisAlignment.END),
+                             padding=12)], spacing=8, expand=True),
+            bgcolor=ui.DARK, border=ft.Border.all(1, ui.GREY),
+            border_radius=CONSTANTS.BUTTON_RADIUS, expand=True,
+            shadow=[ft.BoxShadow(spread_radius=30, blur_radius=80,
+                                 color="#F0000000",
+                                 offset=ft.Offset(-30, 0)),
+                    ft.BoxShadow(spread_radius=4, blur_radius=16,
+                                 color="#FF000000")])
+        agenda_slot.visible = True
+        page.update()
+        return _AgendaPanel()
 
     agenda_surface = ft.Column([
         ft.Container(
@@ -768,7 +807,7 @@ def build(ui):
         ft.Stack([ft.Container(content=agenda_grid,
                                left=0, top=0, right=0, bottom=0,
                                padding=ft.Padding(24, 6, 24, 12)),
-                  agenda_sync_veil], expand=True),
+                  agenda_slot, agenda_sync_veil], expand=True),
     ], expand=True, spacing=0)
     # Cache local comme les Tâches (retour user) : affiché tel quel, pas
     # d'appel Notion tant qu'on ne modifie rien ou ne clique pas sur ⟳.
