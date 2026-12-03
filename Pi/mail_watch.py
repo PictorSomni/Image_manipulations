@@ -345,7 +345,7 @@ def _auto_reply(msg, name, addr, subject, body):
 
 # Ventes de photos en ligne : notifications automatiques, mais à
 # toujours afficher (retour user).
-ALWAYS = ("inbox.photo", "lamapix", "commande@studiocleuze.be")  # MonObjet
+ALWAYS = ("inbox.photo", "lamapix")
 
 
 _RUN_LOCK = threading.Lock()
@@ -362,7 +362,8 @@ def _run():
     known = {m["message_id"] for m in pending}
     for msg in _new_mails(pending):
         name, addr = email.utils.parseaddr(msg["From"] or "")
-        sales = any(k in addr.lower() for k in ALWAYS)
+        sales = (any(k in addr.lower() for k in ALWAYS)
+                 or "Nouvelle commande :" in str(msg["Subject"] or ""))
         if not sales and (msg["List-Unsubscribe"] or msg[
                 "Auto-Submitted"] not in (None, "no")):
             continue
