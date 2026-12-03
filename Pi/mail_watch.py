@@ -345,7 +345,7 @@ def _auto_reply(msg, name, addr, subject, body):
 
 # Ventes de photos en ligne : notifications automatiques, mais à
 # toujours afficher (retour user).
-ALWAYS = ("inbox.photo", "lamapix")
+ALWAYS = ("inbox.photo", "lamapix", "commande@studiocleuze.be")  # MonObjet
 
 
 _RUN_LOCK = threading.Lock()
