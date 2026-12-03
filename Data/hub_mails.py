@@ -374,7 +374,22 @@ def build(ui):
             names = [c.data for c in files.controls]
             _bg(lambda: _download(folder, names), _saved)
 
+        def _save_temp(e):
+            # TEMP/AAAA-MM-JJ/NN/ comme Transfert vers TEMP (retour user).
+            day = os.path.join(CONSTANTS.TEMP_FOLDER,
+                               datetime.date.today().isoformat())
+            n = 1
+            while os.path.exists(os.path.join(day, f"{n:02d}")):
+                n += 1
+            folder = os.path.join(day, f"{n:02d}")
+            status.value = "Téléchargement…"
+            page.update()
+            names = [c.data for c in files.controls]
+            _bg(lambda: _download(folder, names), _saved)
+
         actions = ft.Row([
+            ft.TextButton("TEMP", icon=ft.Icons.DOWNLOAD_FOR_OFFLINE,
+                          on_click=_save_temp),
             ft.TextButton("Enregistrer dans le dossier en cours",
                           icon=ft.Icons.DOWNLOAD, on_click=_save_here),
             ft.TextButton("Enregistrer sous…",
