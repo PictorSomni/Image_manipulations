@@ -407,13 +407,28 @@ def build(ui):
         name = sender.split("<")[0].strip().strip('"')
         body = m.get("body", "")
         tel = re.search(r"(?:\+|00)?\d[\d ./-]{7,}\d", body)
-        hooks["new_task"]({
+        task = {
             "demande": " – ".join(
                 x for x in (name, m.get("subject", "")) if x),
             "email": mail.group(0) if mail else "",
             "telephone": tel.group(0) if tel else "",
             "notes": body,
-            "files_id": m.get("files_id", "")})
+            "files_id": m.get("files_id", "")}
+        # Commande MonObjet : vrai client, prix, déjà payé.
+        client = re.search(r"client suivant : (.+?) \(([^)\s]+@[^)\s]+)\)",
+                           body)
+        if client:
+            total = re.search(r"Total payé\s+([\d.,]+)", body)
+            num = re.search(r"Nouvelle commande : (#\d+)",
+                            m.get("subject", ""))
+            tel = re.search(r"<br />(\+?\d[\d ./-]{7,}\d)", body)
+            task.update(
+                telephone=tel.group(1) if tel else "",
+                demande=f"{client.group(1)} – MonObjet "
+                        f"{num.group(1) if num else ''}".strip(),
+                email=client.group(2), paye="Payé",
+                prix=total.group(1).replace(",", ".") if total else "")
+        hooks["new_task"](task)
 
     def open_reply(m, on_done=None, on_dismiss=None):
         box = {}

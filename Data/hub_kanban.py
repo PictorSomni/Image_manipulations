@@ -845,6 +845,7 @@ def build(ui):
             border=CONSTANTS.input_border(GREY), color=WHITE)
         prix_field = ft.TextField(
             label="Prix", width=560, bgcolor=DARK,
+            value=prefill.get("prix", ""),
             border=CONSTANTS.input_border(GREY), color=WHITE)
         # Notes envoyées directement dans le contenu de la page Notion
         # (notion-create-pages accepte "content" dès la création) — pas
@@ -864,7 +865,8 @@ def build(ui):
              "À faire"),
             ("Projet ?", KANBAN_PROJET_OPTIONS, KANBAN_PROJET_COLORS,
              "Pas de projet"),
-            ("Payé ?", KANBAN_PAYE_OPTIONS, KANBAN_PAYE_COLORS, "Non payé"),
+            ("Payé ?", KANBAN_PAYE_OPTIONS, KANBAN_PAYE_COLORS,
+             prefill.get("paye", "Non payé")),
             ("Prévenir ?", KANBAN_PREVENU_OPTIONS, KANBAN_PREVENU_COLORS,
              prefill.get("prevenir", "Viendra d'office")),
         ]
