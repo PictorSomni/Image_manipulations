@@ -114,9 +114,16 @@ def _text(msg):
     if part.get_content_type() == "text/html":
         text = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(
             r"(?is)<(style|script).*?</\1>", "", text)))
-    # Sans les citations des messages précédents.
-    text = re.split(r"\n(?:Le .{5,80} a écrit|On .{5,80} wrote|De ?: )",
-                    text)[0]
+    # Sans les citations des messages précédents, sauf transfert : le
+    # contenu transféré est justement ce qui compte (retour user).
+    if not re.match(r"(?i)\s*(fwd?|tr)\s*:", str(msg["Subject"] or "")):
+        text = re.split(r"\n(?:Le .{5,80} a écrit|On .{5,80} wrote|De ?: )",
+                        text)[0]
+    for sub in msg.walk():  # transfert « en pièce jointe » (.eml)
+        if sub.get_content_type() == "message/rfc822":
+            inner = sub.get_payload(0)
+            text += (f"\n\n--- Message transféré : {inner['From']} — "
+                     f"{inner['Subject']} ---\n{_text(inner)}")
     return re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n\n", text)).strip()
 
 
