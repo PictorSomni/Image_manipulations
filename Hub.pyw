@@ -5596,9 +5596,12 @@ def main(page: ft.Page):
     # Caisse de secours (retour user) : jour = catégorie, heure auto,
     # paiement au menu. ponytail: schéma en dur, une seule liste concernée.
     _LISTE_SCHEMAS = {".liste-caisse.json": [
-        "catégorie", "description", "paiement", "montant", "heure"]}
+        "catégorie", "description", "paiement", "total", "heure"]}
 
     def _liste_autofill(entry, is_new):
+        total = str(entry.get("total", "")).strip()
+        if re.fullmatch(r"\d+(?:[.,]\d+)?", total):
+            entry["total"] = f"{total} €"  # chiffres seuls (retour user)
         if not is_new or "heure" not in _liste_columns():
             return
         now = datetime.datetime.now()

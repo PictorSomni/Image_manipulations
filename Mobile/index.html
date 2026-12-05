@@ -931,7 +931,7 @@ async function saveList(name, category) {
 const LIST_EXTRA = {participe: ["Oui", "Viendra", "Non", "A contacter"],
   paiement: ["Bancontact", "Liquide"]};
 // Caisse de secours (comme Hub) : jour = catégorie, heure auto.
-const LIST_SCHEMA = {"liste-caisse": ["description", "paiement", "montant",
+const LIST_SCHEMA = {"liste-caisse": ["description", "paiement", "total",
   "heure"]};
 const catOf = r => String(r["catégorie"] || "").trim();
 const isDone = r => ["true", "1"].includes(String(r.fait).toLowerCase());
@@ -1061,7 +1061,7 @@ function listEdit(name, row) {
   const fields = Object.fromEntries(cols.map(c => [c, c === "paiement" ?
     h("select", {}, ...["", ...LIST_EXTRA.paiement].map(v => h("option",
       {value: v, selected: v === (row || {})[c]}, v || "Paiement"))) :
-    h("textarea", {rows: 1, inputmode: c === "montant" ? "decimal" : null,
+    h("textarea", {rows: 1, inputmode: c === "total" ? "decimal" : null,
       placeholder: c[0].toUpperCase() + c.slice(1)},
     String((row || {})[c] ?? ""))]));
   if (caisse) cat.style.display = "none";
@@ -1075,6 +1075,8 @@ function listEdit(name, row) {
       now.toLocaleDateString("fr-BE", {day: "2-digit", month: "2-digit",
         year: "numeric"})) : !cats.length ? "" :
       cat.value === NEW_CAT ? newCat.value.trim() : cat.value;
+    if (caisse && /^\d+([.,]\d+)?$/.test(fields.total.value.trim()))
+      fields.total.value = fields.total.value.trim() + " €";
     if (caisse && !row && !fields.heure.value)
       fields.heure.value = now.toTimeString().slice(0, 5);
     if (cats.length && !category) {
