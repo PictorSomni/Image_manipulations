@@ -900,7 +900,7 @@ class PhotoCropper:
         self._pipette = image_ops.FloodPipette(CONSTANTS.RECADRAGE_FLOOD_TOLERANCE)
         self._pipette_start = None   # coordonnées écran (repère gesture_detector), propres à cette app
         self._rembg_tolerance_label = ft.Text(
-            f"Tol. {self._pipette.tolerance}", size=11, color=LIGHT_GREY)
+            f"Tol. {self._pipette.tolerance}", size=11, color=LIGHT_GREY, visible=False)  # pipette retirée
         self.pipette_sign_btn = ft.IconButton(
             icon=ft.Icons.ADD_CIRCLE_OUTLINE, icon_color=GREEN,
             tooltip="Pipette : ajoute à la sélection (cliquer pour passer en retrait)",
