@@ -5585,7 +5585,22 @@ def main(page: ft.Page):
             for key in entry:
                 if key not in columns:
                     columns.append(key)
-        return columns or list(_LISTE_DEFAULT_COLUMNS)
+        return columns or list(_LISTE_SCHEMAS.get(
+            os.path.basename(_liste_file["path"] or ""),
+            _LISTE_DEFAULT_COLUMNS))
+
+    # Caisse de secours (retour user) : jour = catégorie, heure auto,
+    # paiement au menu. ponytail: schéma en dur, une seule liste concernée.
+    _LISTE_SCHEMAS = {".liste-caisse.json": [
+        "catégorie", "description", "paiement", "montant", "heure"]}
+
+    def _liste_autofill(entry, is_new):
+        if not is_new or "heure" not in _liste_columns():
+            return
+        now = datetime.datetime.now()
+        if not entry.get("heure"):
+            entry["heure"] = now.strftime("%H:%M")
+        entry[_LISTE_GROUP_COLUMN] = now.strftime("%d/%m/%Y")  # jour
 
     _liste_load_error = {"msg": None}
 
@@ -5878,6 +5893,12 @@ def main(page: ft.Page):
                 # la ligne ; gardée pour conserver sa valeur à l'enregistrement.
                 fields.append(ft.Checkbox(
                     label=col, value=_liste_is_done(current), visible=False))
+            elif col in _LISTE_ALWAYS_CHOICE:
+                fields.append(ft.Dropdown(
+                    label=col, value=current.get(col) or None, width=520,
+                    bgcolor=DARK, color=WHITE,
+                    options=[ft.DropdownOption(v) for v in sorted(
+                        _LISTE_CHOICES_EXTRA[col])]))
             elif col == _LISTE_DETAILS_COLUMN:
                 fields.append(ft.TextField(
                     label="détails  (- puce,  **gras**,  *italique*)",
@@ -5898,7 +5919,8 @@ def main(page: ft.Page):
 
         def _confirm(event):
             for f in fields:
-                if (isinstance(f, ft.Dropdown)
+                if (isinstance(f, ft.Dropdown) and not (
+                        is_new and "heure" in columns)
                         and not _liste_category_value(f)):
                     f.error_text = "Requise"
                     page.update()
@@ -5915,6 +5937,7 @@ def main(page: ft.Page):
                              else _liste_category_value(f)
                              if isinstance(f, ft.Dropdown)
                              else (f.value or "").strip())
+            _liste_autofill(entry, is_new)
             if is_new:
                 _liste_group_insert(entry)
             else:
@@ -5969,7 +5992,10 @@ def main(page: ft.Page):
         entry.update(values)
         if _LISTE_DONE_COLUMN in columns:
             entry[_LISTE_DONE_COLUMN] = "False"
-        category = _liste_category_value(liste_quick_cat_field)
+        entry[_LISTE_GROUP_COLUMN] = _liste_category_value(
+            liste_quick_cat_field)
+        _liste_autofill(entry, True)
+        category = entry.get(_LISTE_GROUP_COLUMN, "")
         if not category:
             liste_quick_cat_field.error_text = "Requise"
             page.update()
@@ -5993,7 +6019,12 @@ def main(page: ft.Page):
         liste_quick["columns"] = text_columns
         is_todo = _liste_is_todo_shaped()
         liste_quick["fields"] = {
-            col: ft.TextField(
+            col: ft.Dropdown(
+                hint_text=col.capitalize(), dense=True, bgcolor=DARK,
+                color=WHITE, width=150,
+                options=[ft.DropdownOption(v) for v in sorted(
+                    _LISTE_CHOICES_EXTRA[col])])
+            if col in _LISTE_ALWAYS_CHOICE else ft.TextField(
                 hint_text=("Nouvelle tâche…" if is_todo and i == 0
                            else col.capitalize()),
                 on_submit=_liste_quick_add, height=45, bgcolor=DARK,
@@ -6073,7 +6104,9 @@ def main(page: ft.Page):
 
     # Choix pas encore présents dans les données (sélection Notion).
     _LISTE_CHOICES_EXTRA = {"participe": {"Oui", "Viendra", "Non",
-                                          "A contacter"}}
+                                          "A contacter"},
+                            "paiement": {"Bancontact", "Liquide"}}
+    _LISTE_ALWAYS_CHOICE = ("paiement",)
 
     def _liste_choices():
         # Colonne à peu de valeurs répétées (ex. « participe ») : clic =
@@ -6085,7 +6118,8 @@ def main(page: ft.Page):
             vals = sorted(({str(e.get(col, "")).strip()
                             for e in liste_entries}
                            | _LISTE_CHOICES_EXTRA.get(col, set())) - {""})
-            if (col not in skip and 1 < len(vals) <= 6
+            if col in _LISTE_ALWAYS_CHOICE or (
+                    col not in skip and 1 < len(vals) <= 6
                     and len(liste_entries) >= 2 * len(vals)):
                 out[col] = vals
         return out

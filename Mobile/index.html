@@ -928,7 +928,11 @@ async function saveList(name, category) {
   render();
 }
 
-const LIST_EXTRA = {participe: ["Oui", "Viendra", "Non", "A contacter"]};
+const LIST_EXTRA = {participe: ["Oui", "Viendra", "Non", "A contacter"],
+  paiement: ["Bancontact", "Liquide"]};
+// Caisse de secours (comme Hub) : jour = catégorie, heure auto.
+const LIST_SCHEMA = {"liste-caisse": ["description", "paiement", "montant",
+  "heure"]};
 const catOf = r => String(r["catégorie"] || "").trim();
 const isDone = r => ["true", "1"].includes(String(r.fait).toLowerCase());
 
@@ -943,13 +947,15 @@ function viewLists() {
   const rows = S.lists[name] || [];
   // Colonnes à peu de valeurs répétées : menu de choix direct (comme Hub).
   const choices = {};
-  const keys = [...new Set(rows.flatMap(r => Object.keys(r)))]
+  const keys = [...new Set([...(LIST_SCHEMA[name] || []),
+    ...rows.flatMap(r => Object.keys(r))])]
     .filter(k => !["catégorie", "fait", "détails", "participants"]
       .includes(k));
   for (const k of keys) {
     const v = [...new Set([...rows.map(r => String(r[k] ?? "").trim()),
       ...(LIST_EXTRA[k] || [])])].filter(Boolean).sort();
-    if (v.length > 1 && v.length <= 6 && rows.length >= 2 * v.length)
+    if (k === "paiement" ||
+        v.length > 1 && v.length <= 6 && rows.length >= 2 * v.length)
       choices[k] = v;
   }
   out.push(h("div", {class: "row"},
@@ -1036,7 +1042,9 @@ function listEdit(name, row) {
   rows.forEach(r => Object.keys(r).forEach(k => cols.includes(k) ||
     cols.push(k)));
   cols = cols.filter(c => c !== "catégorie" && c !== "fait");
-  if (!cols.length) cols = name === "liste" ? ["tâche"] : ["article", "prix"];
+  if (!cols.length) cols = LIST_SCHEMA[name] ||
+    (name === "liste" ? ["tâche"] : ["article", "prix"]);
+  const caisse = !!LIST_SCHEMA[name];
   const cats = [...new Set(rows.map(catOf).filter(Boolean))];
   const last = S.lastcat[name];
   const cur = row ? catOf(row) : cats.includes(last) ? last :
@@ -1050,15 +1058,24 @@ function listEdit(name, row) {
   if (!cats.length) cat.style.display = "none";
   cat.onchange = () => newCat.style.display =
     cat.value === NEW_CAT ? "" : "none";
-  const fields = Object.fromEntries(cols.map(c => [c, h("textarea",
-    {rows: 1, placeholder: c[0].toUpperCase() + c.slice(1)},
+  const fields = Object.fromEntries(cols.map(c => [c, c === "paiement" ?
+    h("select", {}, ...["", ...LIST_EXTRA.paiement].map(v => h("option",
+      {value: v, selected: v === (row || {})[c]}, v || "Paiement"))) :
+    h("textarea", {rows: 1, inputmode: c === "montant" ? "decimal" : null,
+      placeholder: c[0].toUpperCase() + c.slice(1)},
     String((row || {})[c] ?? ""))]));
+  if (caisse) cat.style.display = "none";
   const first = Object.values(fields)[0];
   first.style.flex = "1"; first.style.width = "auto";
   const err = h("div", {style: {color: C.red}});
   const ok = () => {
-    const category = !cats.length ? "" :
+    const now = new Date();
+    const category = caisse ? (row ? catOf(row) :
+      now.toLocaleDateString("fr-BE", {day: "2-digit", month: "2-digit",
+        year: "numeric"})) : !cats.length ? "" :
       cat.value === NEW_CAT ? newCat.value.trim() : cat.value;
+    if (caisse && !row && !fields.heure.value)
+      fields.heure.value = now.toTimeString().slice(0, 5);
     if (cats.length && !category) {
       err.textContent = "Catégorie obligatoire"; return; }
     const target = row || {};
@@ -1081,8 +1098,9 @@ function listEdit(name, row) {
   // Champs à la hauteur de leur contenu (détails lisibles sans défiler).
   const fit = t => { t.style.height = "auto";
     t.style.height = t.scrollHeight + 2 + "px"; };
-  Object.values(fields).forEach((t, i) => {
-    if (i) t.rows = 4;
+  Object.values(fields).filter(t => t.tagName === "TEXTAREA")
+    .forEach((t, i) => {
+    if (i && !caisse) t.rows = 4;
     t.addEventListener("input", () => fit(t));
     requestAnimationFrame(() => fit(t));
   });
