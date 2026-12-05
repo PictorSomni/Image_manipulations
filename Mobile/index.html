@@ -1085,7 +1085,9 @@ function listEdit(name, row) {
     if (category) target["catégorie"] = category;
     for (const [c, f] of Object.entries(fields)) target[c] = f.value;
     if (!row) { if (name === "liste") target.fait = "False";
-      rows.push(target); }
+      // En tête de sa catégorie, sinon tout en haut (comme Hub).
+      const at = rows.findIndex(r => category && catOf(r) === category);
+      rows.splice(Math.max(at, 0), 0, target); }
     closeSheet();
     saveList(name, category);
   };
