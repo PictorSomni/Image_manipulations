@@ -929,10 +929,10 @@ async function saveList(name, category) {
 }
 
 const LIST_EXTRA = {participe: ["Oui", "Viendra", "Non", "A contacter"],
-  paiement: ["Bancontact", "Liquide"]};
+  paiement: ["Bancontact", "Liquide"], panneau: ["Oui", "Non"]};
 // Caisse de secours (comme Hub) : jour = catégorie, heure auto.
 const LIST_SCHEMA = {"liste-caisse": ["description", "paiement", "total",
-  "heure"]};
+  "heure"], "liste-noel": ["nom", "téléphone", "e-mail", "panneau"]};
 const catOf = r => String(r["catégorie"] || "").trim();
 const isDone = r => ["true", "1"].includes(String(r.fait).toLowerCase());
 

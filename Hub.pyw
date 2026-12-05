@@ -5596,7 +5596,10 @@ def main(page: ft.Page):
     # Caisse de secours (retour user) : jour = catégorie, heure auto,
     # paiement au menu. ponytail: schéma en dur, une seule liste concernée.
     _LISTE_SCHEMAS = {".liste-caisse.json": [
-        "catégorie", "description", "paiement", "total", "heure"]}
+        "catégorie", "description", "paiement", "total", "heure"],
+        # Studio Noël : catégorie = créneau (9h30…16h30).
+        ".liste-noel.json": [
+            "catégorie", "nom", "téléphone", "e-mail", "panneau"]}
 
     def _liste_autofill(entry, is_new):
         total = str(entry.get("total", "")).strip()
@@ -6116,7 +6119,8 @@ def main(page: ft.Page):
     # Choix pas encore présents dans les données (sélection Notion).
     _LISTE_CHOICES_EXTRA = {"participe": {"Oui", "Viendra", "Non",
                                           "A contacter"},
-                            "paiement": {"Bancontact", "Liquide"}}
+                            "paiement": {"Bancontact", "Liquide"},
+                            "panneau": {"Oui", "Non"}}
     _LISTE_ALWAYS_CHOICE = ("paiement",)
 
     def _liste_choices():
