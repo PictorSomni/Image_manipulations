@@ -1065,6 +1065,7 @@ function listEdit(name, row) {
       placeholder: c[0].toUpperCase() + c.slice(1)},
     String((row || {})[c] ?? ""))]));
   if (caisse) cat.style.display = "none";
+  if (caisse && !row) fields.heure.style.display = "none";  // auto
   const first = Object.values(fields)[0];
   first.style.flex = "1"; first.style.width = "auto";
   const err = h("div", {style: {color: C.red}});

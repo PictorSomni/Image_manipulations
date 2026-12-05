@@ -6017,7 +6017,8 @@ def main(page: ft.Page):
         _run_task(fields[first].focus)
 
     def _liste_quick_build():
-        text_columns = _liste_text_columns()
+        # Heure remplie à l'ajout (caisse) : pas de champ (retour user).
+        text_columns = [c for c in _liste_text_columns() if c != "heure"]
         if liste_quick["columns"] == text_columns:
             return
         liste_quick["columns"] = text_columns
