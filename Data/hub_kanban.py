@@ -583,8 +583,7 @@ def build(ui):
             ], tight=True, spacing=8, scroll=ft.ScrollMode.AUTO,
                width=600,
                height=max(300, min(680, (page.height or 900) - 220))),
-            actions=[_dlg_btn("Fermer", "cancel", on_click=_cancel),
-                     _dlg_btn("Restaurer", color=SURFACE_ACCENT["kanban"],
+            actions=[_dlg_btn("Restaurer", color=SURFACE_ACCENT["kanban"],
                               on_click=lambda e: (
                                   _cancel(e), _kanban_restore(*trash)))]
             if trash else
@@ -599,13 +598,20 @@ def build(ui):
                                  on_click=lambda e: _notify(
                                      row, _live_fields()))]
                        if row.get("email") else []),
-                     _dlg_btn("Annuler", "cancel", on_click=_cancel),
                      _dlg_btn("Enregistrer", "primary", on_click=_confirm)],
             # Marge mini garantie avec le haut/bas de l'écran (retour
             # user : "rajouter une marge au dessus") — évite que le
             # dialogue vienne toucher le bord de la fenêtre.
             inset_padding=ft.Padding(20, 40, 20, 40),
         )
+        # Croix en haut à droite plutôt qu'« Annuler » (retour user).
+        head = dlg.title.controls[1]
+        head.content = ft.Row([
+            ft.Container(head.content, expand=True),
+            ft.IconButton(ft.Icons.CLOSE, icon_color=WHITE,
+                          tooltip="Fermer", on_click=_cancel)],
+            vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        head.padding = ft.Padding(24, 8, 8, 0)
         if trash:
             for c in dlg.content.controls:
                 if isinstance(c, ft.TextField):
