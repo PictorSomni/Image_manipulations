@@ -814,7 +814,9 @@ class PhotoCropper:
             "u2net_human_seg" if self.rembg_human_seg else "u2net")
         # Sélection de départ : 0 = rapide (u2net), 2 = instantané (flood,
         # sans IA). Le précis (birefnet) ne sert plus qu'à la finition.
-        self.rembg_mode = 2 if CONSTANTS.RECADRAGE_REMBG_MODE == 2 else 0
+        # ponytail: Instantané retiré (retour user : Rapide suffit) ; le
+        # code pipette reste mais n'est plus atteignable.
+        self.rembg_mode = 0
         def _seg(labels, index, on_change, width, tooltip=None, visible=True):
             # Même style que Retouche photo (onglet IA) : curseur bleu sur
             # fond sombre, libellé sélectionné en sombre.
@@ -846,7 +848,8 @@ class PhotoCropper:
         # Sélection : Instantané (index 0) | Rapide (index 1).
         self.rembg_precise_btn = _seg(
             ["Instantané", "Rapide"], 0 if self.rembg_mode == 2 else 1,
-            self.on_rembg_precise_change, None, "Sélection de départ")
+            self.on_rembg_precise_change, None, "Sélection de départ",
+            visible=False)
         self.rembg_precise_btn.expand = True
 
 
@@ -6326,11 +6329,6 @@ def main(page: ft.Page):
                             content=ft.Column([
                                 ft.Text("FOND IA", size=10, color=VIOLET, weight=ft.FontWeight.BOLD),
                                 app.rembg_bg_btn,
-                                ft.Row([
-                                    ft.Text("Sélection", size=11,
-                                            color=LIGHT_GREY),
-                                    app.rembg_precise_btn,
-                                ], spacing=6, vertical_alignment=_vcenter),
                                 app.rembg_btn,
                                 ft.Row([
                                     app.rembg_model_btn, app.pipette_sign_btn,

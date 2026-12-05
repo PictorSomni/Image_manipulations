@@ -2452,7 +2452,8 @@ async def main(page: ft.Page) -> None:
     # flood fill, sans IA — cf. Recadrage manuel.pyw, logique partagée
     # via image_ops.FloodPipette). Le précis (birefnet) ne sert plus
     # qu'à la finition des traits.
-    _rembg_mode    = [2 if CONSTANTS.RECADRAGE_REMBG_MODE == 2 else 0]
+    # ponytail: Instantané retiré (retour user) ; pipette inatteignable.
+    _rembg_mode    = [0]
     _rembg_human   = [True]    # True = portrait/human_seg, False = general
     _rembg_sessions: dict = {}
     image_ops.preload_rembg(
@@ -2467,6 +2468,7 @@ async def main(page: ft.Page) -> None:
         [(2, "Instantané"), (0, "Rapide")], _rembg_mode[0], expand=True,
         on_change=lambda e: on_rembg_precise_toggle(e),
         tooltip="Sélection de départ")
+    rembg_precise_btn.visible = False
     rembg_model_btn = _seg(
         [(True, "Humain"), (False, "Général")], True, width=130,
         on_change=lambda e: on_rembg_model_toggle(e),
@@ -3514,12 +3516,9 @@ async def main(page: ft.Page) -> None:
             ]),
             _zone("Suppression de fond", BLUE, [
                 rembg_dropdown,
-                ft.Row([ft.Text("Sélection", size=11, color=LIGHT_GREY),
-                        rembg_precise_btn], spacing=6,
-                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 rembg_apply_btn,
-                ft.Row([rembg_model_btn, pipette_sign_btn,
-                        _pipette_tolerance_label], spacing=6, wrap=True),
+                ft.Row([rembg_model_btn, pipette_sign_btn], spacing=6,
+                       wrap=True),
                 ft.Row([ft.Text("Ér.", size=11, color=LIGHT_GREY),
                         rembg_erosion_track], spacing=2,
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
