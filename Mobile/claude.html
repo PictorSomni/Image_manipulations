@@ -62,7 +62,8 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
 .hide { display: none !important; }
 #upd { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 #upd #mail { flex-basis: 100%; background: var(--red); color: #1b1d21;
-  font-size: 17px; font-weight: 700; border-radius: var(--r); padding: 10px; }
+  font-size: 17px; font-weight: 700; border-radius: var(--r); padding: 10px;
+  display: flex; align-items: center; gap: 6px; }
 #upd button { color: var(--orange); font-size: 14px; }
 #busy { padding: 6px 16px; font-size: 13px; color: var(--grey);
   background: var(--bg); white-space: nowrap; overflow: hidden;
@@ -370,6 +371,12 @@ function upd(list) {
       b.id = "mail";
       b.innerHTML = `<span class="ms">mail</span> ${t}`;
       b.onclick = mails;
+      const x = document.createElement("span");  // fermer sans demander
+      x.className = "ms"; x.textContent = "close";
+      x.style.marginLeft = "auto";
+      x.onclick = async e => { e.stopPropagation(); $("mail").remove();
+        updKey = ""; await call("/mail_seen", {}); };
+      b.append(x);
       return b;
     }
     b.innerHTML = `<span class="ms">upgrade</span> MAJ ${t}`;

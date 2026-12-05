@@ -1385,53 +1385,11 @@ function viewHome() {
   const b = S.briefing;
   if (b && b.text) out.push(glass(`Briefing · ${dayLabel(localIso(
     new Date(b.at * 1000)))} ${hm(b.at)}`, null, null,
-    // Section « Mails » du texte : déjà dans la carte Mails.
-    deEmoji(md(b.text.replace(/^## [^\n]*mail[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gim,
+    // Sections « Mails » (carte Mails) et « Échéances » (onglet Tâches).
+    deEmoji(md(b.text.replace(
+      /^## [^\n]*(mail|chéance)[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gim,
       "")))));
-  // Échéances proches
-  const limit = localIso(new Date(now.getTime() + 864e5));
-  const due = S.tasks.filter(r => r.Etat !== "Terminé" &&
-    r["date:Deadline:start"] && r["date:Deadline:start"].slice(0, 10) <=
-    limit).sort((a, b) => a["date:Deadline:start"] <
-    b["date:Deadline:start"] ? -1 : 1);
-  if (due.length) out.push(glass("Échéances", null, null,
-    ...due.map(r => {
-      const dl = r["date:Deadline:start"];
-      const late = dl.slice(0, 10) < todayIso;
-      return h("div", {class: "slot", onclick: () => taskDetails(r)},
-        h("div", {class: "hr", style: late ? {color: C.red} : null},
-          late ? "retard" : dayLabel(dl) === "Demain" ? "dem." : "auj."),
-        h("div", {class: "tx"}, r.Demande || "(sans titre)"),
-        h("i", {class: "bar2", style: {background:
-          etatColor(r.Etat || "À faire")}}));
-    })));
-  // Tâches par état (À faire, En cours…) : tap = fiche, pastille = état
-  // suivant en un geste.
-  // En cours → Terminé directement (retour user).
-  const next = e => e === "À faire" ? ETATS[1][0] : "Terminé";
-  for (const [etat, color] of ETATS.slice(0, 2)) {
-    const rows = S.tasks.filter(r => (r.Etat || "À faire") === etat);
-    out.push(glass(`${etat} · ${rows.length}`, "Tâches ›", () => {
-      S.open = etat; tab("tasks"); },
-      etat === "À faire" ? h("div", {class: "slot", onclick: () => newTask()},
-        ic("add"), h("div", {class: "tx"}, "Nouvelle tâche")) : null,
-      ...rows.slice(0, 6).map(r => h("div", {class: "slot",
-        onclick: () => taskDetails(r)},
-        h("i", {class: "bar2", style: {background: color}}),
-        h("div", {class: "tx"}, r.Demande || "(sans titre)",
-          r["Téléphone"] ? h("div", {class: "muted"}, r["Téléphone"]) :
-            null),
-        h("button", {class: "chipbtn", style: {background:
-          etatColor(next(etat))}, onclick: e => {
-            e.stopPropagation();
-            S.status = `« ${r.Demande} » → ${next(etat)}`;
-            setProps(r, {Etat: next(etat)});
-            if (next(etat) === "Terminé") notifyClient(r);
-          }}, ic("arrow_forward"), " " + next(etat).split(" /")[0]))),
-      rows.length > 6 ? h("div", {class: "muted",
-        style: {marginTop: "6px"}}, `+ ${rows.length - 6} autres`) :
-        null));
-  }
+  // Tâches : onglet Tâches, plus complet (retour user).
   // Bloc-notes du Hub, synchronisé via le Pi : copier/coller entre
   // appareils. Textarea gardée entre deux rendus (frappe pas perdue).
   if (!S.pad) {
