@@ -1019,7 +1019,7 @@ function viewLists() {
         const [first, ...rest] = keys;
         out.push(h("div", {class: "item", onclick: () => listEdit(name, r)},
           h("div", {class: "t", style: {minWidth: 0,
-            overflowWrap: "anywhere"}}, String(r[first] ?? ""),
+            overflowWrap: "anywhere", whiteSpace: "pre-wrap"}}, String(r[first] ?? ""),
             ...rest.filter(k => !choices[k]).map(k => h("div",
               {class: "d"}, String(r[k] ?? "")))),
           ...rest.filter(k => choices[k]).map(k => h("select", {

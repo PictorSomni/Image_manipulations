@@ -5926,7 +5926,8 @@ def main(page: ft.Page):
                 fields.append(ft.TextField(
                     label=col, value=current.get(col, ""),
                     autofocus=(col == text_columns[0]), width=520,
-                    multiline=(col != text_columns[0]), min_lines=1,
+                    multiline=(col != text_columns[0]
+                               or col == "description"), min_lines=1,
                     max_lines=5, bgcolor=DARK,
                     border=CONSTANTS.input_border(GREY), color=WHITE))
 
@@ -6045,7 +6046,10 @@ def main(page: ft.Page):
             if col in _LISTE_ALWAYS_CHOICE else ft.TextField(
                 hint_text=("Nouvelle tâche…" if is_todo and i == 0
                            else col.capitalize()),
-                on_submit=_liste_quick_add, height=45, bgcolor=DARK,
+                on_submit=_liste_quick_add, bgcolor=DARK,
+                # Description sur plusieurs lignes (retour user) ;
+                # ✓ valide, Entrée y fait un retour à la ligne.
+                multiline=col == "description", min_lines=1, max_lines=4,
                 border=CONSTANTS.input_border(BLUE if i == 0 else GREY),
                 color=WHITE, text_size=CONSTANTS.TEXT_SM,
                 content_padding=ft.Padding(8, 2, 8, 2),
@@ -6216,7 +6220,8 @@ def main(page: ft.Page):
                     # mais GREY sur le fond GREY de la ligne le rendait
                     # invisible — ne restait visible que le trait (retour
                     # user : "je vois juste des tirets").
-                    color=LIGHT_GREY if done else WHITE, max_lines=2,
+                    color=LIGHT_GREY if done else WHITE,
+                    max_lines=None if col == "description" else 2,
                     text_align=(ft.TextAlign.CENTER if centered
                                 else ft.TextAlign.LEFT),
                     overflow=ft.TextOverflow.ELLIPSIS,
