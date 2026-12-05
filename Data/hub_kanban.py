@@ -693,11 +693,11 @@ def build(ui):
                  in KANBAN_EDITABLE_PROPS[1:]]
         rows.append(ft.Row([
             ft.Row(badges, spacing=4, wrap=True, expand=True),
-            *([ft.IconButton(
+            # Toutes les colonnes : client qui annule (retour user).
+            ft.IconButton(
                 ft.Icons.DELETE_OUTLINE, icon_color=RED, icon_size=16,
                 tooltip="Corbeille", style=ft.ButtonStyle(padding=2),
-                on_click=lambda e, r=row: _kanban_trash_row(r))]
-              if row["etat"] in ("Commandé", "Terminé") else []),
+                on_click=lambda e, r=row: _kanban_trash_row(r)),
         ], vertical_alignment=ft.CrossAxisAlignment.END))
         # Fond de la tuile teinté selon l'Etat (retour user) — en plus de
         # la couleur de colonne, pour repérer le statut même une fois les
