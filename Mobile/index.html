@@ -1370,25 +1370,6 @@ function viewHome() {
         h("button", {class: "btn out", title: "Prévenu", onclick: () =>
           setProps(r, {"Prévenir ?": "Prévenu"})}, ic("done"))]
         .filter(Boolean))))));
-  // Question du jour du quiz : un choix révèle réponse et anecdote.
-  const qz = S.briefing && S.briefing.quiz;
-  if (qz) {
-    const res = h("div");
-    const opts = qz.choices.map((c, i) => h("div", {class: "slot",
-      onclick: () => {
-        if (res.textContent) return;
-        opts.forEach((o, j) => { o.firstChild.style.background =
-          j === qz.answer ? C.green : j === i ? C.red : "#fff2"; });
-        res.append(h("b", {}, i === qz.answer ? "Bravo !" :
-          "C'était : " + qz.choices[qz.answer]),
-          h("div", {class: "muted"}, qz.explain));
-      }}, h("i", {class: "bar2", style: {background: "#fff2"}}),
-      h("div", {class: "tx"}, c)));
-    out.push(glass("Question du jour", "Quiz ›", () => {
-      location.href = `http://${location.hostname}:8560`; },
-      h("div", {style: {fontWeight: 600, marginBottom: "6px"}}, qz.q),
-      ...opts, res));
-  }
   // Tâches : onglet Tâches, plus complet (retour user).
   // Bloc-notes du Hub, synchronisé via le Pi : copier/coller entre
   // appareils. Textarea gardée entre deux rendus (frappe pas perdue).
@@ -1411,6 +1392,25 @@ function viewHome() {
   out.push(glass("Dépôt", null, null, S.depot));
   out.push(glass("Bloc-notes", "Copier", () =>
     navigator.clipboard.writeText(S.pad.value), S.pad));
+  // Question du jour du quiz : un choix révèle réponse et anecdote.
+  const qz = S.briefing && S.briefing.quiz;
+  if (qz) {
+    const res = h("div");
+    const opts = qz.choices.map((c, i) => h("div", {class: "slot",
+      onclick: () => {
+        if (res.textContent) return;
+        opts.forEach((o, j) => { o.firstChild.style.background =
+          j === qz.answer ? C.green : j === i ? C.red : "#fff2"; });
+        res.append(h("b", {}, i === qz.answer ? "Bravo !" :
+          "C'était : " + qz.choices[qz.answer]),
+          h("div", {class: "muted"}, qz.explain));
+      }}, h("i", {class: "bar2", style: {background: "#fff2"}}),
+      h("div", {class: "tx"}, c)));
+    out.push(glass("Question du jour", "Quiz ›", () => {
+      location.href = `http://${location.hostname}:8560`; },
+      h("div", {style: {fontWeight: 600, marginBottom: "6px"}}, qz.q),
+      ...opts, res));
+  }
   // Anecdotes du jour tirées des actus
   if (S.digest && S.digest.text) out.push(glass("Le saviez-tu ?",
     "Actus ›", () => tab("news"),
