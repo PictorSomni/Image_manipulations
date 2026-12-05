@@ -1329,6 +1329,14 @@ function viewHome() {
     h("div", {class: "muted", style: {textAlign: "right"}},
       ic("umbrella"), ` ${w.rain ?? "–"} %`, h("br"), ic("air"),
       ` ${w.wind} km/h`))));
+  // Briefing complet
+  const b = S.briefing;
+  if (b && b.text) out.push(glass(`Briefing · ${dayLabel(localIso(
+    new Date(b.at * 1000)))} ${hm(b.at)}`, null, null,
+    // Sections « Mails » (carte Mails) et « Échéances » (onglet Tâches).
+    deEmoji(md(b.text.replace(
+      /^## [^\n]*(mail|chéance)[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gim,
+      "")))));
   // Mails qui attendent une réponse : rédaction à la demande, envoi validé.
   const mails = (S.briefing && S.briefing.mails) || [];
   out.push(glass(mails.length ? `Mails · ${mails.length}` : "Mails",
@@ -1381,14 +1389,6 @@ function viewHome() {
       h("div", {style: {fontWeight: 600, marginBottom: "6px"}}, qz.q),
       ...opts, res));
   }
-  // Briefing complet
-  const b = S.briefing;
-  if (b && b.text) out.push(glass(`Briefing · ${dayLabel(localIso(
-    new Date(b.at * 1000)))} ${hm(b.at)}`, null, null,
-    // Sections « Mails » (carte Mails) et « Échéances » (onglet Tâches).
-    deEmoji(md(b.text.replace(
-      /^## [^\n]*(mail|chéance)[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gim,
-      "")))));
   // Tâches : onglet Tâches, plus complet (retour user).
   // Bloc-notes du Hub, synchronisé via le Pi : copier/coller entre
   // appareils. Textarea gardée entre deux rendus (frappe pas perdue).
