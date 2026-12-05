@@ -5790,10 +5790,17 @@ def main(page: ft.Page):
             page, "Supprimer cette entrée ?", _on_confirm, _KEYPAD_COLORS,
             confirm_label="Supprimer")
 
+    # Créneaux du studio Noël, proposés même vides.
+    _LISTE_FIXED_CATS = {".liste-noel.json": [
+        "9h30", "10h00", "10h30", "11h00", "11h30", "12h00", "13h30",
+        "14h00", "14h30", "15h00", "15h30", "16h00", "16h30"]}
+
     def _liste_categories():
-        return list(dict.fromkeys(
+        fixed = _LISTE_FIXED_CATS.get(
+            os.path.basename(_liste_file["path"] or ""), [])
+        return list(dict.fromkeys([*fixed, *(
             e.get(_LISTE_GROUP_COLUMN, "").strip() for e in liste_entries
-            if e.get(_LISTE_GROUP_COLUMN, "").strip()))
+            if e.get(_LISTE_GROUP_COLUMN, "").strip())]))
 
     _NEW_CATEGORY = "＋ Nouvelle catégorie…"
 

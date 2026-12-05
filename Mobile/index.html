@@ -933,6 +933,10 @@ const LIST_EXTRA = {participe: ["Oui", "Viendra", "Non", "A contacter"],
 // Caisse de secours (comme Hub) : jour = catégorie, heure auto.
 const LIST_SCHEMA = {"liste-caisse": ["description", "paiement", "total",
   "heure"], "liste-noel": ["nom", "téléphone", "e-mail", "panneau"]};
+// Créneaux du studio Noël, proposés même vides.
+const NOEL_SLOTS = ["9h30", "10h00", "10h30", "11h00", "11h30", "12h00",
+  "13h30", "14h00", "14h30", "15h00", "15h30", "16h00", "16h30"];
+const LIST_CATS = {"liste-noel": NOEL_SLOTS};
 const catOf = r => String(r["catégorie"] || "").trim();
 const isDone = r => ["true", "1"].includes(String(r.fait).toLowerCase());
 
@@ -1044,8 +1048,9 @@ function listEdit(name, row) {
   cols = cols.filter(c => c !== "catégorie" && c !== "fait");
   if (!cols.length) cols = LIST_SCHEMA[name] ||
     (name === "liste" ? ["tâche"] : ["article", "prix"]);
-  const caisse = !!LIST_SCHEMA[name];
-  const cats = [...new Set(rows.map(catOf).filter(Boolean))];
+  const caisse = name === "liste-caisse";
+  const cats = [...new Set([...(LIST_CATS[name] || []),
+    ...rows.map(catOf).filter(Boolean)])];
   const last = S.lastcat[name];
   const cur = row ? catOf(row) : cats.includes(last) ? last :
     rows.length ? catOf(rows[rows.length - 1]) : "";
