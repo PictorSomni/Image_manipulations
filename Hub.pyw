@@ -5580,6 +5580,10 @@ def main(page: ft.Page):
     def _liste_columns():
         # ponytail: colonnes = union ordonnée des clés rencontrées ;
         # défaut nom/description si le fichier est vide (nouveau fichier).
+        schema = _LISTE_SCHEMAS.get(
+            os.path.basename(_liste_file["path"] or ""))
+        if schema:
+            return list(schema)
         columns = []
         for entry in liste_entries:
             for key in entry:
