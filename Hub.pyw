@@ -6054,7 +6054,8 @@ def main(page: ft.Page):
                 color=WHITE, text_size=CONSTANTS.TEXT_SM,
                 content_padding=ft.Padding(8, 2, 8, 2),
                 prefix_icon=ft.Icons.ADD if i == 0 else None,
-                expand=2 if i == 0 else 1)
+                expand=(_liste_flex(col) if col == "description"
+                        else 2 if i == 0 else 1))
             for i, col in enumerate(text_columns)}
         liste_quick_add_row.content = ft.Row(
             [liste_quick_cat_field, *liste_quick["fields"].values(),
@@ -6228,7 +6229,8 @@ def main(page: ft.Page):
                     style=ft.TextStyle(
                         decoration=ft.TextDecoration.LINE_THROUGH)
                     if done else None),
-                tooltip=f"Copier {col} : {value}", expand=True, ink=True,
+                tooltip=f"Copier {col} : {value}", expand=_liste_flex(col),
+                ink=True,
                 alignment=ft.Alignment(0, 0) if centered else None,
                 # Marge intérieure portée par la cellule (pas la ligne) :
                 # le survol couvre toute la hauteur de la ligne (retour user).
@@ -6307,6 +6309,15 @@ def main(page: ft.Page):
         _liste_save()
         _liste_render()
 
+    def _liste_flex(col):
+        # Description = moitié de la largeur (retour user) : son poids
+        # égale la somme des autres colonnes affichées.
+        if col != "description":
+            return True
+        return max(1, sum(c not in (_LISTE_DONE_COLUMN, _LISTE_GROUP_COLUMN,
+                                    _LISTE_DETAILS_COLUMN, col)
+                          for c in _liste_columns()))
+
     def _liste_header():
         # "Fait" et les icônes sont maintenant regroupées à droite dans
         # chaque ligne (cf. _liste_row) — plus besoin d'un en-tête dédié
@@ -6324,7 +6335,8 @@ def main(page: ft.Page):
                 content=ft.Text(col.upper(), size=CONSTANTS.TEXT_SM,
                                 color=WHITE, weight=ft.FontWeight.W_600),
                 alignment=ft.Alignment(0, 0) if centered else None,
-                expand=2 if col == _LISTE_DETAILS_COLUMN else True))
+                expand=2 if col == _LISTE_DETAILS_COLUMN
+                else _liste_flex(col)))
         # Même largeur que les icônes Modifier | Supprimer des lignes.
         cells.append(ft.Container(width=105))
         return ft.Row(cells, spacing=8)
