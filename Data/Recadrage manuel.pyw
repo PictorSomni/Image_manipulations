@@ -161,6 +161,15 @@ WHITE        = CONSTANTS.COLOR_WHITE
 # ===================== Layout ===================== #
 LEFT_COL_WIDTH   = 250   # Largeur de la colonne de gauche (réglages sliders)
 _vcenter = ft.CrossAxisAlignment.CENTER  # rangées du panneau FOND IA
+
+
+def _framed(seg):
+    """Bouton segmenté pleine largeur, encadré : un seul bloc à choix
+    exclusif (retour user)."""
+    seg.width = None
+    seg.expand = True
+    return ft.Container(ft.Row([seg]), padding=3, border_radius=10,
+                        border=ft.Border.all(1, LIGHT_GREY))
 RIGHT_COL_WIDTH  = 250   # Largeur de la colonne de droite (formats + histogramme + boutons)
 
 # Hauteur des blocs incompressibles de la colonne droite, hors liste des
@@ -6328,13 +6337,9 @@ def main(page: ft.Page):
                         ft.Container(
                             content=ft.Column([
                                 ft.Text("FOND IA", size=10, color=VIOLET, weight=ft.FontWeight.BOLD),
-                                app.rembg_bg_btn,
+                                _framed(app.rembg_bg_btn),
                                 app.rembg_btn,
-                                ft.Row([
-                                    app.rembg_model_btn, app.pipette_sign_btn,
-                                    app._rembg_tolerance_label,
-                                ], spacing=6, wrap=True,
-                                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                                _framed(app.rembg_model_btn),
                                 ft.Row([
                                     ft.Text("Ér.", size=11, color=LIGHT_GREY),
                                     app.rembg_erosion_track,
