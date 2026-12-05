@@ -6043,7 +6043,10 @@ def main(page: ft.Page):
                 expand=2 if i == 0 else 1)
             for i, col in enumerate(text_columns)}
         liste_quick_add_row.content = ft.Row(
-            [liste_quick_cat_field, *liste_quick["fields"].values()],
+            [liste_quick_cat_field, *liste_quick["fields"].values(),
+             ft.IconButton(ft.Icons.CHECK, icon_color=GREEN,
+                           tooltip="Ajouter",
+                           on_click=_liste_quick_add)],  # retour user
             spacing=6)
 
     liste_quick_add_row = ft.Container(padding=ft.Padding(8, 0, 8, 6))
