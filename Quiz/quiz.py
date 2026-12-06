@@ -34,10 +34,17 @@ THEMES = ["Tout mélangé", "Histoire", "Géographie", "Sciences",
           "Langue française", "Mythologie", "Cuisine", "Sport",
           "Photographie", "Drone", "Santé",
           # Thèmes « utiles » au métier (retour user 2026-12-06).
-          "Utile", "Design graphique", "Marketing"]
+          "Utile", "Design graphique", "Marketing",
+          "Informatique"]
 UTILE = {"Utile": "connaissances pratiques et directement applicables "
          "au métier de graphiste-photographe indépendant : design, "
-         "photo, marketing, drone, un domaine différent par question",
+         "photo, marketing, drone, dépannage informatique, un domaine "
+         "différent par question",
+         "Informatique": "dépannage et cours d'informatique : Windows, "
+         "macOS, Linux, matériel PC, réseau, sauvegarde, sécurité, "
+         "diagnostic de pannes courantes ; des questions qui servent "
+         "en réparation chez un client ou à expliquer à un élève, et "
+         "dans l'explication une piste concrète à creuser",
          "Design graphique": "design graphique pratique (typo, couleur, "
          "mise en page, impression, logiciels) utile au quotidien",
          "Marketing": "marketing pratique pour un petit indépendant "
