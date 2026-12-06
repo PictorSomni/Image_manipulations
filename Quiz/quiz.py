@@ -462,9 +462,16 @@ class Handler(BaseHTTPRequestHandler):
             name = str(data.get("profile") or TEAM).strip()[:30] or TEAM
             route = _route(self.path.split("?")[0])
             if route == "/api/questions":
-                out = questions(name, str(data.get("theme") or THEMES[0])
-                                [:60], data.get("level", 0),
-                                kind=data.get("kind", "qcm"))
+                themes = [str(t)[:60] for t in data.get("themes") or []
+                          ] or [str(data.get("theme") or THEMES[0])[:60]]
+                # Lot réparti au hasard entre les thèmes cochés.
+                picks = random.choices(themes, k=10)
+                out = []
+                for t in set(picks):
+                    out += questions(name, t, data.get("level", 0),
+                                     n=picks.count(t),
+                                     kind=data.get("kind", "qcm"))
+                random.shuffle(out)
             elif route == "/api/answer":
                 out = answer(name, data["q"], bool(data["ok"]),
                              data.get("streak", 0), data.get("points", 0))

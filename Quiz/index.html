@@ -172,7 +172,7 @@ button { font: inherit; cursor: pointer; }
 <script>
 const $app = document.getElementById("app");
 const S = {info: null, profile: localStorage.quizProfile || "Ensemble",
-  theme: "Tout mélangé", kind: localStorage.quizKind || "qcm",
+  themes: JSON.parse(localStorage.quizThemes || "[]"), kind: localStorage.quizKind || "qcm",
   level: +localStorage.quizLevel || 0, game: null};
 S.sound = localStorage.quizSound !== "0";
 S.voice = localStorage.quizVoice !== "0";
@@ -258,15 +258,22 @@ async function home() {
   const names = ["Aurélie", "Charles", S.info.team];
   if (!names.includes(S.profile)) S.profile = S.info.team;
   const p = S.info.profiles[S.profile] || {};
-  const themes = S.info.themes.includes(S.theme) ? S.info.themes :
-    [...S.info.themes, S.theme];
-  const theme = h("select", {class: "pick", onchange: e => {
-    if (e.target.value) return S.theme = e.target.value;
-    const t = (prompt("Thème") || "").trim();
-    if (t) S.theme = t;
-    home();
-  }}, ...themes.map(v => h("option", {value: v, selected: v === S.theme},
-    v)), h("option", {value: ""}, "Autre…"));
+  // Plusieurs thèmes cochés (retour user) ; aucun = tout mélangé.
+  const all = S.info.themes[0];
+  const pick = v => {
+    const t = S.themes;
+    S.themes = v === all ? [] : t.includes(v) ? t.filter(x => x !== v)
+      : [...t, v];
+    localStorage.quizThemes = JSON.stringify(S.themes); home();
+  };
+  const custom = S.themes.filter(v => !S.info.themes.includes(v));
+  const theme = h("div", {class: "chips"},
+    ...[...S.info.themes, ...custom].map(v => h("button", {class: "chip" +
+      ((v === all ? !S.themes.length : S.themes.includes(v)) ? " on" : ""),
+      onclick: () => pick(v)}, v)),
+    h("button", {class: "chip", onclick: () => {
+      const t = (prompt("Thème") || "").trim();
+      if (t && !S.themes.includes(t)) pick(t); }}, "+"));
   show(
     h("h1", {class: "title"}, h("span", {}, "Quiz")),
     h("div", {class: "muted", style: "text-align:center"}, "Apprendre ensemble, une question à la fois"),
@@ -329,7 +336,7 @@ function start(single) {
 function fill() {
   const g = S.game;
   if (g.loading) return g.loading;
-  g.loading = api("api/questions", {profile: S.profile, theme: S.theme,
+  g.loading = api("api/questions", {profile: S.profile, themes: S.themes,
     level: g.level, kind: S.kind}).then(qs => { g.queue.push(...qs); })
     .finally(() => { g.loading = null; });
   return g.loading;
