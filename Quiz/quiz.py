@@ -32,7 +32,20 @@ THEMES = ["Tout mélangé", "Histoire", "Géographie", "Sciences",
           "Art et peinture", "Littérature", "Musique", "Cinéma",
           "Culture pop",
           "Langue française", "Mythologie", "Cuisine", "Sport",
-          "Photographie", "Drone", "Santé"]
+          "Photographie", "Drone", "Santé",
+          # Thèmes « utiles » au métier (retour user 2026-12-06).
+          "Utile", "Design graphique", "Marketing"]
+UTILE = {"Utile": "connaissances pratiques et directement applicables "
+         "au métier de graphiste-photographe indépendant : design, "
+         "photo, marketing, drone, un domaine différent par question",
+         "Design graphique": "design graphique pratique (typo, couleur, "
+         "mise en page, impression, logiciels) utile au quotidien",
+         "Marketing": "marketing pratique pour un petit indépendant "
+         "(réseaux sociaux, prix, fidélisation, communication locale)",
+         "Photographie": "photographie pratique (exposition, lumière, "
+         "studio, retouche, impression) utile au quotidien"}
+# Toutes les questions écrites, gardées pour être repiochées plus tard.
+ARCHIVE = os.path.expanduser("~/quiz/archive.jsonl")
 # Thèmes « cours » : fiche de référence jointe à la demande (retour user :
 # réviser le certificat drone A1/A3 belge). Source : DGTA/EASA, 2026.
 COURSES = {"Drone": (
@@ -143,13 +156,40 @@ def _item_level(item, level):
         return 4
 
 
+def _topic(theme, what):
+    if theme == THEMES[0]:
+        return f"varié, un domaine différent par {what}"
+    return UTILE.get(theme, theme)
+
+
+def _from_archive(theme, kind, n, avoid):
+    """Repioche jusqu'à n anciennes questions (hors vues récemment)."""
+    try:
+        with open(ARCHIVE, encoding="utf-8") as f:
+            old = [json.loads(line) for line in f if line.strip()]
+    except OSError:
+        return []
+    avoid = set(avoid)
+    ok = {q["q"]: q for q in old if q.get("kind", "qcm") == kind
+          and q.get("pick") == theme and q["q"] not in avoid}
+    return random.sample(list(ok.values()), min(n, len(ok)))
+
+
 def _ask(theme, level, n, avoid, kind="qcm"):
+    # ponytail: 1/3 repioché dans l'archive, sans filtre de niveau.
+    old = _from_archive(theme, kind, n // 3, avoid)
+    if old:
+        avoid = avoid + [q["q"] for q in old]
+    return old + _ask_new(theme, level, n - len(old), avoid, kind)
+
+
+def _ask_new(theme, level, n, avoid, kind="qcm"):
     if kind == "vf":
         return _ask_vf(theme, level, n, avoid)
     rule = (
         f"Tu écris {n} questions de quiz de culture générale en français "
         f"pour un couple qui veut apprendre en s'amusant. Thème : "
-        f"{'varié, un domaine différent par question' if theme == THEMES[0] else theme}. "
+        f"{_topic(theme, 'question')}. "
         f"{_difficulty(level)} Faits exacts et "
         "vérifiables uniquement ; pas de question piège ni ambiguë ; les "
         "mauvaises réponses doivent être plausibles. Réponds UNIQUEMENT "
@@ -166,7 +206,7 @@ def _ask_vf(theme, level, n, avoid):
         f"Tu écris {n} affirmations de culture générale en français, à "
         "juger vrai ou faux, pour un couple qui veut apprendre en "
         f"s'amusant. Thème : "
-        f"{'varié, un domaine différent par affirmation' if theme == THEMES[0] else theme}. "
+        f"{_topic(theme, 'affirmation')}. "
         f"{_difficulty(level)} Environ moitié "
         "vraies, moitié fausses ; les fausses sont des idées reçues ou des "
         "erreurs plausibles, jamais des pièges de formulation. Réponds "
@@ -218,6 +258,13 @@ def _parse(rule, avoid, theme, level, kind):
                     "hint": item.get("hint", ""),
                     "explain": item.get("explain", ""),
                     "level": _item_level(item, level)})
+    try:
+        with open(ARCHIVE, "a", encoding="utf-8") as f:
+            for q in out:
+                f.write(json.dumps(dict(q, kind=kind),
+                                   ensure_ascii=False) + "\n")
+    except OSError:
+        pass
     return out
 
 
