@@ -3703,7 +3703,10 @@ def add_haze(pil_img, amount, depth, warmth, precise=False,
             al = al[..., None]
             out = out * (1 - al) + col * al
     # ponytail: épaisseur, fondu et volutes figés au max (retour user).
-    if int(volume) == 3:
+    if int(volume) == 4:
+        out = _fog_world(out, far, amount, color, shade, contrast,
+                         cloud_size, horizon, cap)
+    elif int(volume) == 3:
         out = _fog_volume(out, far, np.clip(hw, 0, None) ** g * sky_cut,
                           amount, color, shade, distort, contrast, cap)
     else:
@@ -4077,6 +4080,81 @@ def _fog_volume(out, far, hw, amount, color, shade, distort=0.5,
         T = cv2.resize(T, (W, H), interpolation=cv2.INTER_LINEAR)
         C = cv2.resize(C, (W, H), interpolation=cv2.INTER_LINEAR)
     return out * T[..., None] + C
+
+
+def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
+               horizon=0.0, cap=0.97, steps=40, fov=60.0):
+    """Atmosphère (retour user, façon Luminar) : brouillard continu posé
+    sur un sol plan, densité exp(-hauteur), nappes lues dans le plan
+    du sol (perspective naturelle). Rayon marché de l'appareil jusqu'à
+    la scène, pas tirés au hasard par pixel : ni couches ni cassure,
+    la nappe continue sous les objets.
+    ponytail: focale fixe `fov`, profondeur relative exp(f·ln 80)."""
+    H, W = far.shape
+    k = min(1.0, 420.0 / max(H, W))
+    h, w = max(8, int(H * k)), max(8, int(W * k))
+    f = np.clip(cv2.resize(far.astype(np.float32), (w, h),
+                           interpolation=cv2.INTER_AREA), 0, 1)
+    zs = np.exp(f * math.log(80.0))
+    foc = 0.5 * w / math.tan(math.radians(fov) / 2)
+    yh = (horizon / 100.0 if horizon else 0.4) * h
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dx = (xx - w / 2) / foc
+    dy = (yy - yh) / foc
+    g = (dy > 2.0 / foc) & (f < 0.95)
+    cam = float(np.median((zs * dy)[g])) if g.sum() > 50 else 1.0
+    cam = max(cam, 1e-3)
+    # Nappes : bruit lissé (pavage miroir, sans couture), plan du sol.
+    N = 256
+    nz = sum(gn * _cloud_noise(N, N, sz, 31 + q) for q, (sz, gn) in
+             enumerate(((24.0, 1.0), (10.0, 0.5), (4.0, 0.25))))
+    nz = (nz - nz.min()) / max(1e-6, np.ptp(nz))
+    nz = np.block([[nz, nz[:, ::-1]], [nz[::-1], nz[::-1, ::-1]]])
+    nz = nz.astype(np.float32)
+    N *= 2
+    per = cam * (0.4 + size / 30.0) * 6.0 / N   # monde par texel
+    hf = 0.35 * cam                             # épaisseur de la nappe
+    zmin = 0.05 * cam
+    zend = np.maximum(zs, zmin * 1.01)
+    lr = np.log(zend / zmin)
+    rng = np.random.default_rng(5)
+    jit = rng.random((h, w)).astype(np.float32)
+    kd = amount * 0.8 / cam
+    T = np.ones((h, w), np.float32)
+    L = np.zeros((h, w), np.float32)
+    for i in range(steps):
+        t = (i + jit) / steps
+        Z = zmin * np.exp(lr * t)
+        dz = Z * lr / steps
+        ht = np.maximum(cam - dy * Z, 0)
+        u = (dx * Z / per) % N
+        v = (Z / per + 0.7 * ht / per) % N
+        n = cv2.remap(nz, u, v, cv2.INTER_LINEAR,
+                      borderMode=cv2.BORDER_WRAP)
+        n = np.clip((n - 0.5 * contrast) / (1 - 0.5 * contrast), 0, 1)
+        rho = kd * (0.25 + 0.75 * n) * np.exp(-ht / hf)
+        a = 1 - np.exp(-rho * dz)
+        # Dessus éclairé, fond de nappe plus sombre.
+        L += T * a * (1 - np.exp(-ht / hf * 2.5)) ** 0.5
+        T *= 1 - a
+    # Ciel : l'horizon supposé fait une marche nette ; fondue en
+    # hauteur (le ciel n'a pas de bord réel à garder).
+    sky = cv2.GaussianBlur((f > 0.95).astype(np.float32), (0, 0), 2.0)
+    sg = 0.08 * h
+    T = T * (1 - sky) + cv2.GaussianBlur(T, (1, 0), 0.1, sigmaY=sg) * sky
+    L = L * (1 - sky) + cv2.GaussianBlur(L, (1, 0), 0.1, sigmaY=sg) * sky
+    # Grain du tirage aléatoire lissé (sans recréer de marches).
+    T = cv2.GaussianBlur(T, (0, 0), 1.2)
+    L = cv2.GaussianBlur(L, (0, 0), 1.2)
+    T = np.maximum(T, 1 - cap)
+    a = np.maximum(1 - T, 1e-6)
+    lit = np.clip(L / a, 0, 1)
+    T = cv2.resize(T, (W, H), interpolation=cv2.INTER_LINEAR)
+    lit = cv2.resize(lit, (W, H), interpolation=cv2.INTER_LINEAR)
+    color = np.asarray(color, np.float32)
+    shade = np.asarray(shade, np.float32)
+    col = shade + (color * 1.06 - shade) * (0.35 + 0.65 * lit[..., None])
+    return out * T[..., None] + col * (1 - T[..., None])
 
 
 # Tirages aléatoires des bancs (ondes, décalage, volutes), par
@@ -5096,11 +5174,11 @@ def _disc(r):
 
 
 def add_bokeh(pil_img, amount=30, focus=0.2, dof=10, highlights=50,
-              depth=None):
+              depth=None, soft=40):
     """Flou d'objectif selon la profondeur : net autour de `focus`
     (0 proche .. 1 loin) sur `dof` %, disques de bokeh au-delà.
     amount : rayon max en ‰ du grand côté ; highlights : éclat des
-    points lumineux. Flous calculés à 1500 px au plus (assez pour du
+    points lumineux ; soft : largeur (%) du dégradé net → flou. Flous calculés à 1500 px au plus (assez pour du
     flou), la zone nette garde la pleine résolution."""
     if depth is None or amount <= 0:
         return pil_img
@@ -5109,7 +5187,9 @@ def add_bokeh(pil_img, amount=30, focus=0.2, dof=10, highlights=50,
     d = cv2.resize(depth.astype(np.float32), (w, h),
                    interpolation=cv2.INTER_LINEAR)
     half = dof / 200.0
-    t = np.clip((np.abs(d - focus) - half) / max(0.05, 0.6 - half), 0, 1)
+    # Dégradé progressif (retour user) : pas de saut net/flou.
+    t = np.clip((np.abs(d - focus) - half) / max(0.02, soft / 100), 0, 1)
+    t = t * t * (3 - 2 * t)
     k = min(1.0, 1500 / max(h, w))
     sw, sh = max(8, int(w * k)), max(8, int(h * k))
     small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)

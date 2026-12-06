@@ -188,7 +188,7 @@ def default_params():
                           "amount": C.STRUCTURE_AMOUNT,
                           "radius": C.STRUCTURE_RADIUS},
             "bokeh": {"enabled": False, "amount": 30, "focus": 0.2,
-                      "dof": 10, "highlights": 50},
+                      "dof": 10, "soft": 40, "highlights": 50},
             "vignette": {"enabled": C.VIGNETTE_ENABLED,
                          "amount": C.VIGNETTE_AMOUNT,
                          "size": C.VIGNETTE_SIZE,
@@ -544,7 +544,7 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
             "count", "ray_width", "shadows", "parallel",
             "volume", "azimuth", "elevation", "show_depth")),
           ("bokeh", image_ops.add_bokeh,
-           ("amount", "focus", "dof", "highlights")),
+           ("amount", "focus", "dof", "soft", "highlights")),
           ("vignette", image_ops.add_vignette,
            ("amount", "size", "feather", "roundness"))]
     # Une seule carte de profondeur, calculée sur la source, pour brume
@@ -572,8 +572,11 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
                 b = np.asarray(before.convert("RGB"), np.float32)
                 delta = np.asarray(result.convert("RGB"), np.float32) - b
                 hh, ww = b.shape[:2]
+                # Atmosphère : sa propre hauteur, pas la coupe au sol.
                 m = image_ops.brume_mask(
-                    image_ops.source_depth(image, fix), a, image)
+                    image_ops.source_depth(image, fix),
+                    {**a, "height": 100} if int(a.get("volume", 1)) == 4
+                    else a, image)
                 delta *= cv2.resize(m, (ww, hh), interpolation=cv2.
                                     INTER_LINEAR)[..., None]
                 result = Image.fromarray(
@@ -2692,7 +2695,7 @@ def main(page: ft.Page):
                 selected_index=max(0, int(sub["volume"]) - 1),
                 thumb_color=color, expand=True,
                 controls=[ft.Text(t, size=12, color=WHITE)
-                          for t in (("Diffus", "Volume", "Nuée")
+                          for t in (("Diffus", "Volume", "Nuée", "Atmosphère")
                                     if "zone" in sub
                                     else ("Écran", "Volume"))])
 
@@ -2957,10 +2960,12 @@ def main(page: ft.Page):
                 r.data()
         live_preview_tick()
 
+    ga["bokeh"].setdefault("soft", 40)  # anciens préréglages
     section_bokeh = _grain_section(
         "Flou de profondeur", BLUE, ft.Icons.CAMERA, ga["bokeh"], [
             ("amount", "Flou", 0, 100, 1),
             ("dof", "Taille de la zone", 0, 100, 1),
+            ("soft", "Contour", 0, 100, 1),
             ("highlights", "Bokeh", 0, 100, 1)],
         head=[_depth_picker(ga["bokeh"], key="focus",
                             after=_bokeh_refresh), _brush_block(BLUE)])
