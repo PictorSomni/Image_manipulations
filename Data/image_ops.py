@@ -3529,9 +3529,8 @@ def add_haze(pil_img, amount, depth, warmth, precise=False,
     # volume : 1 diffus (boules éclairées en volume), 2 volume.
     # Volume = mer de nuages pleine (cloud_sea), à la place de la brume
     # au sol.
-    # Diffus (1) et Nuée (3) retirés : anciens réglages -> Volume.
-    if int(volume) in (1, 3):
-        volume = 2
+    # Atmosphère seul mode (Diffus, Volume, Nuée retirés, retour user).
+    volume = 4
     # ponytail: ancien Volume (cloud_sea) remplacé par _fog_world.
     vol2 = False
     _VOLUME, _VOL_LIGHT = 1, None
@@ -3715,12 +3714,11 @@ def add_haze(pil_img, amount, depth, warmth, precise=False,
             al = al[..., None]
             out = out * (1 - al) + col * al
     # ponytail: épaisseur, fondu et volutes figés au max (retour user).
-    if int(volume) in (2, 4):
+    if int(volume) == 4:
         out = _fog_world(out, far, amount, color, shade, contrast,
                          cloud_size, horizon, cap, holes=holes,
                          holes_size=holes_size, seed=seed, f35=f35,
-                         cloudy=int(volume) == 2, height=height,
-                         bumps=bumps, density=distort, ramp=ramp,
+                         height=height, density=distort, ramp=ramp,
                          detail=grain)
     elif int(volume) == 3:
         out = _fog_volume(out, far, np.clip(hw, 0, None) ** g * sky_cut,
@@ -4120,51 +4118,10 @@ def _auto_horizon(f, zs):
     return 0.4 * h
 
 
-_puff_cache = {}
-
-
-def _puff_tex(seed, detail, N=512):
-    """Hauteur de nuage vue de dessus : grosses boules, puis boules plus
-    petites posées sur elles (forme de cumulus), et leur éclairage
-    (relief face au ciel). Pavage miroir, sans couture. Mis en cache."""
-    key = (seed, round(detail, 2))
-    if key in _puff_cache:
-        return _puff_cache[key]
-    rng = np.random.default_rng(900 + seed)
-    hm = np.zeros((N, N), np.float32)
-    yy, xx = np.mgrid[0:N, 0:N]
-    for cnt, r0, r1, sit in ((45, 22, 48, 0.0), (220, 9, 22, 0.75),
-                             (int(700 * detail), 3, 9, 0.85)):
-        for _ in range(cnt):
-            cx, cy = rng.integers(0, N, 2)
-            r = rng.uniform(r0, r1)
-            base = hm[cy, cx] * sit
-            if sit and base < 0.05:
-                continue            # petites boules seulement sur un nuage
-            x0, x1 = max(0, int(cx - r)), min(N, int(cx + r) + 1)
-            y0, y1 = max(0, int(cy - r)), min(N, int(cy + r) + 1)
-            d2 = ((xx[y0:y1, x0:x1] - cx) ** 2
-                  + (yy[y0:y1, x0:x1] - cy) ** 2) / (r * r)
-            bump = base + (r / 48.0) * np.sqrt(np.clip(1 - d2, 0, 1))
-            hm[y0:y1, x0:x1] = np.maximum(hm[y0:y1, x0:x1],
-                                          np.where(d2 < 1, bump, 0))
-    hm = cv2.GaussianBlur(hm, (0, 0), 1.0)
-    hm /= max(1e-6, float(hm.max()))
-    # Éclairage : pente vers le ciel (l'arrière, v croissant) claire.
-    gy = cv2.Sobel(hm, cv2.CV_32F, 0, 1, ksize=5)
-    lt = np.clip(0.5 - gy * 6.0, 0, 1)
-
-    def tile(a):
-        return np.block([[a, a[:, ::-1]],
-                         [a[::-1], a[::-1, ::-1]]]).astype(np.float32)
-    _puff_cache[key] = (tile(hm), tile(lt))
-    return _puff_cache[key]
-
-
 def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
                horizon=0.0, cap=0.97, steps=40, fov=60.0, holes=0.0,
-               holes_size=0.8, seed=0, f35=0.0, cloudy=False,
-               height=42.0, bumps=1.0, density=0.5, ramp=0.5,
+               holes_size=0.8, seed=0, f35=0.0,
+               height=42.0, density=0.5, ramp=0.5,
                detail=1.0):
     """Atmosphère (retour user, façon Luminar) : brouillard continu posé
     sur un sol plan, densité exp(-hauteur), nappes lues dans le plan
@@ -4210,9 +4167,6 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
     # Hauteur 42 (défaut) = nappe d'origine.
     hf = 0.35 * cam * max(0.05, float(height) / 42.0)
     kd_mul = 2.0 * float(density)               # Densité 0,5 = 1
-    if cloudy:
-        pt, pl = _puff_tex(int(seed), float(detail))
-        perc = per * 2.5 * float(bumps)          # Taille des nuages
     zmin = 0.05 * cam
     zend = np.maximum(zs, zmin * 1.01)
     lr = np.log(zend / zmin)
@@ -4231,26 +4185,7 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
         n = cv2.remap(nz, u, v, cv2.INTER_LINEAR,
                       borderMode=cv2.BORDER_WRAP)
         n = np.clip((n - 0.5 * contrast) / (1 - 0.5 * contrast), 0, 1)
-        if cloudy:
-            # Volume : nuages à sommets bombés et bords définis. Une
-            # hauteur de sommet par point du sol (grand bruit), densité
-            # pleine dessous, bord net mais doux au-dessus.
-            # Boules empilées (choux-fleurs) lues dans le plan du sol :
-            # forme de nuage ET perspective.
-            M = pt.shape[0]
-            # Décalé : pas d'axe miroir du pavage au centre de l image.
-            uc = (dx * Z / perc + 0.37 * M) % M
-            vc = (Z / perc) % M
-            tp = cv2.remap(pt, uc, vc, cv2.INTER_LINEAR,
-                           borderMode=cv2.BORDER_WRAP)
-            sh = cv2.remap(pl, uc, vc, cv2.INTER_LINEAR,
-                           borderMode=cv2.BORDER_WRAP)
-            # Bruit discret : la forme vient des boules, pas du grain.
-            top = hf * 3.0 * tp * (0.96 + 0.08 * n)
-            e = np.clip((top - ht) / (0.08 * hf), 0, 1)
-            rho = 3.0 * kd * e * e * (3 - 2 * e) * (0.9 + 0.1 * n)
-        else:
-            rho = kd * (0.5 + 0.5 * n) * np.exp(-ht / hf)
+        rho = kd * (0.5 + 0.5 * n) * np.exp(-ht / hf)
         if ramp != 0.5:
             # Progression : plus dense au loin (>0,5) ou devant (<0,5).
             rho = rho * (Z / cam) ** ((float(ramp) - 0.5) * 1.5)
@@ -4259,14 +4194,7 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
                              cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
         a = 1 - np.exp(-rho * dz)
         # Dessus éclairé, fond de nappe plus sombre.
-        if cloudy:
-            # Haut du nuage éclairé, base dans l'ombre.
-            # Volutes : relief des boules (face au ciel claire).
-            L += T * a * np.clip(
-                0.4 * np.clip(ht / np.maximum(top, 1e-6), 0, 1) ** 0.7
-                + 0.6 * sh, 0, 1)
-        else:
-            L += T * a * (1 - np.exp(-ht / hf * 2.5)) ** 0.5
+        L += T * a * (1 - np.exp(-ht / hf * 2.5)) ** 0.5
         T *= 1 - a
     # Ciel : l'horizon supposé fait une marche nette ; fondue en
     # hauteur (le ciel n'a pas de bord réel à garder).
