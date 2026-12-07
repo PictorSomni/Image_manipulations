@@ -575,7 +575,8 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
                 # Atmosphère : sa propre hauteur, pas la coupe au sol.
                 m = image_ops.brume_mask(
                     image_ops.source_depth(image, fix),
-                    {**a, "height": 100} if int(a.get("volume", 1)) == 4
+                    {**a, "height": 100, "holes": 0}
+                    if int(a.get("volume", 1)) == 4
                     else a, image)
                 delta *= cv2.resize(m, (ww, hh), interpolation=cv2.
                                     INTER_LINEAR)[..., None]
@@ -2473,7 +2474,10 @@ def main(page: ft.Page):
                                        np.float32)
                         b = np.asarray(th, np.float32)
                         cov = np.abs(o - b).mean(axis=2) / 60
-                        cov *= image_ops.brume_mask(d, dct, th)
+                        cov *= image_ops.brume_mask(
+                            d, {**dct, "height": 100, "holes": 0}
+                            if int(dct.get("volume", 1)) == 4 else dct,
+                            th)
                         pk["cov"] = cv2.resize(
                             np.clip(cov, 0, 1).astype(np.float32),
                             dd.shape[::-1])

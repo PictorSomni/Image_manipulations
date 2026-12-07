@@ -3488,7 +3488,7 @@ def add_haze(pil_img, amount, depth, warmth, precise=False,
              bumps=1.0, fond=1.0, contrast=1.0, distort=0.5, edge=0.1, seed=0,
              visible=0.0, grain=1.0, volume=False, sun=None,
              sx=0.0, sy=0.0, far=None, horizon=0.0, horizon_tilt=0.0,
-             ramp=0.5):
+             ramp=0.5, holes=0.0, holes_size=0.8):
     """Brume / voile atmosphérique : mélange vers une couleur laiteuse,
     dense au loin selon la carte de profondeur. depth : 0 uniforme,
     1 = seulement l'arrière-plan. warmth -1 froid .. 1 chaud.
@@ -3705,7 +3705,8 @@ def add_haze(pil_img, amount, depth, warmth, precise=False,
     # ponytail: épaisseur, fondu et volutes figés au max (retour user).
     if int(volume) == 4:
         out = _fog_world(out, far, amount, color, shade, contrast,
-                         cloud_size, horizon, cap)
+                         cloud_size, horizon, cap, holes=holes,
+                         holes_size=holes_size, seed=seed)
     elif int(volume) == 3:
         out = _fog_volume(out, far, np.clip(hw, 0, None) ** g * sky_cut,
                           amount, color, shade, distort, contrast, cap)
@@ -4083,7 +4084,8 @@ def _fog_volume(out, far, hw, amount, color, shade, distort=0.5,
 
 
 def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
-               horizon=0.0, cap=0.97, steps=40, fov=60.0):
+               horizon=0.0, cap=0.97, steps=40, fov=60.0, holes=0.0,
+               holes_size=0.8, seed=0):
     """Atmosphère (retour user, façon Luminar) : brouillard continu posé
     sur un sol plan, densité exp(-hauteur), nappes lues dans le plan
     du sol (perspective naturelle). Rayon marché de l'appareil jusqu'à
@@ -4111,8 +4113,17 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
     nz = (nz - nz.min()) / max(1e-6, np.ptp(nz))
     nz = np.block([[nz, nz[:, ::-1]], [nz[::-1], nz[::-1, ::-1]]])
     nz = nz.astype(np.float32)
+    # Amas : grandes plaques lues aussi dans le plan du sol (pas de
+    # cartes verticales, donc pas de lignes horizontales).
+    mk = _cloud_noise(N, N, 40.0, 79 + int(seed))
+    mk = (mk - mk.mean()) / max(1e-6, mk.std())
+    mk = np.clip((mk - (-1.4 + 2.2 * holes)) / 0.9 + 0.5, 0, 1)
+    mk = mk * mk * (3 - 2 * mk)
+    mk = np.block([[mk, mk[:, ::-1]], [mk[::-1], mk[::-1, ::-1]]])
+    mk = (1 - holes + holes * mk).astype(np.float32)
     N *= 2
     per = cam * (0.4 + size / 30.0) * 6.0 / N   # monde par texel
+    perk = per * (0.5 + float(holes_size))      # taille des amas
     hf = 0.35 * cam                             # épaisseur de la nappe
     zmin = 0.05 * cam
     zend = np.maximum(zs, zmin * 1.01)
@@ -4133,6 +4144,9 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
                       borderMode=cv2.BORDER_WRAP)
         n = np.clip((n - 0.5 * contrast) / (1 - 0.5 * contrast), 0, 1)
         rho = kd * (0.25 + 0.75 * n) * np.exp(-ht / hf)
+        if holes > 0:
+            rho *= cv2.remap(mk, (dx * Z / perk) % N, (Z / perk) % N,
+                             cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
         a = 1 - np.exp(-rho * dz)
         # Dessus éclairé, fond de nappe plus sombre.
         L += T * a * (1 - np.exp(-ht / hf * 2.5)) ** 0.5
