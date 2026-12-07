@@ -1091,6 +1091,12 @@ function listEdit(name, row) {
     const norm = t => t.toLowerCase().replace(/\s+/g, "");
     inp.oninput = () => {
       sel = null;
+      // Clavier ouvert : champ en haut, propositions dans la place
+      // visible restante (sinon le haut de la liste est caché).
+      const vh = (window.visualViewport || window).height ||
+        innerHeight;
+      sugg.style.maxHeight = Math.max(120, vh - 160) + "px";
+      inp.scrollIntoView({block: "start"});
       const q = norm(inp.value);
       sugg.replaceChildren(...(!A || !q ? [] : A.articles
         .filter(a => norm(a.nom).includes(q)).slice(0, 30)
