@@ -1082,20 +1082,24 @@ function listEdit(name, row) {
         + d)}, d > 0 ? "+" : "−");
     const sugg = h("div", {style: {display: "flex", flexDirection:
       "column", gap: "4px", maxHeight: "40vh", overflowY: "auto"}});
-    let A = null;
+    let A = null, sel = null;
     api("/api/articles").then(d => { A = d;
       A.map = Object.fromEntries(d.articles.map(a => [a.nom, a.prix])); });
     // "10 x 15" = "10X15" : sans espaces ni casse.
     const norm = t => t.toLowerCase().replace(/\s+/g, "");
     inp.oninput = () => {
+      sel = null;
       const q = norm(inp.value);
       sugg.replaceChildren(...(!A || !q ? [] : A.articles
         .filter(a => norm(a.nom).includes(q)).slice(0, 30)
         .map(a => h("button", {class: "btn out", style: {textAlign:
-          "left"}, onclick: () => add(a.nom)},
+          "left"}, onclick: () => { sel = a.nom; inp.value = a.nom;
+          sugg.replaceChildren(); qty.focus(); qty.select(); }},
           `${a.nom} — ${a.prix.toFixed(2).replace(".", ",")} €`))));
     };
-    const add = nom => {
+    const add = () => {
+      if (!sel) return;
+      const nom = sel; sel = null;
       ticket.push([nom, Math.max(1, parseInt(qty.value) || 1)]);
       const fmt = n => A.aliases[n.toLowerCase()] || n.toLowerCase();
       const cnt = {};
@@ -1116,7 +1120,9 @@ function listEdit(name, row) {
     };
     artBox = h("div", {style: {display: "flex", flexDirection: "column",
       gap: "6px"}}, h("div", {class: "row", style: {flexWrap: "nowrap"}},
-      inp, step(-1), qty, step(1)), sugg);
+      inp, step(-1), qty, step(1), h("button", {style: {flex: "none"},
+        onclick: add}, ic("add_shopping_cart"))), sugg);
+    qty.onkeydown = e => e.key === "Enter" && add();
   }
   if (caisse && !row) fields.heure.style.display = "none";  // auto
   const first = Object.values(fields)[0];
