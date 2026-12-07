@@ -2776,8 +2776,8 @@ def main(page: ft.Page):
         # Adaptés à Atmosphère : nappe basse, voile lointain, épais.
         "Au sol": dict(amount=0.32, height=10, zone_w=100, distort=0.5,
                        ramp=0.25),
-        "Voile": dict(amount=0.3, height=70, zone_w=100, distort=0.35,
-                      ramp=0.75),
+        "Voile": dict(amount=0.32, height=70, zone_w=100, distort=0.8,
+                      ramp=0.25),
         "Dense": dict(amount=0.8, height=60, zone_w=100, distort=0.9,
                       ramp=0.4),
     }
