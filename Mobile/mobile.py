@@ -876,6 +876,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"text": _notes(q["id"])})
         if path == "/api/blocnotes":  # Bloc-notes du Hub, synchronisé
             return self._json(hub_sync.get("blocnotes") or {"text": ""})
+        if path == "/api/articles":  # caisse : export + paliers tirages
+            arts = _read_json(os.path.join(os.path.dirname(
+                CONSTANTS.__file__), "caisse_articles.json"), [])
+            return self._json({"articles": arts, "prints": CONSTANTS.PRINTS,
+                               "tiers": CONSTANTS.PRINT_TIERS,
+                               "aliases": CONSTANTS.PRICE_ALIASES})
         if path == "/api/lists":
             extra = hub_sync.get("listes") or []
             names = ["liste", "prix"] + [f"liste-{r['nom']}" for r in extra]

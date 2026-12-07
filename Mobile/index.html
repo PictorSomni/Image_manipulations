@@ -1070,6 +1070,44 @@ function listEdit(name, row) {
       placeholder: c[0].toUpperCase() + c.slice(1)},
     String((row || {})[c] ?? ""))]));
   if (caisse) cat.style.display = "none";
+  // Recherche d'article (export caisse) → lignes + total (comme Hub).
+  let artBox = null;
+  if (caisse && !row) {
+    const ticket = [];
+    const inp = h("input", {placeholder: "Article", list: "caisse-arts",
+      style: {flex: "1"}});
+    const qty = h("input", {value: "1", inputmode: "numeric",
+      style: {width: "60px", flex: "none"}});
+    const dl = h("datalist", {id: "caisse-arts"});
+    let A = null;
+    api("/api/articles").then(d => { A = d;
+      A.map = Object.fromEntries(d.articles.map(a => [a.nom, a.prix]));
+      d.articles.forEach(a => dl.append(h("option", {value: a.nom})));
+    });
+    const add = () => {
+      if (!A || !(inp.value in A.map)) return;
+      ticket.push([inp.value, Math.max(1, parseInt(qty.value) || 1)]);
+      const fmt = n => A.aliases[n.toLowerCase()] || n.toLowerCase();
+      const cnt = {};
+      ticket.forEach(([n, q]) => cnt[fmt(n)] = (cnt[fmt(n)] || 0) + q);
+      let tot = 0;
+      fields.description.value = ticket.map(([n, q]) => {
+        const t = A.prints[fmt(n)];
+        let u = A.map[n];
+        if (t) { const i = A.tiers.findIndex(l => cnt[fmt(n)] <= l);
+          u = t[i < 0 ? t.length - 1 : i]; }
+        tot += u * q;
+        const e = v => v.toFixed(2).replace(".", ",");
+        return `${q}× ${n} à ${e(u)} € = ${e(u * q)} €`;
+      }).join("\n");
+      fields.total.value = tot.toFixed(2).replace(".", ",");
+      fields.description.dispatchEvent(new Event("input"));
+      inp.value = ""; qty.value = "1"; inp.focus();
+    };
+    qty.onkeydown = e => e.key === "Enter" && add();
+    artBox = h("div", {class: "row", style: {flexWrap: "nowrap"}}, inp,
+      qty, h("button", {onclick: add}, ic("add_shopping_cart")), dl);
+  }
   if (caisse && !row) fields.heure.style.display = "none";  // auto
   const first = Object.values(fields)[0];
   first.style.flex = "1"; first.style.width = "auto";
@@ -1099,7 +1137,8 @@ function listEdit(name, row) {
   const del = () => { rows.splice(rows.indexOf(row), 1); closeSheet();
     saveList(name); };
   openSheet([h("div", {class: "row", style: {flexWrap: "nowrap"}}, cat,
-    first), newCat, ...Object.values(fields).slice(1), err,
+    first), newCat, ...(artBox ? [artBox] : []),
+    ...Object.values(fields).slice(1), err,
     h("div", {class: "row"},
       h("button", {onclick: ok}, ic("check"), " Enregistrer"),
       h("button", {class: "btn txt", onclick: closeSheet}, "Annuler"),
