@@ -5581,7 +5581,7 @@ def main(page: ft.Page):
         # ponytail: colonnes = union ordonnée des clés rencontrées ;
         # défaut nom/description si le fichier est vide (nouveau fichier).
         schema = _LISTE_SCHEMAS.get(
-            os.path.basename(_liste_file["path"] or ""))
+            os.path.basename(_liste_file["path"] or "").lstrip("."))
         if schema:
             return list(schema)
         columns = []
@@ -5590,15 +5590,17 @@ def main(page: ft.Page):
                 if key not in columns:
                     columns.append(key)
         return columns or list(_LISTE_SCHEMAS.get(
-            os.path.basename(_liste_file["path"] or ""),
+            os.path.basename(_liste_file["path"] or "").lstrip("."),
             _LISTE_DEFAULT_COLUMNS))
 
     # Caisse de secours (retour user) : jour = catégorie, heure auto,
     # paiement au menu. ponytail: schéma en dur, une seule liste concernée.
-    _LISTE_SCHEMAS = {".liste-caisse.json": [
+    # Clés sans point : le fichier s'appelle .liste-x ou liste-x selon
+    # la machine (synchro hub_sync).
+    _LISTE_SCHEMAS = {"liste-caisse.json": [
         "catégorie", "description", "paiement", "total", "heure"],
         # Studio Noël : catégorie = créneau (9h30…16h30).
-        ".liste-noel.json": [
+        "liste-noel.json": [
             "catégorie", "nom", "téléphone", "e-mail", "panneau"]}
 
     def _liste_autofill(entry, is_new):
@@ -5791,13 +5793,13 @@ def main(page: ft.Page):
             confirm_label="Supprimer")
 
     # Créneaux du studio Noël, proposés même vides.
-    _LISTE_FIXED_CATS = {".liste-noel.json": [
+    _LISTE_FIXED_CATS = {"liste-noel.json": [
         "9h30", "10h00", "10h30", "11h00", "11h30", "12h00", "13h30",
         "14h00", "14h30", "15h00", "15h30", "16h00", "16h30"]}
 
     def _liste_categories():
         fixed = _LISTE_FIXED_CATS.get(
-            os.path.basename(_liste_file["path"] or ""), [])
+            os.path.basename(_liste_file["path"] or "").lstrip("."), [])
         return list(dict.fromkeys([*fixed, *(
             e.get(_LISTE_GROUP_COLUMN, "").strip() for e in liste_entries
             if e.get(_LISTE_GROUP_COLUMN, "").strip())]))
@@ -6054,7 +6056,8 @@ def main(page: ft.Page):
             if unit is None:
                 unit = _caisse_articles.get(nom, 0.0)
             total += unit * qty
-            lines.append(f"{qty}× {nom} à {unit:.2f} € = {unit * qty:.2f} €")
+            lines.append(f"{qty}× {nom} à {unit:.2f} € = {unit * qty:.2f} €"
+                         .replace(".", ","))
         return lines, total
 
     def _caisse_add(e=None):
@@ -6125,9 +6128,9 @@ def main(page: ft.Page):
             spacing=6)
         # Caisse : catégorie = jour, remplie toute seule (retour user).
         liste_quick_cat_field.visible = os.path.basename(
-            _liste_file["path"] or "") != ".liste-caisse.json"
-        if os.path.basename(_liste_file["path"] or "") == (
-                ".liste-caisse.json") and _caisse_articles:
+            _liste_file["path"] or "").lstrip(".") != "liste-caisse.json"
+        if os.path.basename(_liste_file["path"] or "").lstrip(".") == (
+                "liste-caisse.json") and _caisse_articles:
             liste_quick_add_row.content = ft.Column([
                 ft.Row([liste_caisse_article, liste_caisse_qty,
                         ft.Button("Ajouter", icon=ft.Icons.ADD,
