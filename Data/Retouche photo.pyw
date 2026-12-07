@@ -2774,8 +2774,8 @@ def main(page: ft.Page):
     # Préréglages à la Luminar : point de départ, curseurs ensuite.
     BRUME_LOOKS = {
         # Adaptés à Atmosphère : nappe basse, voile lointain, épais.
-        "Au sol": dict(amount=0.45, height=18, zone_w=100, distort=0.6,
-                       ramp=0.5),
+        "Au sol": dict(amount=0.32, height=10, zone_w=100, distort=0.5,
+                       ramp=0.25),
         "Voile": dict(amount=0.3, height=70, zone_w=100, distort=0.35,
                       ramp=0.75),
         "Dense": dict(amount=0.8, height=60, zone_w=100, distort=0.9,
