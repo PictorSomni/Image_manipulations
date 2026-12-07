@@ -562,7 +562,11 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
                 kw["depth"] = image_ops.source_depth(image, fix)
             before = result
             if name == "brume":
-                kw.update(depth=0.0, fond=1.0, visible=0.0, ground=0.0)
+                kw.update(depth=0.0, fond=1.0, visible=0.0, ground=0.0,
+                          # Réglages retirés (retour user) : valeurs
+                          # fixes, même sur d'anciennes photos.
+                          contrast=CONSTANTS.BRUME_CONTRAST, holes=0.0,
+                          sx=0.0, sy=0.0)
                 # Intensité 0-1 = 0-0,4 de l'ancienne échelle (1 déjà
                 # trop dense, retour user).
                 kw["amount"] = float(kw.get("amount", 0)) * 0.55
@@ -576,7 +580,8 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
                 # Atmosphère : sa propre hauteur, pas la coupe au sol.
                 m = image_ops.brume_mask(
                     image_ops.source_depth(image, fix),
-                    {**a, "height": 100, "holes": 0}, image)
+                    {**a, "height": 100, "holes": 0, "sx": 0,
+                     "sy": 0, "zone_soft": 20}, image)
                 delta *= cv2.resize(m, (ww, hh), interpolation=cv2.
                                     INTER_LINEAR)[..., None]
                 result = Image.fromarray(
@@ -2474,7 +2479,8 @@ def main(page: ft.Page):
                         b = np.asarray(th, np.float32)
                         cov = np.abs(o - b).mean(axis=2) / 60
                         cov *= image_ops.brume_mask(
-                            d, {**dct, "height": 100, "holes": 0}, th)
+                            d, {**dct, "height": 100, "holes": 0, "sx": 0,
+                                "sy": 0, "zone_soft": 20}, th)
                         pk["cov"] = cv2.resize(
                             np.clip(cov, 0, 1).astype(np.float32),
                             dd.shape[::-1])
@@ -2767,12 +2773,13 @@ def main(page: ft.Page):
 
     # Préréglages à la Luminar : point de départ, curseurs ensuite.
     BRUME_LOOKS = {
-        "Au sol": dict(amount=0.4, zone=0.15, zone_w=30, contrast=0.5,
-                       distort=0.5),
-        "Voile": dict(amount=0.3, zone=0.8, zone_w=50, contrast=0.2,
-                      distort=0.3),
-        "Dense": dict(amount=0.8, zone=0.5, zone_w=100, contrast=0.7,
-                      distort=0.8),
+        # Adaptés à Atmosphère : nappe basse, voile lointain, épais.
+        "Au sol": dict(amount=0.45, height=18, zone_w=100, distort=0.6,
+                       ramp=0.5),
+        "Voile": dict(amount=0.3, height=70, zone_w=100, distort=0.35,
+                      ramp=0.75),
+        "Dense": dict(amount=0.8, height=60, zone_w=100, distort=0.9,
+                      ramp=0.4),
     }
 
     def _brume_look(name):
@@ -2781,55 +2788,13 @@ def main(page: ft.Page):
             _brume_refresh()
         return handler
 
-    def _shift_pad(dct, color, w=330, h=90):
-        """Pavé : glisser déplace les nappes (sx, sy -1..1)."""
-        dot = ft.Container(width=14, height=14, bgcolor=color,
-                           border_radius=7)
-
-        def _place():
-            frame.alignment = ft.Alignment(dct.get("sx", 0),
-                                           dct.get("sy", 0))
-
-        frame = ft.Container(width=w, height=h, padding=2, content=dot)
-
-        def _move(e):
-            p = e.local_position
-            dct["sx"] = round(float(np.clip(p.x / w * 2 - 1, -1, 1)), 2)
-            dct["sy"] = round(float(np.clip(p.y / h * 2 - 1, -1, 1)), 2)
-            _place()
-            frame.update()
-            live_preview_tick()
-
-        def _start(e):
-            state["dragging"] = True
-            _move(e)
-
-        def _end(e):
-            state["dragging"] = False
-            live_preview_tick()
-
-        def _center(e):
-            dct["sx"] = dct["sy"] = 0.0
-            _place()
-            frame.update()
-            live_preview_tick()
-        _place()
-        return ft.GestureDetector(
-            on_tap_down=_move, on_pan_start=_start, on_pan_update=_move,
-            on_pan_end=_end, on_double_tap=_center,
-            content=ft.Container(
-                width=w + 2, height=h + 2, border_radius=8,
-                bgcolor="#1c2230", border=ft.Border.all(1, color),
-                content=frame))
-
     brume_head = [
         ft.Row([ft.OutlinedButton(
             n, on_click=_brume_look(n), expand=True,
             style=ft.ButtonStyle(color=WHITE,
                                  side=ft.BorderSide(1, BLUE_LIGHT)))
             for n in BRUME_LOOKS]),
-        _depth_picker(ga["brume"], key="zone", after=_brume_refresh),
-        _shift_pad(ga["brume"], BLUE_LIGHT)]
+        _depth_picker(ga["brume"], key="zone", after=_brume_refresh)]
     hz_btn = ft.OutlinedButton(
         "Placer l'horizon", icon=ft.Icons.HORIZONTAL_RULE,
         on_click=lambda e: _toggle_hz(),
@@ -2845,11 +2810,6 @@ def main(page: ft.Page):
             ("amount", "Intensité", 0, 1, 0.01),
             ("height", "Hauteur", 0, 100, 1),
             ("zone_w", "Profondeur", 0, 100, 1),
-            ("contrast", "Volutes", 0, 1, 0.01),
-            ("bumps", "Taille des nuages", 0.5, 2, 0.01),
-            ("zone_soft", "Contour", 0, 400, 1),
-            ("holes", "Amas", 0, 1, 0.01),
-            ("holes_size", "Taille des amas", 0.3, 2, 0.01),
             ("distort", "Densité", 0, 1.5, 0.01),
             ("ramp", "Progression", 0, 1, 0.01),
             ("warmth", "Chaleur", -1, 1, 0.01),
