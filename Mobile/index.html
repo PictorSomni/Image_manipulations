@@ -1080,10 +1080,11 @@ function listEdit(name, row) {
       pattern: "[0-9]*", style: {width: "70px", flex: "none"}});
     const step = d => h("button", {class: "btn out", style: {flex: "none"},
       onclick: () => { qty.value = Math.max(1, (parseInt(qty.value) || 1)
-        + d); qty.oninput(); }}, d > 0 ? "+" : "−");
+        + d); }}, d > 0 ? "+" : "−");
     const sugg = h("div", {style: {display: "flex", flexDirection:
       "column", gap: "4px", maxHeight: "40vh", overflowY: "auto"}});
     let A = null, sel = null;
+    const lines = h("div", {style: {fontSize: "1.05em"}});
     api("/api/articles").then(d => { A = d;
       A.map = Object.fromEntries(d.articles.map(a => [a.nom, a.prix])); });
     // "10 x 15" = "10X15" : sans espaces ni casse.
@@ -1095,7 +1096,7 @@ function listEdit(name, row) {
         .filter(a => norm(a.nom).includes(q)).slice(0, 30)
         .map(a => h("button", {class: "btn out", style: {textAlign:
           "left"}, onclick: () => { sel = a.nom; inp.value = a.nom;
-          qty.value = "1"; add(); qty.value = ""; qty.focus(); }},
+          sugg.replaceChildren(); qty.value = ""; qty.focus(); }},
           `${a.nom} — ${a.prix.toFixed(2).replace(".", ",")} €`))));
     };
     const add = () => {
@@ -1103,12 +1104,8 @@ function listEdit(name, row) {
       const nom = sel; sel = null;
       ticket.push([nom, Math.max(1, parseInt(qty.value) || 1)]);
       render();
-      inp.value = ""; sugg.replaceChildren();
+      inp.value = ""; qty.value = "1"; sugg.replaceChildren();
     };
-    // Quantité modifiée après ajout : corrige la dernière ligne.
-    qty.oninput = () => { if (qty.value && !sel && ticket.length) {
-      ticket[ticket.length - 1][1] = Math.max(1, parseInt(qty.value) || 1);
-      render(); } };
     const render = () => {
       const fmt = n => A.aliases[n.toLowerCase()] || n.toLowerCase();
       const cnt = {};
@@ -1124,11 +1121,15 @@ function listEdit(name, row) {
         return `${q}× ${n} à ${e(u)} € = ${e(u * q)} €`;
       }).join("\n");
       fields.total.value = tot.toFixed(2).replace(".", ",");
-      fields.description.dispatchEvent(new Event("input"));
+      lines.replaceChildren(...fields.description.value.split("\n")
+        .map(l => h("div", {}, l)));
     };
     artBox = h("div", {style: {display: "flex", flexDirection: "column",
       gap: "6px"}}, h("div", {class: "row", style: {flexWrap: "nowrap"}},
-      inp, step(-1), qty, step(1)), sugg);
+      inp, step(-1), qty, step(1)), sugg, h("button", {onclick: add},
+      ic("add"), " Ajouter"), lines);
+    // Description = lignes du ticket, plus de saisie à la main.
+    fields.description.style.display = "none";
   }
   if (caisse && !row) fields.heure.style.display = "none";  // auto
   const first = Object.values(fields)[0];
