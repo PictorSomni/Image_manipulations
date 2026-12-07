@@ -6028,6 +6028,7 @@ def main(page: ft.Page):
         for f in fields.values():
             f.value = ""
         _caisse_ticket.clear()
+        liste_caisse_lines.value = ""
         _liste_render()
         _run_task(fields[first].focus)
 
@@ -6069,6 +6070,7 @@ def main(page: ft.Page):
         fields = liste_quick["fields"]
         if "description" in fields:
             fields["description"].value = "\n".join(lines)
+        liste_caisse_lines.value = "\n".join(lines)
         if "total" in fields:
             fields["total"].value = f"{total:.2f}".replace(".", ",")
         liste_caisse_article.value = None
@@ -6079,6 +6081,9 @@ def main(page: ft.Page):
         hint_text="Article", dense=True, bgcolor=DARK, color=WHITE,
         editable=True, enable_filter=True, menu_height=400, expand=2,
         options=[ft.DropdownOption(n) for n in _caisse_articles])
+    liste_caisse_article.on_select = (
+        lambda e: _run_task(liste_caisse_qty.focus))
+    liste_caisse_lines = ft.Text("", color=WHITE, size=CONSTANTS.TEXT_SM)
     liste_caisse_qty = ft.TextField(
         value="1", width=60, dense=True, bgcolor=DARK, color=WHITE,
         text_size=CONSTANTS.TEXT_SM, on_submit=_caisse_add,
@@ -6122,10 +6127,13 @@ def main(page: ft.Page):
                 ".liste-caisse.json") and _caisse_articles:
             liste_quick_add_row.content = ft.Column([
                 ft.Row([liste_caisse_article, liste_caisse_qty,
-                        ft.IconButton(ft.Icons.ADD_SHOPPING_CART,
-                                      icon_color=BLUE, tooltip="Article",
-                                      on_click=_caisse_add)], spacing=6),
+                        ft.Button("Ajouter", icon=ft.Icons.ADD,
+                                  on_click=_caisse_add)], spacing=6),
+                liste_caisse_lines,
                 liste_quick_add_row.content], spacing=6)
+            # Description = lignes du ticket, plus de saisie à la main.
+            if "description" in liste_quick["fields"]:
+                liste_quick["fields"]["description"].visible = False
 
     liste_quick_add_row = ft.Container(padding=ft.Padding(8, 0, 8, 6))
 
