@@ -2582,7 +2582,8 @@ class PhotoCropper:
         déclenche un aperçu throttlé (cf. `_pipette_live_preview`)."""
 
         self._rembg_tolerance_label.value = f"Tol. {tol}"
-        self._rembg_tolerance_label.update()
+        with contextlib.suppress(RuntimeError):  # retiré de la page
+            self._rembg_tolerance_label.update()
         if self._pipette.try_start_live():
             px, py = self._pipette_start
             ix, iy = self._canvas_point_to_image(px, py)

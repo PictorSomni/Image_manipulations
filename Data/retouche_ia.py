@@ -1006,7 +1006,8 @@ async def main(page: ft.Page) -> None:
         """Tolérance affichée + aperçu throttlé (cf.
         `_pipette_live_preview`)."""
         _pipette_tolerance_label.value = f"Tol. {tol}"
-        _pipette_tolerance_label.update()
+        with contextlib.suppress(RuntimeError):  # retiré de la page
+            _pipette_tolerance_label.update()
         if _pipette.try_start_live():
             cx, cy = _pipette_start[0]
             ix, iy = _display_to_image(cx, cy)
@@ -2564,7 +2565,8 @@ async def main(page: ft.Page) -> None:
             pipette_sign_btn.icon = ft.Icons.REMOVE_CIRCLE_OUTLINE
             pipette_sign_btn.icon_color = RED
             pipette_sign_btn.tooltip = "Pipette : retire de la sélection (cliquer pour repasser en ajout)"
-        pipette_sign_btn.update()
+        with contextlib.suppress(RuntimeError):  # retiré de la page
+            pipette_sign_btn.update()
 
     def on_pipette_sign_toggle(e) -> None:
         _pipette.toggle_sign()
@@ -2595,7 +2597,8 @@ async def main(page: ft.Page) -> None:
         _bg_pick_cancel()
         _rembg_mode[0] = _seg_value(rembg_precise_btn)
         pipette_sign_btn.visible = _rembg_mode[0] == 2
-        pipette_sign_btn.update()
+        with contextlib.suppress(RuntimeError):  # retiré de la page
+            pipette_sign_btn.update()
         rembg_apply_btn.disabled = not (REMBG_AVAILABLE or _rembg_mode[0] == 2)
         rembg_apply_btn.update()
 
