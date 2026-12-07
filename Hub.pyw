@@ -6027,8 +6027,62 @@ def main(page: ft.Page):
         _liste_save()
         for f in fields.values():
             f.value = ""
+        _caisse_ticket.clear()
         _liste_render()
         _run_task(fields[first].focus)
+
+    # Caisse : recherche d'article (export de la caisse) → ligne
+    # "N× article à X € = Y €" + total. Tirages : palier par format.
+    try:
+        with open(os.path.join(_APP_DIR, "Data", "caisse_articles.json"),
+                  encoding="utf-8") as fh:
+            _caisse_articles = {a["nom"]: a["prix"] for a in json.load(fh)}
+    except (OSError, ValueError):
+        _caisse_articles = {}
+    _caisse_ticket = []  # [nom, quantité]
+
+    def _caisse_lines():
+        counts = {}
+        for nom, qty in _caisse_ticket:
+            fmt = CONSTANTS.PRICE_ALIASES.get(nom.lower(), nom.lower())
+            counts[fmt] = counts.get(fmt, 0) + qty
+        lines, total = [], 0.0
+        for nom, qty in _caisse_ticket:
+            fmt = CONSTANTS.PRICE_ALIASES.get(nom.lower(), nom.lower())
+            unit = CONSTANTS.unit_price(nom.lower(), counts[fmt])
+            if unit is None:
+                unit = _caisse_articles.get(nom, 0.0)
+            total += unit * qty
+            lines.append(f"{qty}× {nom} à {unit:.2f} € = {unit * qty:.2f} €")
+        return lines, total
+
+    def _caisse_add(e=None):
+        nom = liste_caisse_article.value
+        try:
+            qty = max(1, int(liste_caisse_qty.value or 1))
+        except ValueError:
+            qty = 1
+        if nom not in _caisse_articles:
+            return
+        _caisse_ticket.append([nom, qty])
+        lines, total = _caisse_lines()
+        fields = liste_quick["fields"]
+        if "description" in fields:
+            fields["description"].value = "\n".join(lines)
+        if "total" in fields:
+            fields["total"].value = f"{total:.2f}".replace(".", ",")
+        liste_caisse_article.value = None
+        liste_caisse_qty.value = "1"
+        page.update()
+
+    liste_caisse_article = ft.Dropdown(
+        hint_text="Article", dense=True, bgcolor=DARK, color=WHITE,
+        editable=True, enable_filter=True, menu_height=400, expand=2,
+        options=[ft.DropdownOption(n) for n in _caisse_articles])
+    liste_caisse_qty = ft.TextField(
+        value="1", width=60, dense=True, bgcolor=DARK, color=WHITE,
+        text_size=CONSTANTS.TEXT_SM, on_submit=_caisse_add,
+        keyboard_type=ft.KeyboardType.NUMBER)
 
     def _liste_quick_build():
         # Heure remplie à l'ajout (caisse) : pas de champ (retour user).
@@ -6036,6 +6090,7 @@ def main(page: ft.Page):
         if liste_quick["columns"] == text_columns:
             return
         liste_quick["columns"] = text_columns
+        _caisse_ticket.clear()
         is_todo = _liste_is_todo_shaped()
         liste_quick["fields"] = {
             col: ft.Dropdown(
@@ -6063,6 +6118,14 @@ def main(page: ft.Page):
                            tooltip="Ajouter",
                            on_click=_liste_quick_add)],  # retour user
             spacing=6)
+        if os.path.basename(_liste_file["path"] or "") == (
+                ".liste-caisse.json") and _caisse_articles:
+            liste_quick_add_row.content = ft.Column([
+                ft.Row([liste_caisse_article, liste_caisse_qty,
+                        ft.IconButton(ft.Icons.ADD_SHOPPING_CART,
+                                      icon_color=BLUE, tooltip="Article",
+                                      on_click=_caisse_add)], spacing=6),
+                liste_quick_add_row.content], spacing=6)
 
     liste_quick_add_row = ft.Container(padding=ft.Padding(8, 0, 8, 6))
 
