@@ -1095,11 +1095,15 @@ function listEdit(name, row) {
       // visible restante (sinon le haut de la liste est caché).
       const vh = (window.visualViewport || window).height ||
         innerHeight;
-      sugg.style.maxHeight = Math.max(120, vh - 160) + "px";
+      sugg.style.maxHeight = Math.max(120, vh - 280) + "px";
       inp.scrollIntoView({block: "start"});
       const q = norm(inp.value);
       sugg.replaceChildren(...(!A || !q ? [] : A.articles
-        .filter(a => norm(a.nom).includes(q)).slice(0, 30)
+        .filter(a => norm(a.nom).includes(q))
+        // Le plus proche d'abord : exact, puis "commence par".
+        .sort((a, b) => (norm(a.nom) !== q) - (norm(b.nom) !== q) ||
+          !norm(a.nom).startsWith(q) - !norm(b.nom).startsWith(q))
+        .slice(0, 30)
         .map(a => h("button", {class: "btn out", style: {textAlign:
           "left"}, onclick: () => { sel = a.nom; inp.value = a.nom;
           sugg.replaceChildren(); qty.value = ""; qty.focus(); }},
