@@ -4223,9 +4223,10 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
                            borderMode=cv2.BORDER_WRAP)
             sh = cv2.remap(pl, uc, vc, cv2.INTER_LINEAR,
                            borderMode=cv2.BORDER_WRAP)
-            top = hf * 3.0 * tp * (0.85 + 0.3 * n)
+            # Bruit discret : la forme vient des boules, pas du grain.
+            top = hf * 3.0 * tp * (0.96 + 0.08 * n)
             e = np.clip((top - ht) / (0.08 * hf), 0, 1)
-            rho = 3.0 * kd * e * e * (3 - 2 * e) * (0.6 + 0.4 * n)
+            rho = 3.0 * kd * e * e * (3 - 2 * e) * (0.9 + 0.1 * n)
         else:
             rho = kd * (0.25 + 0.75 * n) * np.exp(-ht / hf)
         if ramp != 0.5:
@@ -4240,8 +4241,8 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
             # Haut du nuage éclairé, base dans l'ombre.
             # Volutes : relief des boules (face au ciel claire).
             L += T * a * np.clip(
-                0.55 * np.clip(ht / np.maximum(top, 1e-6), 0, 1) ** 0.7
-                + 0.45 * sh, 0, 1)
+                0.4 * np.clip(ht / np.maximum(top, 1e-6), 0, 1) ** 0.7
+                + 0.6 * sh, 0, 1)
         else:
             L += T * a * (1 - np.exp(-ht / hf * 2.5)) ** 0.5
         T *= 1 - a
