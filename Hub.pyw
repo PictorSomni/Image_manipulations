@@ -6123,6 +6123,9 @@ def main(page: ft.Page):
                            tooltip="Ajouter",
                            on_click=_liste_quick_add)],  # retour user
             spacing=6)
+        # Caisse : catégorie = jour, remplie toute seule (retour user).
+        liste_quick_cat_field.visible = os.path.basename(
+            _liste_file["path"] or "") != ".liste-caisse.json"
         if os.path.basename(_liste_file["path"] or "") == (
                 ".liste-caisse.json") and _caisse_articles:
             liste_quick_add_row.content = ft.Column([
