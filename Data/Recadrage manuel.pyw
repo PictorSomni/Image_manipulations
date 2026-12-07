@@ -3033,7 +3033,8 @@ class PhotoCropper:
         self._pipette_cancel()
         self.rembg_mode = 2 if int(e.control.selected_index) == 0 else 0
         self.pipette_sign_btn.visible = self.rembg_mode == 2
-        self.pipette_sign_btn.update()
+        with contextlib.suppress(RuntimeError):
+            self.pipette_sign_btn.update()
 
     def on_canvas_secondary_tap(self, e):
         """Clic droit (simple clic, sans glisser) sur le canevas — bascule
@@ -3065,7 +3066,9 @@ class PhotoCropper:
         btn.tooltip = ("Pipette : ajoute à la sélection (cliquer pour passer en retrait)"
                        if adding else
                        "Pipette : retire de la sélection (cliquer pour repasser en ajout)")
-        btn.update()
+        # Bouton retiré avec la pipette (Instantané) : plus sur la page.
+        with contextlib.suppress(RuntimeError):
+            btn.update()
 
 
 
