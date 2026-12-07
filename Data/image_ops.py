@@ -161,9 +161,17 @@ def open_srgb(path) -> Image.Image:
     pour que le fichier de sortie reste correctement tagué."""
     with Image.open(path) as raw_image:
         source_image = ImageOps.exif_transpose(raw_image)
-        return convert_to_srgb(
+        out = convert_to_srgb(
             source_image, source_image.info.get("icc_profile")
         ).convert("RGB")
+        # Focale équivalent 24x36 (Brume : perspective du brouillard).
+        try:
+            f35 = raw_image.getexif().get_ifd(0x8769).get(0xA405)
+            if f35:
+                out.info["f35"] = float(f35)
+        except Exception:
+            pass
+        return out
 
 
 # ================================================================ #
@@ -3488,7 +3496,7 @@ def add_haze(pil_img, amount, depth, warmth, precise=False,
              bumps=1.0, fond=1.0, contrast=1.0, distort=0.5, edge=0.1, seed=0,
              visible=0.0, grain=1.0, volume=False, sun=None,
              sx=0.0, sy=0.0, far=None, horizon=0.0, horizon_tilt=0.0,
-             ramp=0.5, holes=0.0, holes_size=0.8):
+             ramp=0.5, holes=0.0, holes_size=0.8, f35=0.0):
     """Brume / voile atmosphérique : mélange vers une couleur laiteuse,
     dense au loin selon la carte de profondeur. depth : 0 uniforme,
     1 = seulement l'arrière-plan. warmth -1 froid .. 1 chaud.
@@ -3521,7 +3529,11 @@ def add_haze(pil_img, amount, depth, warmth, precise=False,
     # volume : 1 diffus (boules éclairées en volume), 2 volume.
     # Volume = mer de nuages pleine (cloud_sea), à la place de la brume
     # au sol.
-    vol2 = int(volume) == 2
+    # Diffus (1) et Nuée (3) retirés : anciens réglages -> Volume.
+    if int(volume) in (1, 3):
+        volume = 2
+    # ponytail: ancien Volume (cloud_sea) remplacé par _fog_world.
+    vol2 = False
     _VOLUME, _VOL_LIGHT = 1, None
     # Résolution des volutes : rapide 960 px, qualité la moitié de
     # l'image (3000 px max : mémoire saturée sur le Pi).
@@ -3703,10 +3715,11 @@ def add_haze(pil_img, amount, depth, warmth, precise=False,
             al = al[..., None]
             out = out * (1 - al) + col * al
     # ponytail: épaisseur, fondu et volutes figés au max (retour user).
-    if int(volume) == 4:
+    if int(volume) in (2, 4):
         out = _fog_world(out, far, amount, color, shade, contrast,
                          cloud_size, horizon, cap, holes=holes,
-                         holes_size=holes_size, seed=seed)
+                         holes_size=holes_size, seed=seed, f35=f35,
+                         cloudy=int(volume) == 2)
     elif int(volume) == 3:
         out = _fog_volume(out, far, np.clip(hw, 0, None) ** g * sky_cut,
                           amount, color, shade, distort, contrast, cap)
@@ -4085,7 +4098,7 @@ def _fog_volume(out, far, hw, amount, color, shade, distort=0.5,
 
 def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
                horizon=0.0, cap=0.97, steps=40, fov=60.0, holes=0.0,
-               holes_size=0.8, seed=0):
+               holes_size=0.8, seed=0, f35=0.0, cloudy=False):
     """Atmosphère (retour user, façon Luminar) : brouillard continu posé
     sur un sol plan, densité exp(-hauteur), nappes lues dans le plan
     du sol (perspective naturelle). Rayon marché de l'appareil jusqu'à
@@ -4098,7 +4111,9 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
     f = np.clip(cv2.resize(far.astype(np.float32), (w, h),
                            interpolation=cv2.INTER_AREA), 0, 1)
     zs = np.exp(f * math.log(80.0))
-    foc = 0.5 * w / math.tan(math.radians(fov) / 2)
+    # Focale EXIF (équiv. 24x36, sur le grand côté) sinon `fov`.
+    foc = (f35 / 36.0 * max(w, h) if f35 > 0
+           else 0.5 * w / math.tan(math.radians(fov) / 2))
     yh = (horizon / 100.0 if horizon else 0.4) * h
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     dx = (xx - w / 2) / foc
@@ -4143,13 +4158,28 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
         n = cv2.remap(nz, u, v, cv2.INTER_LINEAR,
                       borderMode=cv2.BORDER_WRAP)
         n = np.clip((n - 0.5 * contrast) / (1 - 0.5 * contrast), 0, 1)
-        rho = kd * (0.25 + 0.75 * n) * np.exp(-ht / hf)
+        if cloudy:
+            # Volume : nuages à sommets bombés et bords définis. Une
+            # hauteur de sommet par point du sol (grand bruit), densité
+            # pleine dessous, bord net mais doux au-dessus.
+            tp = cv2.remap(nz, (dx * Z / (3 * per) + N / 3) % N,
+                           (Z / (3 * per) + N / 5) % N, cv2.INTER_LINEAR,
+                           borderMode=cv2.BORDER_WRAP)
+            top = hf * (0.3 + 2.4 * tp ** 1.4) * (0.75 + 0.5 * n)
+            e = np.clip((top - ht) / (0.2 * hf), 0, 1)
+            rho = 2.0 * kd * e * e * (3 - 2 * e) * (0.55 + 0.45 * n)
+        else:
+            rho = kd * (0.25 + 0.75 * n) * np.exp(-ht / hf)
         if holes > 0:
             rho *= cv2.remap(mk, (dx * Z / perk) % N, (Z / perk) % N,
                              cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
         a = 1 - np.exp(-rho * dz)
         # Dessus éclairé, fond de nappe plus sombre.
-        L += T * a * (1 - np.exp(-ht / hf * 2.5)) ** 0.5
+        if cloudy:
+            # Haut du nuage éclairé, base dans l'ombre.
+            L += T * a * np.clip(ht / np.maximum(top, 1e-6), 0, 1) ** 0.6
+        else:
+            L += T * a * (1 - np.exp(-ht / hf * 2.5)) ** 0.5
         T *= 1 - a
     # Ciel : l'horizon supposé fait une marche nette ; fondue en
     # hauteur (le ciel n'a pas de bord réel à garder).

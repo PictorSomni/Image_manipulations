@@ -567,6 +567,7 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
                 # trop dense, retour user).
                 kw["amount"] = float(kw.get("amount", 0)) * 0.55
                 kw["far"] = image_ops.source_depth(image, fix)
+                kw["f35"] = float(image.info.get("f35", 0))
             result = func(result, **kw)
             if name == "brume":
                 b = np.asarray(before.convert("RGB"), np.float32)
@@ -576,7 +577,7 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
                 m = image_ops.brume_mask(
                     image_ops.source_depth(image, fix),
                     {**a, "height": 100, "holes": 0}
-                    if int(a.get("volume", 1)) == 4
+                    if int(a.get("volume", 1)) in (2, 4)
                     else a, image)
                 delta *= cv2.resize(m, (ww, hh), interpolation=cv2.
                                     INTER_LINEAR)[..., None]
@@ -629,6 +630,15 @@ def _remap_counts(counts_256, width):
     else:
         counts = counts_256.copy()
     return counts
+
+
+def _vol_idx(sub):
+    """Index du sélecteur de mode : Brume = Volume / Atmosphère (anciens
+    Diffus et Nuée -> Volume), Rayons = Écran / Volume."""
+    v = int(sub.get("volume", 1))
+    if "zone" in sub:
+        return 1 if v == 4 else 0
+    return max(0, v - 1)
 
 
 def render_histogram(pil_image, width, height=_HISTOGRAM_HEIGHT):
@@ -2476,7 +2486,8 @@ def main(page: ft.Page):
                         cov = np.abs(o - b).mean(axis=2) / 60
                         cov *= image_ops.brume_mask(
                             d, {**dct, "height": 100, "holes": 0}
-                            if int(dct.get("volume", 1)) == 4 else dct,
+                            if int(dct.get("volume", 1)) in (2, 4)
+                            else dct,
                             th)
                         pk["cov"] = cv2.resize(
                             np.clip(cov, 0, 1).astype(np.float32),
@@ -2696,10 +2707,10 @@ def main(page: ft.Page):
             lv.expand = True
         if "volume" in sub:
             vm = ft.CupertinoSlidingSegmentedButton(
-                selected_index=max(0, int(sub["volume"]) - 1),
+                selected_index=_vol_idx(sub),
                 thumb_color=color, expand=True,
                 controls=[ft.Text(t, size=12, color=WHITE)
-                          for t in (("Diffus", "Volume", "Nuée", "Atmosphère")
+                          for t in (("Volume", "Atmosphère")
                                     if "zone" in sub
                                     else ("Écran", "Volume"))])
 
@@ -2711,11 +2722,13 @@ def main(page: ft.Page):
                 except (TypeError, ValueError):
                     idx = e.control.selected_index
                 e.control.selected_index = idx
-                sub["volume"] = idx + 1
+                sub["volume"] = (2 * idx + 2 if "zone" in sub
+                                 else idx + 1)
                 mode_hooks.get(label, lambda: None)()
                 if state["base"] is not None and "zone" in sub:
                     # Mode retenu pour les photos pas encore réglées.
-                    state["base"]["grain"]["brume"]["volume"] = idx + 1
+                    state["base"]["grain"]["brume"]["volume"] = \
+                        sub["volume"]
                 _seg_ink(e.control)
                 e.control.update()
                 live_preview_tick()
@@ -3283,7 +3296,7 @@ def main(page: ft.Page):
             _seg_ink(lv)
             lv.update()
         for vm, dct in reset_registry.get("modes", []):
-            vm.selected_index = max(0, int(dct["volume"]) - 1)
+            vm.selected_index = _vol_idx(dct)
             _seg_ink(vm)
             vm.update()
         for hook in mode_hooks.values():
