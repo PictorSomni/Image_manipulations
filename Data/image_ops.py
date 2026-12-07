@@ -4098,6 +4098,28 @@ def _fog_volume(out, far, hw, amount, color, shade, distort=0.5,
     return out * T[..., None] + C
 
 
+def _auto_horizon(f, zs):
+    """Ligne d'horizon (px) tirée de la profondeur : bas du ciel s'il y
+    en a, sinon prolongement du sol (1/distance ~ y - horizon, nul à
+    l'horizon), ce qui marche aussi en vue plongeante de drone.
+    ponytail: sol supposé plat ; 40 % si rien d'exploitable."""
+    h, w = f.shape
+    sky = f > 0.95
+    cols = sky[: h * 3 // 4].any(axis=0)
+    if cols.mean() > 0.5:
+        # Dernière ligne de ciel par colonne, médiane.
+        last = h * 3 // 4 - 1 - np.argmax(sky[: h * 3 // 4][::-1], axis=0)
+        return float(np.median(last[cols])) + 1
+    g = ~sky
+    g[: h // 5] = False
+    if g.sum() > 200:
+        yy = np.nonzero(g)[0].astype(np.float32)
+        inv = 1.0 / zs[g]
+        a, b = np.polyfit(inv, yy, 1)
+        return float(np.clip(b, -1.5 * h, 0.9 * h))
+    return 0.4 * h
+
+
 _puff_cache = {}
 
 
@@ -4159,7 +4181,7 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
     # Focale EXIF (équiv. 24x36, sur le grand côté) sinon `fov`.
     foc = (f35 / 36.0 * max(w, h) if f35 > 0
            else 0.5 * w / math.tan(math.radians(fov) / 2))
-    yh = (horizon / 100.0 if horizon else 0.4) * h
+    yh = horizon / 100.0 * h if horizon else _auto_horizon(f, zs)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     dx = (xx - w / 2) / foc
     dy = (yy - yh) / foc
@@ -4228,7 +4250,7 @@ def _fog_world(out, far, amount, color, shade, contrast=0.5, size=30.0,
             e = np.clip((top - ht) / (0.08 * hf), 0, 1)
             rho = 3.0 * kd * e * e * (3 - 2 * e) * (0.9 + 0.1 * n)
         else:
-            rho = kd * (0.25 + 0.75 * n) * np.exp(-ht / hf)
+            rho = kd * (0.5 + 0.5 * n) * np.exp(-ht / hf)
         if ramp != 0.5:
             # Progression : plus dense au loin (>0,5) ou devant (<0,5).
             rho = rho * (Z / cam) ** ((float(ramp) - 0.5) * 1.5)
