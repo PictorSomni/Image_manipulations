@@ -129,12 +129,13 @@ def numeric_keypad(page, fields, colors, on_confirm=None,
         on_click=_validate))
 
     rows = [
-        ft.Row([_key_btn("7"), _key_btn("8"), _key_btn("9")], spacing=8),
-        ft.Row([_key_btn("4"), _key_btn("5"), _key_btn("6")], spacing=8),
-        ft.Row([_key_btn("1"), _key_btn("2"), _key_btn("3")], spacing=8),
-        ft.Row(last_row, spacing=8),
+        ft.Row([_key_btn("7"), _key_btn("8"), _key_btn("9")], spacing=8, tight=True),
+        ft.Row([_key_btn("4"), _key_btn("5"), _key_btn("6")], spacing=8, tight=True),
+        ft.Row([_key_btn("1"), _key_btn("2"), _key_btn("3")], spacing=8, tight=True),
+        ft.Row(last_row, spacing=8, tight=True),
     ]
-    return ft.Column(rows, spacing=8, tight=True)
+    return ft.Column(rows, spacing=8, tight=True,
+                     horizontal_alignment=ft.CrossAxisAlignment.CENTER)
 
 
 async def _focus_soon(field):

@@ -2756,8 +2756,7 @@ def main(page: ft.Page):
                 f"renommé(s) en {label}", GREEN)
             _navigate(parent)
 
-        _keypad_title.value = (
-            f"Nombre d'impressions — {len(targets)} fichier(s)")
+        _keypad_title.value = "Nombre d'impressions"
         _keypad_value_field.value = ""
         _keypad_value_field.hint_text = (
             str(current_count) if len(targets) == 1 else None)
