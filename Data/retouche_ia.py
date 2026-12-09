@@ -1529,6 +1529,69 @@ async def main(page: ft.Page) -> None:
             send_btn.disabled = not (has_sel and has_prompt)
             _render_preview()
 
+    # ── Prompt global : toute l'image (remplace Topaz dans l'onglet) ────────
+    global_prompt_field = ft.TextField(
+        hint_text="Demande pour toute l'image", multiline=True,
+        min_lines=1, max_lines=4, dense=True,
+        on_change=lambda e: _global_sync())
+    global_btn = ft.Button("Appliquer à l'image", icon=ft.Icons.AUTO_AWESOME,
+                           bgcolor=YELLOW, color=DARK, disabled=True)
+
+    def _global_sync():
+        global_btn.disabled = state["working"] or not (
+            global_prompt_field.value or "").strip()
+        global_btn.update()
+
+    async def on_global_prompt(e) -> None:
+        text = (global_prompt_field.value or "").strip()
+        src = state["work_img"] or state["orig_img"]
+        if not text or src is None or state["working"]:
+            return
+        state["working"] = True
+        global_btn.disabled = True
+        page.update()
+        rgb = src.convert("RGB")
+        gemini_model = (_seg_value(retouch_model_dropdown)
+                        or "gemini-nano-banana-3")
+        quality = _seg_value(retouch_quality_dropdown)
+        _prompt_history_add(text)
+
+        def _do():
+            buf = io.BytesIO()
+            rgb.save(buf, format="JPEG", quality=95)
+            ar = f"{rgb.width}:{rgb.height}"
+            if gemini_model.startswith("muse"):
+                return meta_ai.generate_image(
+                    text, input_image_bytes=buf.getvalue(), aspect_ratio=ar)
+            return _gemini_generate_image(
+                text, input_image_bytes=buf.getvalue(), aspect_ratio=ar,
+                resolution=quality, model=gemini_model)
+        try:
+            async with _veiled("Retouche IA en cours…"):
+                text_resp, image_bytes = await _gemini_wait(
+                    asyncio.to_thread(_do), CONSTANTS.AI_GEMINI_IMAGE_TIMEOUT)
+            if image_bytes is None:
+                status_text.value = f"[IA] {text_resp or 'Aucune image.'}"
+            else:
+                out = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+                state["undo_img"] = src.copy()
+                state["work_img"] = out.resize(rgb.size,
+                                               Image.Resampling.LANCZOS)
+                state["modified"] = True
+                undo_btn.disabled = save_btn.disabled = False
+                status_text.value = "[OK] Image retouchée"
+        except asyncio.CancelledError:
+            status_text.value = "Envoi annulé"
+        except Exception as ex:
+            status_text.value = f"[ERREUR] {ex}"
+        finally:
+            _gemini_wait_done()
+            state["working"] = False
+            _global_sync()
+            _render_preview()
+
+    global_btn.on_click = on_global_prompt
+
     # ── Annulation ───────────────────────────────────────────────────────────
 
     def on_undo(e) -> None:
@@ -3501,12 +3564,9 @@ async def main(page: ft.Page) -> None:
             _zone("Amélioration", YELLOW, [
                 run_model_btn,
                 ft.Divider(height=1, color=GREY),
-                ft.Row(
-                    [topaz_wonder_btn, topaz_wonder_x2_btn,
-                     topaz_wonder_x4_btn],
-                    spacing=4,
-                ),
-                topaz_face_recovery_btn,
+                # Topaz masqué (demande user) : prompt global à la place.
+                global_prompt_field,
+                global_btn,
                 enhance_progress_bar,
                 enhance_status,
             ]),
