@@ -1731,3 +1731,80 @@ import json as _json_mod
 
 
 
+
+
+# Outils Nano Banana 3 (API Interactions, doc AI Studio 2026-12) :
+# détourage, calques, SVG en calques, agrandissement.
+NB3_MODEL = "gemini-nano-banana-3"
+NB3_TOOLS = {
+    "detour": ("Détourer", "Segment and extract the main subject onto a "
+               "transparent background. Keep it exactly as in the photo."),
+    "layers": ("Calques", "Decompose this image into layers: Layer 0 = "
+               "the clean background with the objects removed and filled "
+               "in; then one layer per main object or text, each at its "
+               "EXACT original pixel coordinates and scale, on a "
+               "transparent background."),
+    "svg": ("SVG en calques", "Convert this image into a layered SVG."),
+    "4K": ("Agrandir 4K", None),
+    "8K": ("Agrandir 8K", None),
+}
+
+
+def nb3_tool(kind, image_bytes):
+    """Applique un outil NB3 à une image. Retourne une liste de
+    (bytes, extension). Lève une exception en cas d'erreur API."""
+    import base64
+    import io
+    from google import genai
+    from PIL import Image, ImageOps
+    im = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes)))
+    upscale = kind in ("4K", "8K")
+    if upscale and max(im.size) < 1536:
+        # ponytail: l'agrandissement refuse les entrées 1K ; on passe par
+        # un LANCZOS 2K local d'abord.
+        k = 2048 / max(im.size)
+        im = im.resize((round(im.width * k), round(im.height * k)),
+                       Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB").save(
+        buf, format="PNG")
+    inp = [{"type": "image", "mime_type": "image/png",
+            "data": base64.b64encode(buf.getvalue()).decode()}]
+    fmt = {"type": "image", "mime_type": "image/png"}
+    gen = {}
+    if kind == "detour":
+        fmt["background"] = "transparent"
+    elif kind == "layers":
+        gen["thinking_level"] = "high"
+        fmt["image_size"] = "2K"
+    elif kind == "svg":
+        gen["image_config"] = {"task": "svg_layering"}
+    else:
+        gen["image_config"] = {"task": "upscale"}
+        fmt["image_size"] = kind
+    prompt = NB3_TOOLS[kind][1]
+    if prompt:
+        inp.insert(0, {"type": "text", "text": prompt})
+    client = genai.Client(api_key=_get_gemini_api_key(),
+                          http_options={"api_version": "v1beta",
+                                        "timeout": 600_000})
+    kw = {"generation_config": gen} if gen else {}
+    it = client.interactions.create(model=NB3_MODEL, input=inp,
+                                    response_format=fmt, **kw)
+    out = []
+    for step in getattr(it, "steps", None) or []:
+        if getattr(step, "type", "") != "model_output":
+            continue
+        for block in step.content or []:
+            data = getattr(block, "data", None)
+            if not data:
+                continue
+            mime = str(getattr(block, "mime_type", "") or "")
+            ext = (".svg" if "svg" in mime
+                   else ".jpg" if "jpeg" in mime else ".png")
+            out.append((base64.b64decode(data), ext))
+    if not out and getattr(it, "output_image", None):
+        out.append((base64.b64decode(it.output_image.data), ".png"))
+    if not out:
+        raise RuntimeError("NB3 : aucune image renvoyée")
+    return out

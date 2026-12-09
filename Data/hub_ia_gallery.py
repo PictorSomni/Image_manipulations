@@ -8,6 +8,7 @@ noms de main (ui) et renvoie les noms utilisés ailleurs dans Hub."""
 from PIL import Image as PILImage
 from ai_tools import _gemini_generate_image
 from ai_tools import _gemini_refine_image_prompt
+from ai_tools import NB3_TOOLS, nb3_tool
 import base64
 import CONSTANTS
 import datetime
@@ -138,14 +139,14 @@ def build(ui):
                 _log_to_terminal(f"✍️ Affinée : {info['refined']}", BLUE)
 
     def _ai_gal_sync_buttons():
-        for b in (ai_retouch_button, ai_delete_button):
+        for b in (ai_retouch_button, ai_delete_button, ai_nb3_button):
             b.disabled = not ai_gal_selected
         ai_copy_folder_button.disabled = not (ai_gal_selected
                                               and state["folder"])
         ai_prompt_button.disabled = ai_copy_prompt_button.disabled = not (
             len(ai_gal_selected) == 1 and os.path.normcase(
                 next(iter(ai_gal_selected))) in ai_prompts)
-        page.update(ai_retouch_button, ai_delete_button,
+        page.update(ai_retouch_button, ai_delete_button, ai_nb3_button,
                     ai_prompt_button, ai_copy_prompt_button,
                     ai_copy_folder_button)
 
@@ -416,6 +417,48 @@ def build(ui):
     ai_delete_button = _side_btn("Supprimer", ft.Icons.DELETE_OUTLINE, RED,
                                  _ai_gal_delete)
 
+    def _nb3_run(kind):
+        paths = sorted(ai_gal_selected)
+        if not paths:
+            return
+        label = NB3_TOOLS[kind][0]
+
+        def _work():
+            for src in paths:
+                _log_to_terminal(f"→ NB3 {label} : "
+                                 f"{os.path.basename(src)}", BLUE)
+                try:
+                    with open(src, "rb") as f:
+                        results = nb3_tool(kind, f.read())
+                except Exception as exc:
+                    _log_to_terminal(f"[ERREUR] NB3 {label} : {exc}", RED)
+                    continue
+                base = os.path.splitext(os.path.basename(src))[0]
+                for i, (data, ext) in enumerate(results):
+                    out = os.path.join(_AI_DIR, f"{base}_{kind}_{i}{ext}")
+                    with open(out, "wb") as f:
+                        f.write(data)
+                    if ext == ".svg":
+                        _log_to_terminal(f"✓ SVG : {out}", GREEN)
+                    else:
+                        _ai_gal_add(out)
+                _log_to_terminal(f"✓ NB3 {label} : {len(results)} "
+                                 f"fichier(s)", GREEN)
+        threading.Thread(target=_work, daemon=True).start()
+
+    # Outils NB3 regroupés dans un menu (règle maison : actions dans ⋮).
+    ai_nb3_button = ft.PopupMenuButton(
+        content=ft.Container(
+            ft.Row([ft.Icon(ft.Icons.AUTO_FIX_HIGH, color=VIOLET, size=18),
+                    ft.Text("Nano Banana 3", color=WHITE)], spacing=8),
+            width=190, height=CONSTANTS.HUB_TOOLBAR_H, bgcolor=GREY,
+            padding=ft.Padding(16, 0, 8, 0),
+            border_radius=CONSTANTS.BUTTON_RADIUS),
+        disabled=True,
+        items=[ft.PopupMenuItem(content=ft.Text(v[0]),
+                                on_click=lambda e, k=k: _nb3_run(k))
+               for k, v in NB3_TOOLS.items()])
+
     # ── Claude (sur le Pi, via hub_sync) : réponses texte et relecture.
     # Sous-fenêtre à droite, avec son propre champ de saisie.
     claude_md = ft.Markdown(
@@ -621,7 +664,7 @@ def build(ui):
         [*image_mode_buttons,
          ft.Container(ft.Divider(height=1, color=GREY), width=190,
                       padding=ft.Padding(0, 6, 0, 6)),
-         ai_retouch_button, ai_copy_folder_button,
+         ai_retouch_button, ai_nb3_button, ai_copy_folder_button,
          ai_prompt_button, ai_copy_prompt_button, ai_delete_button],
         spacing=6, scroll=ft.ScrollMode.AUTO)
 
