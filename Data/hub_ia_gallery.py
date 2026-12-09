@@ -287,7 +287,7 @@ def build(ui):
         use_muse = (ai_model_dropdown.value or "").startswith("muse")
         gen = meta_ai.generate_image if use_muse else _gemini_generate_image
         model = (meta_ai.IMAGE_MODEL if use_muse
-                 else "gemini-nano-banana-2.1")
+                 else "gemini-nano-banana-3")
         # Dossier IA à part (comme l'app mobile) : les ratés ne polluent
         # plus le dossier ouvert ; « Copier dans le dossier » au besoin.
         dest = _AI_DIR

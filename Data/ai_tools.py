@@ -636,7 +636,7 @@ def _gemini_generate_image(prompt, input_image_bytes=None, aspect_ratio="1:1",
                             resolution="1K", model=None):
     """
     Génère ou modifie une image avec Nano Banana 2.
-    Utilise gemini-nano-banana-2.1 avec bascule automatique (fallback) vers
+    Utilise gemini-nano-banana-3 (puis 2.1) avec bascule automatique (fallback) vers
     gemini-3.1-flash-lite-image si surchargé ou indisponible.
 
     - prompt            : description textuelle de l'image souhaitée
@@ -675,6 +675,7 @@ def _gemini_generate_image(prompt, input_image_bytes=None, aspect_ratio="1:1",
     import re as _re_gi
 
     _default_models = [
+        "gemini-nano-banana-3",
         "gemini-nano-banana-2.1",
         "gemini-3.1-flash-image",
         "gemini-3.1-flash-lite-image",

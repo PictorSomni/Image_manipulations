@@ -447,8 +447,9 @@ async def main(page: ft.Page) -> None:
     # Modèle de retouche : NB2 (Gemini) ou Muse.
     # Qualité seulement pour NB2 : Muse est limité à ~1K (retour user).
     retouch_model_dropdown = _seg(
-        [("gemini-nano-banana-2.1", "NB2.1"), ("muse-image-1.0", "Muse")],
-        "gemini-nano-banana-2.1", color=VIOLET,
+        [("gemini-nano-banana-3", "NB3"),
+         ("gemini-nano-banana-2.1", "NB2.1"), ("muse-image-1.0", "Muse")],
+        "gemini-nano-banana-3", color=VIOLET,
         on_change=lambda e: (
             setattr(retouch_quality_dropdown, "visible",
                     _seg_value(retouch_model_dropdown) != "muse-image-1.0"),
@@ -1438,7 +1439,7 @@ async def main(page: ft.Page) -> None:
 
         quality = _seg_value(retouch_quality_dropdown)
         gemini_model = (_seg_value(retouch_model_dropdown)
-                        or "gemini-nano-banana-2.1")
+                        or "gemini-nano-banana-3")
 
         def _do_gemini():
             buf = io.BytesIO()
