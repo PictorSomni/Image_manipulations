@@ -1808,3 +1808,46 @@ def nb3_tool(kind, image_bytes):
     if not out:
         raise RuntimeError("NB3 : aucune image renvoyée")
     return out
+
+
+NB3_DEPTH_PROMPT = (
+    "Generate a relative depth map aligned 1:1 with every pixel of this "
+    "photo, in pure grayscale: the closest surfaces are pure white, the "
+    "farthest are pure black, the sky is pure black, with smooth "
+    "gradients in between. Strip away lighting, shadows, colors and "
+    "textures. For glass and mirrors, predict the depth of the surface "
+    "itself.")
+NB3_MASK_PROMPT = (
+    "Generate a segmentation mask aligned 1:1 with every pixel of this "
+    "photo: {what} in solid pure white (#FFFFFF), every other pixel in "
+    "solid pure black (#000000). Include hair and fine edges. No "
+    "gradients, no borders, no original textures, just solid colors.")
+
+
+def nb3_map(pil_img, prompt):
+    """Carte de perception NB3 (doc « Promptable Visual Perception ») :
+    PNG 2K aligné sur la photo, renvoyé en PIL « L » à sa taille."""
+    import base64
+    import io
+    from google import genai
+    from PIL import Image
+    src = pil_img.convert("RGB")
+    src.thumbnail((2048, 2048))
+    buf = io.BytesIO()
+    src.save(buf, format="PNG")
+    client = genai.Client(api_key=_get_gemini_api_key(),
+                          http_options={"api_version": "v1beta",
+                                        "timeout": 600_000})
+    it = client.interactions.create(
+        model=NB3_MODEL,
+        input=[{"type": "text", "text": prompt},
+               {"type": "image", "mime_type": "image/png",
+                "data": base64.b64encode(buf.getvalue()).decode()}],
+        response_format={"type": "image", "image_size": "2K",
+                         "mime_type": "image/png"},
+        generation_config={"thinking_level": "high"})
+    data = getattr(getattr(it, "output_image", None), "data", None)
+    if not data:
+        raise RuntimeError("NB3 : aucune carte renvoyée")
+    out = Image.open(io.BytesIO(base64.b64decode(data))).convert("L")
+    return out.resize(pil_img.size, Image.Resampling.BILINEAR)

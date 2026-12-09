@@ -457,6 +457,7 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
             groups.append([m])
     depth = None
     fix = params.get("depth_fix")
+    image_ops.depth_nb3 = bool(params.get("depth_nb3"))
     if any(m.get("type") == "depth" and m.get("enabled", True)
            for m in params.get("masques", [])):
         depth = image_ops.source_depth(image, fix)
@@ -468,7 +469,7 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
         for m in [lead] + linked:
             if m.get("enabled", True):
                 a = image_ops.mask_array({**m, "invert": False},
-                                         *result.size, depth)
+                                         *result.size, depth, image)
                 alpha = a if alpha is None else np.maximum(alpha, a)
         if lead.get("invert"):
             alpha = 1 - alpha
@@ -2621,6 +2622,8 @@ def main(page: ft.Page):
             edge_sw], spacing=2, visible=False)
 
         def refresh():
+            src_seg.selected_index = int(bool(
+                state["params"].get("depth_nb3")))
             on_sw.value = brush["on"]
             body.visible = brush["on"]
             for i, b in enumerate(tools):
@@ -2634,7 +2637,25 @@ def main(page: ft.Page):
             undo.disabled = clear.disabled = not n
             with contextlib.suppress(RuntimeError, AssertionError):
                 col.update()
-        col = ft.Column([on_sw, body], spacing=2)
+        src_seg = ft.CupertinoSlidingSegmentedButton(
+            selected_index=int(bool(state["params"].get("depth_nb3"))),
+            thumb_color=color, expand=True,
+            controls=[ft.Text(t, size=12, color=WHITE)
+                      for t in ("Carte locale", "Nano Banana 3")])
+
+        def _src_change(e):
+            nb3 = e.control.selected_index == 1
+            state["params"]["depth_nb3"] = nb3
+            image_ops.depth_nb3 = nb3
+            _seg_ink(e.control)
+            e.control.update()
+            if nb3:
+                _nb3_run("depth", live_preview_tick)
+            else:
+                live_preview_tick()
+        src_seg.on_change = _src_change
+        _seg_ink(src_seg)
+        col = ft.Column([ft.Row([src_seg]), on_sw, body], spacing=2)
         brush_ui.append(refresh)
         refresh()
         return col
@@ -3561,8 +3582,8 @@ def main(page: ft.Page):
 
     def _mask_handles(m):
         """Poignées (nom, x, y) en pixels d'affichage."""
-        if m["type"] == "depth":
-            return []  # réglé aux curseurs Proche / Loin
+        if m["type"] in ("depth", "ia"):
+            return []  # réglé aux curseurs / à la demande écrite
         if m["type"] == "radial":
             return [("c", *_frac_to_disp(m["cx"], m["cy"])),
                     ("rx", *_frac_to_disp(m["cx"] + m["rx"], m["cy"])),
@@ -3679,9 +3700,12 @@ def main(page: ft.Page):
             masks[i] = mask_edit
             invert_switch.value = mask_edit["invert"]
             stops_switch.value = bool(mask_edit.get("exposure_stops"))
-            feather_row.visible = mask_edit["type"] in ("radial", "depth")
+            feather_row.visible = mask_edit["type"] in ("radial", "depth",
+                                                        "ia")
             for row in depth_rows:
                 row.visible = mask_edit["type"] == "depth"
+            ia_field.visible = mask_edit["type"] == "ia"
+            ia_field.value = mask_edit.get("prompt", "")
             linked = bool(mask_edit.get("link")) and i > 0
             link_switch.value = linked
             link_switch.visible = i > 0
@@ -3727,14 +3751,16 @@ def main(page: ft.Page):
 
     def _render_mask_list():
         rows = []
-        counts = {"radial": 0, "linear": 0, "depth": 0}
+        counts = {"radial": 0, "linear": 0, "depth": 0, "ia": 0}
         names = {"radial": "Radial ", "linear": "Linéaire ",
-                 "depth": "Profondeur "}
+                 "depth": "Profondeur ", "ia": "IA "}
         icons = {"radial": ft.Icons.RADIO_BUTTON_UNCHECKED,
-                 "linear": ft.Icons.GRADIENT, "depth": ft.Icons.LANDSCAPE}
+                 "linear": ft.Icons.GRADIENT, "depth": ft.Icons.LANDSCAPE,
+                 "ia": ft.Icons.AUTO_AWESOME}
         for i, m in enumerate(_masks()):
             counts[m["type"]] += 1
-            label = names[m["type"]] + str(counts[m["type"]])
+            label = (m.get("prompt") if m["type"] == "ia" and m.get("prompt")
+                     else names[m["type"]] + str(counts[m["type"]]))
             on = m.get("enabled", True)
             rows.append(ft.Container(
                 content=ft.Row([
@@ -3787,6 +3813,37 @@ def main(page: ft.Page):
         mask_edit["invert"] = invert_switch.value
         live_preview_tick()
 
+    def _nb3_run(what, done):
+        """Carte NB3 (payante) en tâche de fond, sous le voile ; rien
+        si elle est déjà en cache."""
+        src = state.get("source_image")
+        if src is None or image_ops.nb3_cached(src, what) is not None:
+            done()
+            return
+        veil_text.value = "Nano Banana 3…"
+        ui_helpers.set_busy_veil(load_veil, True)
+        page.update()
+
+        def _work():
+            try:
+                image_ops.nb3_compute(src, what)
+            except Exception as exc:
+                print(f"[NB3] {exc}")
+            ui_helpers.set_busy_veil(load_veil, False)
+            page.update()
+            done()
+        threading.Thread(target=_work, daemon=True).start()
+
+    def _on_ia_prompt(e):
+        mask_edit["prompt"] = (ia_field.value or "").strip()
+        _render_mask_list()
+        mask_list.update()
+        if mask_edit["prompt"]:
+            _nb3_run(mask_edit["prompt"], live_preview_tick)
+
+    ia_field = ft.TextField(hint_text="la robe, le ciel, les cheveux…",
+                            dense=True, visible=False,
+                            on_submit=_on_ia_prompt, on_blur=_on_ia_prompt)
     mask_list = ft.Column(spacing=CONSTANTS.SPACE_XS)
     invert_switch = ft.Switch(label="Inverser", active_color=VIOLET,
                               on_change=_on_invert)
@@ -3841,7 +3898,8 @@ def main(page: ft.Page):
     color_zone = _mask_zone("Couleur", GREEN, color_rows)
     mask_editor = ft.Column([
         _mask_zone("Masque", VIOLET,
-                   [link_switch, invert_switch, *depth_rows, feather_row]),
+                   [ia_field, link_switch, invert_switch, *depth_rows,
+                    feather_row]),
         light_zone,
         color_zone,
     ], spacing=CONSTANTS.SPACE_MD, visible=False)
@@ -3854,6 +3912,8 @@ def main(page: ft.Page):
                       _add_mask("linear")),
             _rect_btn("Profondeur", ft.Icons.LANDSCAPE, GREEN,
                       _add_mask("depth")),
+            _rect_btn("IA", ft.Icons.AUTO_AWESOME, PINK,
+                      _add_mask("ia")),
         ]),
         mask_list,
         mask_editor,

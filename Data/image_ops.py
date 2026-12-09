@@ -24,6 +24,7 @@ import math
 import os
 import importlib.util
 import threading
+import time
 import sys
 import weakref
 from dataclasses import dataclass
@@ -4984,12 +4985,64 @@ def new_mask(kind):
         m.update(cx=0.5, cy=0.5, rx=0.25, ry=0.25)
     elif kind == "depth":
         m.update(near=0, far=40)  # % de la carte : 0 proche, 100 loin
+    elif kind == "ia":
+        m.update(prompt="", feather=5)
     else:
         m.update(x0=0.5, y0=0.25, x1=0.5, y1=0.6)
     return m
 
 
 _src_depth = {}
+# Carte NB3 au lieu de la carte locale (réglage « Carte » de la photo,
+# posé par le rendu) ; la locale reste le repli.
+# ponytail: global partagé par les fils de rendu, une photo à la fois.
+depth_nb3 = False
+_NB3_DIR = os.path.join(os.path.expanduser("~"), ".cache", "hub_models",
+                        "nb3")
+
+
+def _nb3_thumb(pil_img):
+    return np.asarray(pil_img.convert("RGB").resize(
+        (16, 16), Image.Resampling.BOX), np.float32) / 255.0
+
+
+def _nb3_prefix(pil_img, what):
+    """Préfixe des fichiers d'une demande pour ces proportions ; la
+    photo est reconnue à sa vignette 16x16 (aperçu réduit, plein et
+    export partagent la carte, comme _depth_find)."""
+    import hashlib
+    h = hashlib.sha1(
+        f"{what}|{pil_img.width / pil_img.height:.2f}".encode())
+    return os.path.join(_NB3_DIR, h.hexdigest()[:16])
+
+
+def nb3_cached(pil_img, what):
+    """Carte NB3 en cache (float 0..1, taille de la carte) ou None.
+    Le rendu ne fait jamais d'appel payant : seulement le cache."""
+    import glob
+    thumb = None
+    for npy in glob.glob(_nb3_prefix(pil_img, what) + "_*.npy"):
+        if thumb is None:
+            thumb = _nb3_thumb(pil_img)
+        if float(np.abs(np.load(npy) - thumb).max()) < 0.03:
+            return np.asarray(Image.open(npy[:-4] + ".png").convert("L"),
+                              np.float32) / 255.0
+    return None
+
+
+def nb3_compute(pil_img, what):
+    """Appel NB3 (payant, ~0,05 $) puis mise en cache. what = "depth"
+    ou le texte d'une sélection (« la robe »)."""
+    import ai_tools
+    prompt = (ai_tools.NB3_DEPTH_PROMPT if what == "depth"
+              else ai_tools.NB3_MASK_PROMPT.format(what=what))
+    out = ai_tools.nb3_map(pil_img, prompt)
+    out.thumbnail((2048, 2048))
+    os.makedirs(_NB3_DIR, exist_ok=True)
+    base = f"{_nb3_prefix(pil_img, what)}_{time.time_ns()}"
+    out.save(base + ".png")
+    np.save(base + ".npy", _nb3_thumb(pil_img))
+    _src_depth.clear()
 
 
 def source_depth(pil_img, fix=None):
@@ -5001,17 +5054,23 @@ def source_depth(pil_img, fix=None):
     profondeur (depth_fix), seule la correction est recalculée quand
     ils changent."""
     hit = _src_depth.get(id(pil_img))
-    if hit is None or hit[0]() is not pil_img:
+    if hit is None or hit[0]() is not pil_img or hit[4] != depth_nb3:
         # 1280 px suffisent (masques et zones sont agrandis ensuite) :
         # en pleine définition, 2 Go de mémoire sur le Pi.
         small = pil_img.convert("RGB")
         small.thumbnail((1280, 1280))
         src = np.asarray(small, np.float32) / 255.0
-        far = _snap(src, _depth_infer(src))
+        nb3 = nb3_cached(pil_img, "depth") if depth_nb3 else None
+        if nb3 is not None:
+            far = 1 - cv2.resize(nb3, small.size,
+                                 interpolation=cv2.INTER_AREA)
+        else:
+            far = _snap(src, _depth_infer(src))
         # ponytail: 3 entrées (aperçu réduit, aperçu plein, export).
         if len(_src_depth) >= 3:
             _src_depth.pop(next(iter(_src_depth)))
-        hit = (weakref.ref(pil_img), far, np.asarray(small), {})
+        hit = (weakref.ref(pil_img), far, np.asarray(small), {},
+               depth_nb3)
         _src_depth[id(pil_img)] = hit
     if not fix:
         return hit[1]
@@ -5095,15 +5154,25 @@ def depth_fix(far, rgb, strokes, memo=None):
     return np.clip(far * (1 - cover) + val, 0, 1).astype(np.float32)
 
 
-def mask_array(m, w, h, depth=None):
+def mask_array(m, w, h, depth=None, src=None):
     """Masque float32 (h, w) dans [0, 1] : 1 = effet complet. Calculé
     à 1024 px au plus puis agrandi (masque lisse : rien ne se perd, et
     pas de grilles de 100 Mo sur un plein format)."""
     k = min(1.0, 1024 / max(w, h))
     if k < 1:
         small = mask_array(m, max(1, round(w * k)), max(1, round(h * k)),
-                           depth)
+                           depth, src)
         return cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
+    if m["type"] == "ia":
+        a = (nb3_cached(src, m["prompt"])
+             if src is not None and m.get("prompt") else None)
+        if a is None:
+            return np.zeros((h, w), np.float32)
+        a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA)
+        r = int(max(w, h) * m.get("feather", 0) / 2000) * 2 + 1
+        if r > 1:
+            a = cv2.GaussianBlur(a, (r, r), 0)
+        return 1 - a if m.get("invert") else a
     if m["type"] == "depth":
         if depth is None:
             return np.zeros((h, w), np.float32)
