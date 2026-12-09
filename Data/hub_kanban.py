@@ -303,6 +303,8 @@ def build(ui):
         """trash = (entrée, dialogue corbeille) : lecture seule + Restaurer."""
         if _leave_guard(lambda: _kanban_open_details(row, trash)):
             return
+        # Depuis l'Agenda (ou ailleurs) : on bascule d'abord sur Tâches.
+        ui.late__select_surface("kanban")
         demande_field = ft.TextField(
             label="Demande", value=row["demande"], width=560,
             bgcolor=DARK, border=CONSTANTS.input_border(GREY), color=WHITE)
