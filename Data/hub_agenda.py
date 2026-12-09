@@ -172,13 +172,20 @@ def build(ui):
         """Tous les rendez-vous d'un jour (clic sur "+n")."""
         def _open(ev):
             dlg.open = False
+            page.update()
             _agenda_open(ev)
+
+        def _chip(ev):
+            # La pastille a son propre on_click (sans fermer la liste) :
+            # on le remplace pour fermer le "+n" d'abord.
+            c = _agenda_chip(ev)
+            c.on_click = lambda e: _open(ev)
+            return c
         dlg = _dialog(
             title=ft.Text(day.strftime("%d/%m/%Y"), size=CONSTANTS.TEXT_SM,
                           color=WHITE),
             content=ft.Column(
-                [ft.Container(_agenda_chip(ev), on_click=lambda e, ev=ev:
-                              _open(ev)) for ev in evs],
+                [_chip(ev) for ev in evs],
                 tight=True, spacing=6, width=420,
                 scroll=ft.ScrollMode.AUTO),
             actions=[_dlg_btn("Nouveau", "primary", on_click=lambda e: (
