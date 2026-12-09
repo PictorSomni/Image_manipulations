@@ -139,14 +139,14 @@ def build(ui):
                 _log_to_terminal(f"✍️ Affinée : {info['refined']}", BLUE)
 
     def _ai_gal_sync_buttons():
-        for b in (ai_retouch_button, ai_delete_button, ai_nb3_button):
+        for b in (ai_retouch_button, ai_delete_button):
             b.disabled = not ai_gal_selected
         ai_copy_folder_button.disabled = not (ai_gal_selected
                                               and state["folder"])
         ai_prompt_button.disabled = ai_copy_prompt_button.disabled = not (
             len(ai_gal_selected) == 1 and os.path.normcase(
                 next(iter(ai_gal_selected))) in ai_prompts)
-        page.update(ai_retouch_button, ai_delete_button, ai_nb3_button,
+        page.update(ai_retouch_button, ai_delete_button,
                     ai_prompt_button, ai_copy_prompt_button,
                     ai_copy_folder_button)
 
@@ -421,6 +421,8 @@ def build(ui):
     def _nb3_run(kind):
         paths = sorted(ai_gal_selected)
         if not paths:
+            _log_to_terminal("Coche d'abord une image dans la galerie",
+                             YELLOW)
             return
         label = NB3_TOOLS[kind][0]
 
@@ -452,7 +454,6 @@ def build(ui):
             width=190, height=CONSTANTS.HUB_TOOLBAR_H, bgcolor=GREY,
             padding=ft.Padding(16, 0, 8, 0),
             border_radius=CONSTANTS.BUTTON_RADIUS),
-        disabled=True,
         items=[ft.PopupMenuItem(content=ft.Text(v[0]),
                                 on_click=lambda e, k=k: _nb3_run(k))
                for k, v in NB3_TOOLS.items()])
