@@ -263,7 +263,8 @@ def build(ui):
     try:
         _ai_old = sorted(
             (os.path.join(_AI_DIR, f) for f in os.listdir(_AI_DIR)
-             if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))),
+             if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp",
+                                     ".svg"))),
             key=os.path.getmtime)[-60:]
     except OSError:
         _ai_old = []
@@ -438,10 +439,7 @@ def build(ui):
                     out = os.path.join(_AI_DIR, f"{base}_{kind}_{i}{ext}")
                     with open(out, "wb") as f:
                         f.write(data)
-                    if ext == ".svg":
-                        _log_to_terminal(f"✓ SVG : {out}", GREEN)
-                    else:
-                        _ai_gal_add(out)
+                    _ai_gal_add(out)
                 _log_to_terminal(f"✓ NB3 {label} : {len(results)} "
                                  f"fichier(s)", GREEN)
         threading.Thread(target=_work, daemon=True).start()
