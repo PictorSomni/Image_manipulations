@@ -928,6 +928,7 @@ PRINTS = {
     "10x15"   : [0.50, 0.40, 0.35, 0.30, 0.25],  # Prix dégressif : <10 | 11-50 | 51-100 | 101-200 | >200
     "13x18"   : [1.50, 1.40, 1.35, 1.30, 1.25],
     "15x20"   : [2.50, 2.20, 2.00, 1.80, 1.60],
+    "10x20"   : [1.00, 1.00, 1.00, 1.00, 1.00],  # entre 10x15 et 15x20
     "18x24"   : [3.90, 3.90, 3.90, 3.90, 3.90],  # prix fixe (retour user)
     "20x30"   : [4.90, 4.70, 4.50, 4.30, 4.10],
     "30x40"   : [12.90, 12.50, 12.00, 11.50, 11.00],
@@ -951,12 +952,32 @@ SIZES = STUDIOS   # Alias conservé pour compatibilité ascendante
 PRINT_TIERS = (10, 50, 100, 200)
 
 
+def _next_format_up(format_name, table):
+    """Format non tarifé (ex. 7x10, 9x13) : prix du plus petit format
+    tarifé qui le contient, orientation ignorée (retour user)."""
+    def dims(name):
+        try:
+            a, b = (float(x) for x in name.lower().split("x"))
+        except ValueError:
+            return None
+        return sorted((a, b))
+    want = dims(format_name)
+    if want is None:
+        return None
+    fits = [(d[0] * d[1], n) for n in table
+            if (d := dims(n)) and d[0] >= want[0] and d[1] >= want[1]]
+    return min(fits)[1] if fits else None
+
+
 def unit_price(format_name, total_count, mode="PRINTS"):
     """Prix unitaire d'un format (carrés via PRICE_ALIASES) : fixe en
     STUDIOS, dégressif selon la quantité totale en PRINTS. `None` si le
     format n'est pas tarifé. Seule implémentation (Hub, kiosque,
     Recadrage manuel)."""
     format_name = PRICE_ALIASES.get(format_name, format_name)
+    table = STUDIOS if mode == "STUDIOS" else PRINTS
+    if format_name not in table:
+        format_name = _next_format_up(format_name, table) or format_name
     if mode == "STUDIOS":
         return STUDIOS.get(format_name)
     tiers = PRINTS.get(format_name)
