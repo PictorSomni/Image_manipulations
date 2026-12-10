@@ -15,18 +15,20 @@ import os
 import re
 from pathlib import Path
 
-INBOX_DIR = re.compile(r"^x(\d+)__.*?(\d+x\d+)", re.I)
+INBOX_DIR = re.compile(r"^\s*x\s*(\d+)\s*_+.*?(\d+\s*x\s*\d+)", re.I)
 
 
 def parse(name):
     """(nombre, taille) d'un dossier INBOX, ou None."""
     m = INBOX_DIR.match(name)
-    return (int(m.group(1)), m.group(2).lower()) if m else None
+    return ((int(m.group(1)), re.sub(r"\s", "", m.group(2).lower()))
+            if m else None)
 
 
 assert parse("x16__tirage-photo-10x15__no-option") == (16, "10x15")
 assert parse("x1__tirage-photo-13x18__no-option") == (1, "13x18")
 assert parse("10x15") is None
+assert parse("X12_tirage-photo-13 x 18") == (12, "13x18")
 
 
 def _free(path):
@@ -45,15 +47,20 @@ if __name__ == "__main__":
     for sub in sorted(p for p in root.iterdir() if p.is_dir()):
         info = parse(sub.name)
         if not info:
+            if sub.name.lower() != sub.name.lower().replace("x", "", 1):
+                print(f"[?] ignoré : {sub.name}")
             continue
         count, size = info
         dest = root / size
         dest.mkdir(exist_ok=True)
-        for f in sorted(sub.iterdir()):
+        # rglob : certaines commandes ont un niveau de dossier en plus.
+        for f in sorted(sub.rglob("*")):
             if f.is_file() and not f.name.startswith("."):
                 f.rename(_free(dest / f"{count}x_{f.name}"))
                 moved += 1
         try:
+            for d in sorted(sub.rglob("*"), reverse=True):
+                d.rmdir() if d.is_dir() else None
             sub.rmdir()
         except OSError:
             print(f"[!] {sub.name} pas vide, laissé en place")
