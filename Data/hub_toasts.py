@@ -108,6 +108,20 @@ class Toasts:
             self.busy = self._card(message, "info", progress=True)
             await self._show(self.busy)
 
+    async def busy_cancel(self, fn):
+        # Bouton Annuler sur la carte « en cours » (copie longue).
+        for _ in range(40):   # busy_start est planifié juste avant
+            if self.busy is not None:
+                break
+            await asyncio.sleep(0.05)
+        else:
+            return
+        row = self.busy.content.controls[0].content.controls[0]
+        row.controls.append(ft.TextButton(
+            "Annuler", style=ft.ButtonStyle(color=CONSTANTS.COLOR_RED),
+            on_click=lambda e: fn()))
+        self.page.update(self.busy)
+
     async def busy_end(self):
         card, self.busy = self.busy, None
         if card is not None:

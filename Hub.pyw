@@ -411,6 +411,11 @@ def _text_field_init(self, *args, **kwargs):
 ft.TextField.__init__ = _text_field_init
 
 
+def _TEXT_FOCUS_ONLY(field):
+    return _text_focused() and all(
+        f is field for f in _TEXT_FOCUS.values())
+
+
 def _text_focused():
     """Un champ a-t-il encore le focus ? Un champ fermé ou masqué sans
     on_blur (volet mail refermé…) bloquait Ctrl+V à vie (retour user)."""
@@ -1737,6 +1742,9 @@ def main(page: ft.Page):
             # appelés dans la boucle Flet, jamais depuis ce thread (même
             # désynchronisation du client que _safe_update, RangeError).
             _run_task(_busy_start_async)
+            if paste_cancel["ev"] is not None:
+                ev = paste_cancel["ev"]
+                _run_task(toasts.busy_cancel, ev.set)
             try:
                 work()
             finally:
@@ -1773,6 +1781,11 @@ def main(page: ft.Page):
         _log_to_terminal(
             f"[OK] {len(clipboard['paths'])} élément(s) coupé(s) — Ctrl+V pour coller",
             ORANGE, clear=True)
+
+    class _PasteCancelled(Exception):
+        pass
+
+    paste_cancel = {"ev": None}
 
     def _unique_dest(folder, name):
         base, ext = os.path.splitext(name)
@@ -1843,11 +1856,16 @@ def main(page: ft.Page):
             choice_event.wait(timeout=300)
             return choice["value"], choice["apply_all"]
 
+        cancel = threading.Event()
+        paste_cancel["ev"] = cancel
+
         def _work():
             pasted, skipped, errors = 0, 0, 0
             total = len(src_paths)
             forced_choice = None
             for i, src in enumerate(src_paths, 1):
+                if cancel.is_set():
+                    break
                 if not os.path.exists(src):
                     continue
                 name = os.path.basename(src)
@@ -1879,10 +1897,21 @@ def main(page: ft.Page):
                     if is_cut:
                         shutil.move(src, dest)
                     elif os.path.isdir(src):
-                        shutil.copytree(src, dest)
+                        shutil.copytree(src, dest,
+                                        copy_function=_cancellable_copy)
                     else:
-                        shutil.copy2(src, dest)
+                        _cancellable_copy(src, dest)
                     pasted += 1
+                except _PasteCancelled:
+                    _log_to_terminal("[ATTENTION] Copie annulée", ORANGE)
+                    # Fichier à moitié copié : on ne le laisse pas traîner.
+                    try:
+                        if os.path.isdir(dest):
+                            shutil.rmtree(dest)
+                        elif os.path.exists(dest):
+                            os.remove(dest)
+                    except OSError:
+                        pass
                 except Exception as exc:
                     errors += 1
                     _log_to_terminal(f"[ERREUR] {name} : {exc}", RED)
@@ -1893,7 +1922,22 @@ def main(page: ft.Page):
                     f"[INFO] {skipped} élément(s) ignoré(s)", LIGHT_GREY)
             if errors:
                 _log_to_terminal(f"[ATTENTION] {errors} erreur(s)", ORANGE)
-            _run_task(_tool_refresh, folder, None, origin_tab_id)
+            paste_cancel["ev"] = None
+            # Rafraîchir seulement si on regarde encore ce dossier : ne
+            # jamais y ramener l'utilisateur (retour user).
+            if state["folder"] == folder:
+                _run_task(_tool_refresh, folder, None, origin_tab_id)
+
+        def _cancellable_copy(src, dst):
+            if cancel.is_set():
+                raise _PasteCancelled
+            with open(src, "rb") as fi, open(dst, "wb") as fo:
+                while chunk := fi.read(4 << 20):
+                    if cancel.is_set():
+                        raise _PasteCancelled
+                    fo.write(chunk)
+            shutil.copystat(src, dst)
+            return dst
 
         _run_bg_action(f"Collage de {len(src_paths)} élément(s)", _work)
 
@@ -11335,7 +11379,12 @@ print("[délai dépassé]")
                 _select_surface(SURFACES[i][0])
             return
         if (_kb_suspend["count"] > 0 or _dialog_open()
-                or (_text_focused() and not _files_hover_state["on"])
+                # Survol Fichiers : passe-droit seulement pour sa propre
+                # recherche. Notes/Mails en saisie : jamais (retour user,
+                # Ctrl+V collait des fichiers en tapant du texte).
+                or (_text_focused() and not (
+                    _files_hover_state["on"]
+                    and _TEXT_FOCUS_ONLY(search_field)))
                 or state["surface"] != "files"):
             return
         key = (event.key or "").upper()
