@@ -827,10 +827,17 @@ def gemini_svg(prompt, input_image_bytes=None, **_):
               else types.Part.from_bytes(data=b, mime_type="image/jpeg")
               for b in srcs]
     client = genai.Client(api_key=_get_gemini_api_key())
-    r = client.models.generate_content(
-        model=NB3_MODEL, contents=parts,
-        config=types.GenerateContentConfig(response_modalities=["TEXT"]))
-    m = re.search(r"<svg\b.*?</svg>", r.text or "", re.S)
+    # Parfois NB3 passe par ses outils internes et ne renvoie qu'un
+    # squelette (« <?python … output.svg ») : on retente.
+    for _ in range(3):
+        r = client.models.generate_content(
+            model=NB3_MODEL, contents=parts,
+            config=types.GenerateContentConfig(
+                response_modalities=["TEXT"]))
+        m = re.search(r"<svg\b.*?</svg>", r.text or "", re.S)
+        if m and "<?" not in m.group(0):
+            break
+        m = None
     if not m:
         why = (r.candidates[0].finish_reason if r.candidates
                else getattr(r.prompt_feedback, "block_reason", "?"))
