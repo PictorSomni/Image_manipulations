@@ -1,0 +1,60 @@
+# -*- coding: utf-8 -*-
+"""
+Rassemble les sous-dossiers d'une commande INBOX en un dossier par taille :
+« x16__tirage-photo-10x15__no-option/IMG_1.jpg » → « 10x15/16x_IMG_1.jpg ».
+
+Les fichiers sont déplacés (jamais écrasés : suffixe _2, _3… si besoin) et
+les sous-dossiers INBOX vidés sont retirés.
+
+Variable d'environnement :
+  FOLDER_PATH — dossier de la commande (défaut : répertoire du script).
+"""
+
+
+import os
+import re
+from pathlib import Path
+
+INBOX_DIR = re.compile(r"^x(\d+)__.*?(\d+x\d+)", re.I)
+
+
+def parse(name):
+    """(nombre, taille) d'un dossier INBOX, ou None."""
+    m = INBOX_DIR.match(name)
+    return (int(m.group(1)), m.group(2).lower()) if m else None
+
+
+assert parse("x16__tirage-photo-10x15__no-option") == (16, "10x15")
+assert parse("x1__tirage-photo-13x18__no-option") == (1, "13x18")
+assert parse("10x15") is None
+
+
+def _free(path):
+    n = 2
+    out = path
+    while out.exists():
+        out = path.with_name(f"{path.stem}_{n}{path.suffix}")
+        n += 1
+    return out
+
+
+if __name__ == "__main__":
+    root = Path(os.environ.get("FOLDER_PATH",
+                               str(Path(__file__).resolve().parent)))
+    moved = 0
+    for sub in sorted(p for p in root.iterdir() if p.is_dir()):
+        info = parse(sub.name)
+        if not info:
+            continue
+        count, size = info
+        dest = root / size
+        dest.mkdir(exist_ok=True)
+        for f in sorted(sub.iterdir()):
+            if f.is_file() and not f.name.startswith("."):
+                f.rename(_free(dest / f"{count}x_{f.name}"))
+                moved += 1
+        try:
+            sub.rmdir()
+        except OSError:
+            print(f"[!] {sub.name} pas vide, laissé en place")
+    print(f"{moved} fichier(s) rassemblé(s)")

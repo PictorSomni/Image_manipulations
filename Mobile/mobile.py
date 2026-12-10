@@ -160,7 +160,9 @@ def _with_files():
     root = os.path.expanduser("~/task_files")
     try:
         return [d for d in os.listdir(root) if any(
-            not n.startswith(("_", "."))
+            not n.startswith(".") and not (
+                n.startswith("_")
+                and os.path.isdir(os.path.join(root, d, n)))
             for n in os.listdir(os.path.join(root, d)))]
     except OSError:
         return []

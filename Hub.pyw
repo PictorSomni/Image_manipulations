@@ -9042,6 +9042,8 @@ def main(page: ft.Page):
              lambda e: _launch_transfert_temp(e)),
             ("Rassembler sous-dossiers vers TEMP",
              ft.Icons.DRIVE_FOLDER_UPLOAD_OUTLINED, BLUE, _gather_subfolders),
+            ("Rassembler INBOX par taille", ft.Icons.PHOTO_SIZE_SELECT_LARGE,
+             BLUE, lambda e: _launch_tool("Rassembler INBOX.py")),
         ]),
         ("Renommage", [
             ("Renommer séquence", ft.Icons.SORT_BY_ALPHA, BLUE,

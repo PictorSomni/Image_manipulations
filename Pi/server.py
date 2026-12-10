@@ -128,12 +128,17 @@ class H(http.server.BaseHTTPRequestHandler):
             if method != "GET":
                 self.send_error(405)
                 return True
+            # « _ » ne cache que les dossiers (_Supprimés) : des PDF
+            # clients commencent par « _ » (Famiwal).
+            def _shown(d, n):
+                return not n.startswith(".") and not (
+                    n.startswith("_") and os.path.isdir(os.path.join(d, n)))
             names = sorted(n for n in os.listdir(folder)
-                           if not n.startswith(("_", "."))) \
+                           if _shown(folder, n)) \
                 if os.path.isdir(folder) else []
             if folder == FILES:
                 names = [d for d in names if any(
-                    not n.startswith(("_", "."))
+                    _shown(os.path.join(FILES, d), n)
                     for n in os.listdir(os.path.join(FILES, d)))]
             self._reply(200, json.dumps(names, ensure_ascii=False).encode())
             return True

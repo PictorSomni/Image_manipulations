@@ -1000,8 +1000,8 @@ def unit_price(format_name, total_count, mode="PRINTS"):
 # template   : taille de la fenêtre de comparaison (doit être impair, typiquement 7)
 # search     : taille de la fenêtre de recherche   (doit être impair, typiquement 21)
 
-DENOISE_H               = 0  # Force luminance
-DENOISE_H_COLOR         = 0  # Force couleur
+DENOISE_H               = 8  # Force luminance
+DENOISE_H_COLOR         = 4  # Force couleur
 DENOISE_TEMPLATE_WINDOW = 7     # Fenêtre de comparaison (px, impair)
 DENOISE_SEARCH_WINDOW   = 21    # Fenêtre de recherche   (px, impair)
 
@@ -1220,10 +1220,10 @@ RETOUCHE_LOT_LUT_NAME      = 'M31 - Rec.709.cube'
 RETOUCHE_LOT_LUT_INTENSITY = 0
 
 RETOUCHE_LOT_NETTETE_ENABLED  = False
-RETOUCHE_LOT_NETTETE_RADIUS1  = 1
-RETOUCHE_LOT_NETTETE_PERCENT1 = 0
-RETOUCHE_LOT_NETTETE_RADIUS2  = 1
-RETOUCHE_LOT_NETTETE_PERCENT2 = 0
+RETOUCHE_LOT_NETTETE_RADIUS1  = 4
+RETOUCHE_LOT_NETTETE_PERCENT1 = 32
+RETOUCHE_LOT_NETTETE_RADIUS2  = 2
+RETOUCHE_LOT_NETTETE_PERCENT2 = 32
 
 RETOUCHE_LOT_GRAIN_ENABLED  = False
 RETOUCHE_LOT_GRAIN1_ENABLED = False
