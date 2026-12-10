@@ -818,7 +818,10 @@ def gemini_svg(prompt, input_image_bytes=None, **_):
     from google.genai import types
     srcs = (input_image_bytes if isinstance(input_image_bytes, list)
             else [input_image_bytes] if input_image_bytes else [])
-    parts = [prompt + "\nAnswer with one complete SVG file only."]
+    # Flet (vignette) et Affinity lisent mal <style>/CSS et width="100%".
+    parts = [prompt + "\nAnswer with one complete SVG file only: "
+             "xmlns, viewBox plus width/height in px, colours as fill/"
+             "stroke attributes, no <style>, no CSS classes, no text."]
     parts += [types.Part.from_bytes(data=b, mime_type="image/jpeg")
               for b in srcs]
     client = genai.Client(api_key=_get_gemini_api_key())
@@ -826,7 +829,18 @@ def gemini_svg(prompt, input_image_bytes=None, **_):
         model=NB3_MODEL, contents=parts,
         config=types.GenerateContentConfig(response_modalities=["TEXT"]))
     m = re.search(r"<svg\b.*?</svg>", r.text or "", re.S)
-    return (r.text or "", m.group(0).encode() if m else None)
+    if not m:
+        return (r.text or "SVG absent de la réponse", None)
+    svg = m.group(0)
+    vb = re.search(r'viewBox="[\d.\s-]*?([\d.]+)\s+([\d.]+)"', svg)
+    if vb:  # tailles en % -> px, sinon fichier « illisible »
+        svg = re.sub(r'(<svg\b[^>]*?)\s(width|height)="[^"]*%"', r"\1",
+                     svg, count=2)
+        if "width=" not in svg.split(">", 1)[0]:
+            svg = svg.replace("<svg", f'<svg width="{vb[1]}" '
+                              f'height="{vb[2]}"', 1)
+    return (r.text or "",
+            ('<?xml version="1.0" encoding="UTF-8"?>\n' + svg).encode())
 
 
 def _gemini_refine_image_prompt(
