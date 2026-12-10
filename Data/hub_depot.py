@@ -136,6 +136,19 @@ def build(ui):
         page.update()
         _bg(work, done)
 
+    def save_temp(e):
+        # TEMP/AAAA-MM-JJ/NN/ comme les mails et Transfert vers TEMP.
+        import datetime
+        day = os.path.join(CONSTANTS.TEMP_FOLDER,
+                           datetime.date.today().isoformat())
+        n = 1
+        while os.path.exists(os.path.join(day, f"{n:02d}")):
+            n += 1
+        folder = os.path.join(day, f"{n:02d}")
+        if _targets():
+            os.makedirs(folder, exist_ok=True)
+            _copy(folder)
+
     async def save_as(e):
         _copy(await ft.FilePicker().get_directory_path(
             dialog_title="Copier dans",
@@ -167,6 +180,7 @@ def build(ui):
         actions=[
             btn("Dossier en cours", ft.Icons.DOWNLOAD, ui.WHITE,
                 lambda e: _copy(ui.state.get("folder"))),
+            btn("TEMP", ft.Icons.DOWNLOAD_FOR_OFFLINE, ui.WHITE, save_temp),
             btn("Copier dans…", ft.Icons.DRIVE_FOLDER_UPLOAD_OUTLINED,
                 ui.WHITE, save_as),
             btn("Supprimer", ft.Icons.DELETE_OUTLINE, ui.RED, delete),

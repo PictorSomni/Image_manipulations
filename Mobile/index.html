@@ -704,9 +704,16 @@ function filesBox(row) {
         color: "inherit", overflowWrap: "anywhere"}}, ic("attach_file"), " " + n),
       h("button", {class: "icon", onclick: async () => {
         await api("/api/detach", {id, n}); load(); }}, ic("close")))),
-      h("button", {class: "btn out", onclick: () => pick.click()},
-        ic("attach_file"), " Joindre"), pick);
+      h("div", {class: "row"},
+        h("button", {class: "btn out", onclick: () => gal.click()},
+          ic("photo_library"), " Galerie"),
+        h("button", {class: "btn out", onclick: () => pick.click()},
+          ic("attach_file"), " Joindre")), pick, gal);
   };
+  // Android : accept image/vidéo ouvre le sélecteur de photos (galerie).
+  const gal = h("input", {type: "file", multiple: true,
+    accept: "image/*,video/*", style: {display: "none"}});
+  gal.onchange = () => send(gal.files);
   const send = async files => {
     box.firstChild.textContent = "Envoi…";
     for (const f of files)
