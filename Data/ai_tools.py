@@ -822,7 +822,9 @@ def gemini_svg(prompt, input_image_bytes=None, **_):
     parts = [prompt + "\nAnswer with one complete SVG file only: "
              "xmlns, viewBox plus width/height in px, colours as fill/"
              "stroke attributes, no <style>, no CSS classes, no text."]
-    parts += [types.Part.from_bytes(data=b, mime_type="image/jpeg")
+    # Source SVG : envoyée en texte (c'est du code, pas une image).
+    parts += [b.decode("utf-8", "replace") if b.lstrip()[:1] == b"<"
+              else types.Part.from_bytes(data=b, mime_type="image/jpeg")
               for b in srcs]
     client = genai.Client(api_key=_get_gemini_api_key())
     r = client.models.generate_content(

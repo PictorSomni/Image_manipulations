@@ -281,9 +281,11 @@ def build(ui):
         src_path = (ai_pending_images[0]["path"] if ai_pending_images
                     else None)
         aspect = "1:1"
-        if src_bytes:
+        try:  # une source SVG n'a pas de taille lisible par PIL
             with PILImage.open(io.BytesIO(src_bytes[0])) as im:
                 aspect = f"{im.width}:{im.height}"  # ramené au plus proche
+        except (IndexError, OSError):
+            pass
         if ai_aspect_dropdown.value != "Auto":
             aspect = ai_aspect_dropdown.value
         use_muse = (ai_model_dropdown.value or "").startswith("muse")
