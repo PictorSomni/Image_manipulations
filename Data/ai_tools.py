@@ -1797,6 +1797,12 @@ def nb3_tool(kind, image_bytes):
             continue
         for block in step.content or []:
             data = getattr(block, "data", None)
+            # SVG : renvoyé en texte (bloc ```xml```), pas en image.
+            m = re.search(r"<svg\b.*?</svg>",
+                          getattr(block, "text", None) or "", re.S)
+            if m:
+                out.append((m.group(0).encode(), ".svg"))
+                continue
             if not data:
                 continue
             mime = str(getattr(block, "mime_type", "") or "")
