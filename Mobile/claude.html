@@ -103,6 +103,32 @@ button.pressed, [role="button"].pressed, .chipbtn.pressed {
 [style*="overflow"], .scroll, main, #sheet, #log { overscroll-behavior: contain; }
 .ask b { white-space: pre-line; }
 .ask button.always { background: var(--green, #3fb950); color: #111; font-weight: 600; }
+/* Finitions : apparition des messages, points d'écriture, contraste */
+:root { --text: #eef0f4; }
+.m, #log > pre { animation: msgIn .22s ease-out both; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(8px); } }
+.user { background: #29506b; color: #eef0f4; }
+.text { background: var(--card); border: 1px solid #ffffff14;
+  line-height: 1.45; }
+.text code { background: var(--dark); padding: 1px 5px; border-radius: 5px; }
+.think { color: #c3c8d2; }
+#busy { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  color: #c3c8d2; }
+#busy .bar { flex-basis: 100%; }
+#busy span { flex: 1; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; }
+.dots { display: inline-flex; gap: 4px; flex: none; }
+.dots b { width: 7px; height: 7px; border-radius: 50%;
+  background: var(--blue); animation: dot 1.2s infinite ease-in-out; }
+.dots b:nth-child(2) { animation-delay: .15s; }
+.dots b:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important; }
+}
 </style>
 </head>
 <body>
@@ -129,7 +155,7 @@ button.pressed, [role="button"].pressed, .chipbtn.pressed {
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
 </header>
 <main class="hide" id="log"></main>
-<div id="busy" class="hide"><div class="bar"><i></i></div><span></span></div>
+<div id="busy" class="hide"><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
 <footer class="hide">
   <input id="files" type="file" multiple class="hide">
   <button onclick="$('files').click()"><span class="ms">attach_file</span></button>

@@ -207,6 +207,39 @@ button, a, [role="button"], .chipbtn {
 button.pressed, [role="button"].pressed, .chipbtn.pressed {
   transform: scale(.97); filter: brightness(.85); }
 [style*="overflow"], .scroll, main, #sheet, #log { overscroll-behavior: contain; }
+/* Toasts */
+#toasts { position: fixed; left: 12px; right: 12px; z-index: 30;
+  bottom: calc(84px + env(safe-area-inset-bottom)); display: flex;
+  flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { background: var(--card); color: #eef0f4; border-radius: 10px;
+  padding: 12px 14px 12px 16px; border-left: 5px solid var(--k, var(--blue));
+  box-shadow: 0 8px 24px #0009; font-size: 15px; pointer-events: auto;
+  animation: toastIn .2s ease-out; max-width: 520px; margin: 0 auto;
+  width: 100%; }
+.toast.ok { --k: var(--green); } .toast.err { --k: var(--red); }
+.toast.warn { --k: var(--yellow); } .toast.info { --k: var(--blue); }
+.toast.out { animation: toastOut .2s ease-out forwards; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(12px); } }
+/* Onglets, feuille, squelettes */
+main.enter > * { animation: tabIn .2s ease-out; }
+@keyframes tabIn { from { opacity: 0; transform: translateY(6px); } }
+#veil { transition: opacity .2s ease-out; }
+#veil.fade { opacity: 0; }
+#sheet.open { animation: sheetIn .25s cubic-bezier(.2,.8,.2,1); }
+#sheet.closing { transition: translate .2s ease-in; translate: 0 100%; }
+@keyframes sheetIn { from { translate: 0 100%; } }
+.skel { border-radius: 8px; height: 64px;
+  background: linear-gradient(90deg, #2C3038 25%, #363b45 50%, #2C3038 75%);
+  background-size: 200% 100%; animation: shimmer 1.2s infinite linear; }
+.skel.s { height: 18px; width: 40%; }
+@keyframes shimmer { from { background-position: 200% 0; }
+  to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important; }
+}
 </style>
 </head>
 <body>
@@ -216,6 +249,7 @@ button.pressed, [role="button"].pressed, .chipbtn.pressed {
 <nav id="nav"></nav>
 <div id="veil"></div>
 <div id="sheet"></div>
+<div id="toasts"></div>
 <script>
 "use strict";
 const C = {blue: "#45B8F5", violet: "#B48DFF", green: "#49B76C",
@@ -250,6 +284,24 @@ const S = {tab: "home", open: null, q: "", tasks: [], agenda: [],
   images: null, shown: 60, picked: new Set(), source: null, prompt: "",
   model: "gemini", format: "1:1", quality: "1K", count: 1, refine: true,
   busy: false, iaStatus: "", briefing: null, news: null, newsCat: null};
+// Messages d'état : progression dans la ligne d'état, le reste en toast.
+let statusText = "";
+Object.defineProperty(S, "status", {get: () => statusText, set: v => {
+  v = String(v || "");
+  if (!v || v.endsWith("…") || v.startsWith("Mis à jour")) {
+    statusText = v; return; }
+  statusText = "";
+  toast(v, /^(Supprimée|Bon lu|Déplacé|Mail envoyé)/.test(v) ? "ok" : "err");
+}});
+function toast(msg, kind = "info") {
+  const box = document.getElementById("toasts");
+  const t = document.createElement("div");
+  t.className = "toast " + kind; t.textContent = msg;
+  const bye = () => { t.classList.add("out");
+    setTimeout(() => t.remove(), 200); };
+  t.onclick = bye; box.append(t);
+  setTimeout(bye, kind === "err" ? 5000 : 2600);
+}
 const localIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1)
   .padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -326,7 +378,9 @@ function openSheet(kids, full) {
       ic("close")));
   sheet.replaceChildren(grip, ...kids);
   sheet.style.translate = "";
+  clearTimeout(sheetTimer); veil.classList.remove("fade");
   sheet.style.display = veil.style.display = "block";
+  sheet.classList.add("open");
   sheet.scrollTop = 0;
   // Glisser la poignée vers le bas (doigt ou souris) pour fermer.
   let y0 = null;
@@ -344,7 +398,18 @@ function openSheet(kids, full) {
   grip.addEventListener("pointerup", end);
   grip.addEventListener("pointercancel", end);
 }
-function closeSheet() { sheet.style.display = veil.style.display = "none"; }
+let sheetTimer;
+function closeSheet() {
+  if (sheet.style.display !== "block") return;
+  sheet.classList.remove("open"); sheet.classList.add("closing");
+  veil.classList.add("fade");
+  clearTimeout(sheetTimer);
+  sheetTimer = setTimeout(() => {
+    sheet.style.display = veil.style.display = "none";
+    sheet.classList.remove("closing"); veil.classList.remove("fade");
+    sheet.style.translate = "";
+  }, 200);
+}
 veil.onclick = closeSheet;
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeSheet(); });
@@ -352,8 +417,11 @@ document.addEventListener("keydown", e => {
 // ── Rendu ────────────────────────────────────────────────────────────
 function render() {
   const keep = main.scrollTop;
+  const skel = S.status === "Chargement…" && !S.tasks.length &&
+    ["tasks", "agenda"].includes(S.tab);
   main.replaceChildren(h("div", {class: "status"}, S.status),
-    ...VIEWS[S.tab]());
+    ...(skel ? [h("div", {class: "skel s"}), ...[1, 2, 3, 4, 5].map(() =>
+      h("div", {class: "skel"}))] : VIEWS[S.tab]()));
   main.scrollTop = keep;
   $("#nav").replaceChildren(...TABS.map(([id, icon, label]) =>
     h("button", {class: id === S.tab ? "on" : "", "data-k": id, onclick: () => tab(id)},
@@ -367,6 +435,10 @@ function tab(id) {
   if (id === "news" && !S.news) loadNews();
   main.scrollTop = 0;
   render();
+  main.classList.remove("enter"); void main.offsetWidth;
+  main.classList.add("enter");
+  clearTimeout(tab.t);
+  tab.t = setTimeout(() => main.classList.remove("enter"), 250);
 }
 
 // ── Tâches ───────────────────────────────────────────────────────────
