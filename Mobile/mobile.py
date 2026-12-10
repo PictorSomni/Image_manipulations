@@ -219,7 +219,9 @@ def load_news(max_age=DATA_TTL):
 def load_agenda(days=60, tasks=()):
     """Rendez-vous des 3 sources + tâches non terminées avec deadline
     (celles en retard aussi, en tête de liste)."""
-    today = datetime.date.today().isoformat()
+    # Rdv passés aussi (60 j) : retrouver le nom d'une location finie.
+    today = (datetime.date.today()
+             - datetime.timedelta(days)).isoformat()
     end = (datetime.date.today() + datetime.timedelta(days)).isoformat()
     events = []
     for name, ds, color in AGENDA:

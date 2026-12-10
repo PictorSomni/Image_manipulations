@@ -882,10 +882,17 @@ function newEvent(ev) {
 }
 
 function viewAgenda() {
+  const today = new Date().toLocaleDateString("sv");
+  const isPast = e => e[1] !== "Tâche" && e[0].slice(0, 10) < today;
   const out = [h("div", {class: "row", style: {justifyContent: "flex-end"}},
+    h("button", {class: S.showPast ? "" : "btn out", onclick: () => {
+      S.showPast = !S.showPast; render(); }}, ic("history"), " Passés"),
     h("button", {onclick: newEvent}, ic("add"), " Rendez-vous"))];
   let last = null;
-  for (const [start, source, color, row] of S.agenda) {
+  // Passés : les plus récents d'abord, à la place des prochains.
+  const list = S.showPast ? S.agenda.filter(isPast).reverse()
+    : S.agenda.filter(e => !isPast(e));
+  for (const [start, source, color, row] of list) {
     const label = dayLabel(start);
     if (label !== last) out.push(h("div", {class: "day"}, label));
     last = label;
@@ -900,7 +907,7 @@ function viewAgenda() {
         `${hour}  ${title}`.trim()),
         h("div", {class: "muted"}, bits.join(" · ")))));
   }
-  return out.length ? out :
+  return out.length > 1 ? out :
     [h("div", {class: "muted"}, "Rien les 60 prochains jours")];
 }
 
