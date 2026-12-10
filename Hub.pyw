@@ -6949,8 +6949,22 @@ def main(page: ft.Page):
             pass
 
     def _select_surface(key):
+        # Fondu d'entrée : nouvelle surface posée à opacité 0 sans
+        # animation, puis remontée à 1 en 200 ms (une seule couche, pas
+        # de double rendu comme un AnimatedSwitcher).
+        fade = state.get("surface") != key
         state["surface"] = key
         center.content = surface_content[key]
+        if fade:
+            center.animate_opacity = None
+            center.opacity = 0
+            try:
+                center.update()
+            except Exception:   # pas encore monté
+                pass
+            center.animate_opacity = ft.Animation(
+                200, ft.AnimationCurve.EASE_OUT)
+            center.opacity = 1
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
             # rafraîchis en fond.
@@ -9326,7 +9340,8 @@ def main(page: ft.Page):
             body = _icon_row(tools)
         else:
             body = ft.Column(
-                [_action_row(t[0], t[1], accent, t[3]) for t in tools],
+                [_action_row(t[0], t[1], accent,
+                             _count_action(t[0], t[3])) for t in tools],
                 spacing=0)
         return _category_block(_category_header(label, accent), body, accent)
 
@@ -9384,9 +9399,71 @@ def main(page: ft.Page):
         return [t for _, tools in _ACTION_CATEGORIES for t in tools
                 if t and q in _fold(t[0])]
 
+    # Suggestions : outils adaptés à la sélection, triés par usage
+    # (compteur persistant, incrémenté à chaque clic dans le panneau).
+    _ACTION_USAGE_FILE = CONSTANTS.state_file(".action_usage.json")
+    try:
+        with open(_ACTION_USAGE_FILE, encoding="utf-8") as f:
+            _action_usage = json.load(f)
+    except (OSError, ValueError):
+        _action_usage = {}
+
+    def _count_action(label, handler):
+        def _run(e):
+            _action_usage[label] = _action_usage.get(label, 0) + 1
+            try:
+                with open(_ACTION_USAGE_FILE, "w", encoding="utf-8") as f:
+                    json.dump(_action_usage, f)
+            except OSError:
+                pass
+            return handler(e)
+        return _run
+
+    _SUGGESTIONS = {
+        "image": ["Retouche photo", "Redimensionner", "Recadrage manuel",
+                  "Imprimer", "Ajouter à l'IA", "Nettoyer métadonnées",
+                  "Redimensionner filigrane", "Partager le lien"],
+        "images": ["Livret", "Montage collage", "Images en PDF", "Zipper",
+                   "Redimensionner", "Renommer séquence", "Imprimer",
+                   "Comparaison"],
+        "pdf": ["PDF ou Word vers IDML", "Imprimer", "Envoyer par mail",
+                "Partager le lien", "Ajouter à l'IA", "Zipper"],
+        "folder": ["Zipper", "Partager le lien", "Envoyer par mail",
+                   "Synchroniser avec un autre dossier"],
+        "none": ["Renommer séquence", "Transfert vers TEMP",
+                 "Séparer RAW et JPG", "Fichiers identiques",
+                 "Rassembler INBOX par taille",
+                 "Nettoyer anciens fichiers (> 60 jours)"],
+    }
+
+    def _selection_kind():
+        paths = list(selected)
+        if not paths:
+            return "none"
+        if any(os.path.isdir(p) for p in paths):
+            return "folder"
+        exts = {os.path.splitext(p)[1].lower() for p in paths}
+        if exts <= {".pdf", ".doc", ".docx"}:
+            return "pdf"
+        if exts <= CONSTANTS.ROTATABLE_EXTS | CONSTANTS.RAW_EXTS:
+            return "images" if len(paths) > 1 else "image"
+        return "none"
+
+    def _suggestion_category():
+        by_name = {t[0]: t for _, tools in _ACTION_CATEGORIES
+                   for t in tools if t}
+        names = [n for n in _SUGGESTIONS[_selection_kind()] if n in by_name]
+        names.sort(key=lambda n: -_action_usage.get(n, 0))
+        rows = [_action_row(n, by_name[n][1], by_name[n][2],
+                            _count_action(n, by_name[n][3]))
+                for n in names[:6]]
+        return _category_block(_category_header("Suggestions", MINT),
+                               ft.Column(rows, spacing=0), MINT)
+
     def _actions_all():
-        return ([_action_category(label, tools)
-                 for label, tools in _ACTION_CATEGORIES]
+        return ([_suggestion_category()]
+                + [_action_category(label, tools)
+                   for label, tools in _ACTION_CATEGORIES]
                 + [_open_with_category_col])
 
     def _actions_filter_change(e=None):
@@ -9449,8 +9526,6 @@ def main(page: ft.Page):
                      padding=ft.Padding(24, 60, 24, 60)),
     ], expand=True)
 
-    _new_tab_btn = _icon_btns["Ouvrir dans un nouvel onglet"]
-
     def _open_folder_new_tab_from_menu():
         # Ferme Actions et vide la sélection du dossier parent AVANT de
         # mémoriser l'onglet : y revenir ne relance rien dessus.
@@ -9498,13 +9573,15 @@ def main(page: ft.Page):
     def _open_actions(event):
         _rebuild_open_with_category()   # reflète un programme ajouté entre-temps
         # Nouvel onglet : seulement si un dossier est explicitement sélectionné.
-        _new_tab_btn.visible = _icon_btns["sep_after_first"].visible = (
+        # Liste reconstruite à chaque ouverture : les suggestions suivent
+        # la sélection (les boutons icônes sont donc recréés aussi).
+        actions_filter.value = ""
+        _actions_list.controls = _actions_all()
+        _icon_btns["Ouvrir dans un nouvel onglet"].visible = (
+            _icon_btns["sep_after_first"].visible) = (
             len(selected) == 1 and os.path.isdir(selected[0]))
         if actions_overlay not in page.overlay:
             page.overlay.append(actions_overlay)
-        if actions_filter.value:
-            actions_filter.value = ""
-            _actions_list.controls = _actions_all()
         page.update()
         page.run_task(actions_filter.focus)
 
