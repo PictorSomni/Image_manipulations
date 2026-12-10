@@ -329,6 +329,8 @@ def build(ui):
                 else:
                     _log_to_terminal(f"[ERREUR] Image {i + 1} : {text}",
                                      RED)
+                    ai_status_text.value = f"Échec : {text[:150]}"
+                    page.update(ai_status_text)
             except Exception as exc:
                 _log_to_terminal(f"[ERREUR] Image {i + 1} : {exc}", RED)
             with _prompts_lock:
@@ -336,7 +338,8 @@ def build(ui):
                 last = pending["n"] == 0
             if last:
                 ai_progress_bar.visible = False
-                ai_status_text.value = ""
+                if not ai_status_text.value.startswith("Échec"):
+                    ai_status_text.value = ""
                 page.update(ai_progress_bar, ai_status_text)
 
         def _start():
@@ -352,7 +355,9 @@ def build(ui):
             # Affinage du texte (retour user : sa demande brute est
             # rarement assez précise) — une fois pour les N images.
             # Modes préréglés : prompt déjà écrit, pas d'affinage.
-            if refine and not use_muse and ai_refine_switch.value:
+            # SVG : l'affinage réécrit en prompt photo -> pas de SVG.
+            if (refine and not use_muse and not svg
+                    and ai_refine_switch.value):
                 ai_status_text.value = "✍️ Affinage de la demande…"
                 page.update(ai_status_text)
                 try:
