@@ -811,6 +811,24 @@ def _gemini_generate_image(prompt, input_image_bytes=None, aspect_ratio="1:1",
     return (_format_gemini_error(_last_error, prefix="ERREUR Gemini Image"), None)
 
 
+def gemini_svg(prompt, input_image_bytes=None, **_):
+    """Vrai SVG via NB3 en sortie texte (même retour que
+    _gemini_generate_image : (texte, bytes|None))."""
+    from google import genai
+    from google.genai import types
+    srcs = (input_image_bytes if isinstance(input_image_bytes, list)
+            else [input_image_bytes] if input_image_bytes else [])
+    parts = [prompt + "\nAnswer with one complete SVG file only."]
+    parts += [types.Part.from_bytes(data=b, mime_type="image/jpeg")
+              for b in srcs]
+    client = genai.Client(api_key=_get_gemini_api_key())
+    r = client.models.generate_content(
+        model=NB3_MODEL, contents=parts,
+        config=types.GenerateContentConfig(response_modalities=["TEXT"]))
+    m = re.search(r"<svg\b.*?</svg>", r.text or "", re.S)
+    return (r.text or "", m.group(0).encode() if m else None)
+
+
 def _gemini_refine_image_prompt(
     intent_prompt,
     user_request="",
