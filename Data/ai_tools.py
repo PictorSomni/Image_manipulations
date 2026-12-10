@@ -832,7 +832,9 @@ def gemini_svg(prompt, input_image_bytes=None, **_):
         config=types.GenerateContentConfig(response_modalities=["TEXT"]))
     m = re.search(r"<svg\b.*?</svg>", r.text or "", re.S)
     if not m:
-        return (r.text or "SVG absent de la réponse", None)
+        why = (r.candidates[0].finish_reason if r.candidates
+               else getattr(r.prompt_feedback, "block_reason", "?"))
+        return (f"SVG absent ({why}) : {(r.text or '')[:200]}", None)
     svg = m.group(0)
     vb = re.search(r'viewBox="[\d.\s-]*?([\d.]+)\s+([\d.]+)"', svg)
     if vb:  # tailles en % -> px, sinon fichier « illisible »
