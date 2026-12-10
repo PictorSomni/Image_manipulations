@@ -6173,13 +6173,16 @@ def main(page: ft.Page):
                 _liste_render()
             else:
                 page.update()
+        # En-tête plein et texte foncé, lignes neutres (retour user : le
+        # fond teinté terne partout était moche).
+        fg = WHITE if _liste_row_color(entry) == GREY else DARK
         label = ft.Text(category.upper(),
-                        size=CONSTANTS.TEXT_SM + 5, color=WHITE,
+                        size=CONSTANTS.TEXT_SM + 5, color=fg,
                         weight=ft.FontWeight.W_600,
                         text_align=ft.TextAlign.CENTER)
         title = ft.Container(
             ft.Row([ft.Icon(ft.Icons.EXPAND_MORE if key in _liste_open
-                            else ft.Icons.CHEVRON_RIGHT, color=WHITE),
+                            else ft.Icons.CHEVRON_RIGHT, color=fg),
                     ft.Container(label, expand=True,
                                  alignment=ft.Alignment(0, 0)),
                     ft.Container(width=24)]) if drawer else label,
@@ -6203,7 +6206,7 @@ def main(page: ft.Page):
             if str(e.get("catégorie", "")).strip()))
         color = _LISTE_CATEGORY_COLORS[
             categories.index(category) % len(_LISTE_CATEGORY_COLORS)]
-        return ft.Colors.with_opacity(0.25, color)
+        return color
 
     # Choix pas encore présents dans les données (sélection Notion).
     _LISTE_CHOICES_EXTRA = {"participe": {"Oui", "Viendra", "Non",
@@ -6284,7 +6287,10 @@ def main(page: ft.Page):
                                 text_align=ft.TextAlign.CENTER),
                         alignment=ft.Alignment(0, 0),
                         padding=ft.Padding(10, 8, 6, 8), border_radius=6,
-                        border=ft.Border.all(1, SURFACE_ACCENT["liste"])),
+                        border=ft.Border.all(
+                            1.5, _liste_row_color(entry)
+                            if entry.get("catégorie")
+                            else SURFACE_ACCENT["liste"])),
                     tooltip=col,
                     items=[ft.PopupMenuItem(
                         content=ft.Text(v), on_click=lambda e, i=index,
@@ -6327,7 +6333,7 @@ def main(page: ft.Page):
         row_box = ft.Container(
             content=ft.Row(row_controls, spacing=8,
                            vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            padding=ft.Padding(0, 0, 4, 0), bgcolor=_liste_row_color(entry),
+            padding=ft.Padding(0, 0, 4, 0), bgcolor=GREY,
             border_radius=6)
         # Glisser-déposer pour réordonner, avec un trait au-dessus de la
         # ligne survolée (retour user, même principe que les Tâches).
