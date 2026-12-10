@@ -8,7 +8,7 @@ noms de main (ui) et renvoie les noms utilisés ailleurs dans Hub."""
 from PIL import Image as PILImage
 from ai_tools import _gemini_generate_image
 from ai_tools import _gemini_refine_image_prompt
-from ai_tools import NB3_TOOLS, nb3_tool, gemini_svg
+from ai_tools import NB3_TOOLS, nb3_tool
 import base64
 import CONSTANTS
 import datetime
@@ -290,10 +290,6 @@ def build(ui):
             aspect = ai_aspect_dropdown.value
         use_muse = (ai_model_dropdown.value or "").startswith("muse")
         gen = meta_ai.generate_image if use_muse else _gemini_generate_image
-        svg = (not use_muse
-               and re.search(r"svg|vectori", prompt, re.I))
-        if svg:
-            gen = gemini_svg
         model = (meta_ai.IMAGE_MODEL if use_muse
                  else "gemini-nano-banana-3")
         # Dossier IA à part (comme l'app mobile) : les ratés ne polluent
@@ -320,8 +316,7 @@ def build(ui):
                              f"{time.time() - t0:.0f} s", BLUE)
             try:
                 if img:
-                    path = os.path.join(dest, f"{kind}_{stamp}_{i + 1}"
-                                        + (".svg" if svg else ".png"))
+                    path = os.path.join(dest, f"{kind}_{stamp}_{i + 1}.png")
                     with open(path, "wb") as f:
                         f.write(img)
                     _ai_prompts_save(path, asked, prompt)
@@ -355,9 +350,7 @@ def build(ui):
             # Affinage du texte (retour user : sa demande brute est
             # rarement assez précise) — une fois pour les N images.
             # Modes préréglés : prompt déjà écrit, pas d'affinage.
-            # SVG : l'affinage réécrit en prompt photo -> pas de SVG.
-            if (refine and not use_muse and not svg
-                    and ai_refine_switch.value):
+            if refine and not use_muse and ai_refine_switch.value:
                 ai_status_text.value = "✍️ Affinage de la demande…"
                 page.update(ai_status_text)
                 try:

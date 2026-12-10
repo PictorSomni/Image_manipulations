@@ -811,49 +811,6 @@ def _gemini_generate_image(prompt, input_image_bytes=None, aspect_ratio="1:1",
     return (_format_gemini_error(_last_error, prefix="ERREUR Gemini Image"), None)
 
 
-def gemini_svg(prompt, input_image_bytes=None, **_):
-    """Vrai SVG via NB3 en sortie texte (même retour que
-    _gemini_generate_image : (texte, bytes|None))."""
-    from google import genai
-    from google.genai import types
-    srcs = (input_image_bytes if isinstance(input_image_bytes, list)
-            else [input_image_bytes] if input_image_bytes else [])
-    # Flet (vignette) et Affinity lisent mal <style>/CSS et width="100%".
-    parts = [prompt + "\nAnswer with one complete SVG file only: "
-             "xmlns, viewBox plus width/height in px, colours as fill/"
-             "stroke attributes, no <style>, no CSS classes, no text."]
-    # Source SVG : envoyée en texte (c'est du code, pas une image).
-    parts += [b.decode("utf-8", "replace") if b.lstrip()[:1] == b"<"
-              else types.Part.from_bytes(data=b, mime_type="image/jpeg")
-              for b in srcs]
-    client = genai.Client(api_key=_get_gemini_api_key())
-    # Parfois NB3 passe par ses outils internes et ne renvoie qu'un
-    # squelette (« <?python … output.svg ») : on retente.
-    for _ in range(3):
-        r = client.models.generate_content(
-            model=NB3_MODEL, contents=parts,
-            config=types.GenerateContentConfig(
-                response_modalities=["TEXT"]))
-        m = re.search(r"<svg\b.*?</svg>", r.text or "", re.S)
-        if m and "<?" not in m.group(0):
-            break
-        m = None
-    if not m:
-        why = (r.candidates[0].finish_reason if r.candidates
-               else getattr(r.prompt_feedback, "block_reason", "?"))
-        return (f"SVG absent ({why}) : {(r.text or '')[:200]}", None)
-    svg = m.group(0)
-    vb = re.search(r'viewBox="[\d.\s-]*?([\d.]+)\s+([\d.]+)"', svg)
-    if vb:  # tailles en % -> px, sinon fichier « illisible »
-        svg = re.sub(r'(<svg\b[^>]*?)\s(width|height)="[^"]*%"', r"\1",
-                     svg, count=2)
-        if "width=" not in svg.split(">", 1)[0]:
-            svg = svg.replace("<svg", f'<svg width="{vb[1]}" '
-                              f'height="{vb[2]}"', 1)
-    return (r.text or "",
-            ('<?xml version="1.0" encoding="UTF-8"?>\n' + svg).encode())
-
-
 def _gemini_refine_image_prompt(
     intent_prompt,
     user_request="",
