@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Rassemble les sous-dossiers d'une commande INBOX en un dossier par taille :
-« x16__tirage-photo-10x15__no-option/IMG_1.jpg » → « 10x15/16x_IMG_1.jpg ».
+« x16__tirage-photo-10x15__no-option/IMG_1.jpg » → « 10x15/16X_IMG_1.jpg ».
 
 Les fichiers sont déplacés (jamais écrasés : suffixe _2, _3… si besoin) et
 les sous-dossiers INBOX vidés sont retirés.
@@ -56,7 +56,7 @@ if __name__ == "__main__":
         # rglob : certaines commandes ont un niveau de dossier en plus.
         for f in sorted(sub.rglob("*")):
             if f.is_file() and not f.name.startswith("."):
-                f.rename(_free(dest / f"{count}x_{f.name}"))
+                f.rename(_free(dest / f"{count}X_{f.name}"))
                 moved += 1
         try:
             for d in sorted(sub.rglob("*"), reverse=True):
