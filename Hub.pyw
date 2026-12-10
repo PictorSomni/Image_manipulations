@@ -55,6 +55,7 @@ from PIL import Image as PILImage, ImageDraw as PILImageDraw, ImageOps as PILIma
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "Data"))
 import CONSTANTS
+import hub_toasts
 import ui_helpers
 import image_ops
 import ai_ops
@@ -6898,20 +6899,6 @@ def main(page: ft.Page):
             pass
 
     def _select_surface(key):
-        # Bascule dynamique de l'épinglage forcé du terminal (_busy_start/
-        # _busy_end) selon l'onglet visé — retour user : inutile de garder
-        # le terminal ouvert de force sur l'onglet IA (le statut y est déjà
-        # visible), mais il doit se réépingler si on le quitte en cours de
-        # dictée/réponse.
-        if _busy["count"] > 0:
-            if key == "ia" and _busy["pinned_by_busy"]:
-                _terminal_autohide["pinned"] = _busy["was_pinned"]
-                _busy["pinned_by_busy"] = False
-                _show_terminal_and_schedule_hide()
-            elif key != "ia" and not _busy["pinned_by_busy"]:
-                _busy["was_pinned"] = _terminal_autohide["pinned"]
-                _terminal_autohide["pinned"] = True
-                _busy["pinned_by_busy"] = True
         state["surface"] = key
         center.content = surface_content[key]
         if key == "actus" and not actus_state["fetched"]:
@@ -6928,14 +6915,8 @@ def main(page: ft.Page):
         # Kanban : plus de rechargement auto à chaque passage sur l'onglet
         # (retour user, coût des appels) — le cache local suffit à
         # l'affichage, l'actualisation se fait via le bouton dédié.
-        for k, tab in rail_tabs.items():
-            is_active = k == key
-            tab["container"].bgcolor = (SURFACE_ACCENT.get(k, BLUE)
-                                        if is_active else None)
-            tab["icon"].color = DARK if is_active else WHITE
-            tab["label"].color = DARK if is_active else WHITE
-            tab["label"].weight = (ft.FontWeight.W_700 if is_active
-                                   else ft.FontWeight.NORMAL)
+        for k in rail_tabs:
+            _rail_style(k, k == key)
         _configure_size_control()
         page.update()
         if key == "ia":
@@ -6966,6 +6947,16 @@ def main(page: ft.Page):
         open_task=_kanban_open_details,
         new_task=lambda prefill: _kanban_new_task(prefill=prefill))
 
+    def _rail_style(key, active):
+        tab, accent = rail_tabs[key], SURFACE_ACCENT.get(key, BLUE)
+        tab["bar"].bgcolor = accent if active else ft.Colors.TRANSPARENT
+        tab["container"].bgcolor = (ft.Colors.with_opacity(0.16, accent)
+                                    if active else None)
+        tab["icon"].color = accent if active else LIGHT_GREY
+        tab["label"].color = WHITE if active else LIGHT_GREY
+        tab["label"].weight = (ft.FontWeight.W_700 if active
+                               else ft.FontWeight.NORMAL)
+
     def _rail_tab(key, label, icon):
         is_active = key == "files"
         icon_ctrl = ft.Icon(icon, size=CONSTANTS.ICON_SM,
@@ -6976,21 +6967,29 @@ def main(page: ft.Page):
                              color=DARK if is_active else WHITE, no_wrap=True,
                              weight=ft.FontWeight.W_700 if is_active
                              else ft.FontWeight.NORMAL)
+        # Onglet actif : barre de couleur à gauche + fond teinté (retour
+        # user, comme les catégories du menu Actions).
+        bar = ft.Container(width=4, border_radius=2,
+                           margin=ft.Margin.symmetric(vertical=10),
+                           animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
         tab = ft.Container(
             # RotatedBox : vraie hauteur du texte, même écart partout.
-            content=ft.Column([
+            content=ft.Row([bar, ft.Column([
                 icon_ctrl,
                 ft.RotatedBox(quarter_turns=3, content=label_ctrl),
             ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=8,
-               alignment=ft.MainAxisAlignment.CENTER),
+               alignment=ft.MainAxisAlignment.CENTER, expand=True)],
+               spacing=0),
+            animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT),
             # Toute la hauteur, partagée à parts égales (retour user).
             expand=1, alignment=ft.Alignment.CENTER,
             margin=ft.Margin.symmetric(horizontal=8, vertical=4),
             border_radius=8,
             ink=True, on_click=lambda e, k=key: _select_surface(k),
-            bgcolor=SURFACE_ACCENT.get(key, BLUE) if is_active else None,
         )
-        rail_tabs[key] = {"container": tab, "icon": icon_ctrl, "label": label_ctrl}
+        rail_tabs[key] = {"container": tab, "icon": icon_ctrl,
+                          "label": label_ctrl, "bar": bar}
+        _rail_style(key, is_active)
         if key == "kanban":
             drop = _files_drop(tab, lambda ps: _task_selected(ps))
         elif key == "ia":
@@ -9540,13 +9539,10 @@ def main(page: ft.Page):
     _busy = {"count": 0, "was_pinned": False, "pinned_by_busy": False}
 
     def _busy_start():
-        if _busy["count"] == 0 and state["surface"] != "ia":
-            _busy["was_pinned"] = _terminal_autohide["pinned"]
-            _terminal_autohide["pinned"] = True
-            _busy["pinned_by_busy"] = True
         if _busy["count"] == 0:
             action_progress_bar.visible = True
-            _show_terminal_and_schedule_hide()
+            if state["surface"] != "ia":  # l'onglet IA a son statut
+                _run_task(toasts.busy_start)
             try:
                 page.update()
             except Exception:
@@ -9557,10 +9553,7 @@ def main(page: ft.Page):
         _busy["count"] = max(0, _busy["count"] - 1)
         if _busy["count"] == 0:
             action_progress_bar.visible = False
-            if _busy["pinned_by_busy"]:
-                _terminal_autohide["pinned"] = _busy["was_pinned"]
-                _busy["pinned_by_busy"] = False
-            _show_terminal_and_schedule_hide()
+            _run_task(toasts.busy_end)
             try:
                 page.update()
             except Exception:
@@ -9619,6 +9612,7 @@ def main(page: ft.Page):
         _run_task(_do)
 
     shell_term = {"term": None}   # vrai terminal (Hub compilé, cf. plus bas)
+    toasts = hub_toasts.Toasts(page)
 
     def _log_to_terminal(message, color=None, clear=False):
         message = (message or "").strip()
@@ -9639,8 +9633,11 @@ def main(page: ft.Page):
                         selectable=True))
             if len(terminal_output.controls) > CONSTANTS.HUB_TERMINAL_MAX_LINES:
                 terminal_output.controls.pop(0)
-            _show_terminal_and_schedule_hide()
             page.update()
+            # Messages en toasts (retour user) ; le terminal garde
+            # l'historique et ne s'ouvre plus tout seul.
+            if not terminal_panel.visible:
+                await toasts.show(message, color)
 
         try:
             _run_task(_do)

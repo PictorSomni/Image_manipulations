@@ -1,0 +1,114 @@
+"""Toasts : messages de Hub en petites cartes animées en bas à droite,
+à la place du terminal qui s'ouvrait à chaque ligne."""
+import asyncio
+import re
+
+import flet as ft
+
+import CONSTANTS
+
+_DUR = ft.Animation(220, ft.AnimationCurve.EASE_OUT)
+_MAX = 4          # cartes visibles en même temps
+_LIFE = 4.5       # secondes (erreurs : x2)
+
+_KINDS = {  # type -> (couleur, icône)
+    "ok": (CONSTANTS.COLOR_GREEN, ft.Icons.CHECK_CIRCLE),
+    "err": (CONSTANTS.COLOR_RED, ft.Icons.ERROR),
+    "warn": (CONSTANTS.COLOR_YELLOW, ft.Icons.WARNING_ROUNDED),
+    "info": (CONSTANTS.COLOR_BLUE, ft.Icons.INFO),
+}
+
+
+def kind_of(message, color=None):
+    m = message.upper()
+    if "[ERREUR]" in m or "ERREUR" in m[:12] or color == CONSTANTS.COLOR_RED:
+        return "err"
+    if "[OK]" in m or "✅" in message or color == CONSTANTS.COLOR_GREEN:
+        return "ok"
+    if "[ATTENTION]" in m or "⚠" in message:
+        return "warn"
+    return "info"
+
+
+class Toasts:
+    def __init__(self, page):
+        self.page = page
+        self.col = ft.Column(spacing=8, right=16, bottom=64, width=380,
+                             horizontal_alignment=ft.CrossAxisAlignment.END)
+        page.overlay.append(self.col)
+        self.busy = None
+
+    def _card(self, text, kind, progress=False):
+        page_run = self.page.run_task
+        color, icon = _KINDS[kind]
+        text = re.sub(r"^\s*\[(OK|ERREUR|ATTENTION|INFO)\]\s*", "", text)
+        label = ft.Text(text, size=13, color=CONSTANTS.COLOR_WHITE)
+        row = ft.Row([ft.Icon(icon, color=color, size=20),
+                      ft.Container(label, expand=True)], spacing=10,
+                     vertical_alignment=ft.CrossAxisAlignment.START)
+        content = (ft.Column([row, ft.ProgressBar(
+            color=color, bgcolor=ft.Colors.with_opacity(0.15, color),
+            height=3)], spacing=8, tight=True) if progress else row)
+        card = ft.Container(
+            ft.Stack([
+                ft.Container(content, padding=ft.Padding(16, 10, 12, 10)),
+                ft.Container(width=4, bgcolor=color, left=0, top=0,
+                             bottom=0),
+            ]),
+            bgcolor=CONSTANTS.COLOR_GREY, border_radius=10, width=380,
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+            border=ft.Border.all(1, ft.Colors.with_opacity(0.35, color)),
+            shadow=ft.BoxShadow(blur_radius=18, spread_radius=1,
+                                color=ft.Colors.with_opacity(0.45, "#000000")),
+            opacity=0, offset=ft.Offset(0.15, 0),
+            animate_opacity=_DUR, animate_offset=_DUR,
+            on_click=lambda e: page_run(self._drop, e.control))
+        card.data = label
+        return card
+
+    async def _show(self, card):
+        self.col.controls.append(card)
+        while len(self.col.controls) > _MAX:
+            old = next((c for c in self.col.controls if c is not self.busy),
+                       None)
+            if old is None:
+                break
+            self.col.controls.remove(old)
+        self.page.update(self.col)
+        await asyncio.sleep(0.02)
+        card.opacity, card.offset = 1, ft.Offset(0, 0)
+        self.page.update(self.col)
+
+    async def _drop(self, card):
+        if card not in self.col.controls:
+            return
+        card.opacity, card.offset = 0, ft.Offset(0.15, 0)
+        self.page.update(self.col)
+        await asyncio.sleep(0.25)
+        if card in self.col.controls:
+            self.col.controls.remove(card)
+            self.page.update(self.col)
+
+    async def show(self, message, color=None):
+        """À appeler dans la boucle Flet (async)."""
+        kind = kind_of(message, color)
+        if self.busy is not None and kind == "info":
+            # Pendant une action : la carte « en cours » montre la
+            # dernière ligne au lieu d'empiler des cartes.
+            self.busy.data.value = message
+            self.page.update(self.busy)
+            return
+        card = self._card(message, kind)
+        await self._show(card)
+        await asyncio.sleep(_LIFE * (2 if kind == "err" else 1))
+        await self._drop(card)
+
+    async def busy_start(self, message="En cours…"):
+        if self.busy is None:
+            self.busy = self._card(message, "info", progress=True)
+            await self._show(self.busy)
+
+    async def busy_end(self):
+        card, self.busy = self.busy, None
+        if card is not None:
+            await self._drop(card)
