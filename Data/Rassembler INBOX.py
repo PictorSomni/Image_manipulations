@@ -44,14 +44,19 @@ if __name__ == "__main__":
     root = Path(os.environ.get("FOLDER_PATH",
                                str(Path(__file__).resolve().parent)))
     moved = 0
-    for sub in sorted(p for p in root.iterdir() if p.is_dir()):
+    # Dossier de commande ou son parent (zip « inbox.photo_order… »
+    # décompressé) : les deux marchent.
+    subs = [p for p in root.iterdir() if p.is_dir()]
+    if not any(parse(p.name) for p in subs):
+        subs = [q for p in subs for q in p.iterdir() if q.is_dir()]
+    for sub in sorted(subs):
         info = parse(sub.name)
         if not info:
             if sub.name.lower() != sub.name.lower().replace("x", "", 1):
                 print(f"[?] ignoré : {sub.name}")
             continue
         count, size = info
-        dest = root / size
+        dest = sub.parent / size
         dest.mkdir(exist_ok=True)
         # rglob : certaines commandes ont un niveau de dossier en plus.
         for f in sorted(sub.rglob("*")):
