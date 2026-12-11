@@ -424,6 +424,16 @@ veil.onclick = closeSheet;
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeSheet(); });
 
+// Date lisible d'un mail (ISO -> « 12/12 14:05 », année si ancienne).
+function mailDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso).slice(0, 16);
+  const p = n => String(n).padStart(2, "0");
+  const y = d.getFullYear() !== new Date().getFullYear()
+    ? "/" + d.getFullYear() : "";
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}${y} ${p(d.getHours())}:`
+    + p(d.getMinutes());
+}
 // ── Rendu ────────────────────────────────────────────────────────────
 function render() {
   const keep = main.scrollTop;
@@ -604,7 +614,8 @@ function searchMails() {
       list.replaceChildren(...(r.length ? r.map(m => {
         const full = h("div", {style: {display: "none", padding:
           "6px 0 12px 12px"}}, h("div", {class: "muted"},
-          (m.sent ? "À : " : "De : ") + m.from),
+          (m.sent ? "À : " : "De : ") + m.from
+          + (m.date ? " · " + mailDate(m.date) : "")),
           h("div", {style: {whiteSpace: "pre-wrap", margin: "8px 0"}},
             m.body),
           m.files_id ? mailFiles(m.files_id) : null,
@@ -1576,7 +1587,8 @@ function viewHome() {
       h("i", {class: "bar2", style: {background: C.blue}}),
       h("div", {class: "tx"}, m.name || m.from,
         m.files_id ? [" ", ic("attach_file")] : null,
-        h("div", {class: "muted"}, m.summary || m.subject)),
+        h("div", {class: "muted"}, (m.date ? mailDate(m.date) + " · " : "")
+          + (m.summary || m.subject))),
       h("span", {class: "ms", style: {padding: "4px", cursor: "pointer"},
         onclick: e => { e.stopPropagation(); dropMail(m); }}, "close")))));
   // Terminées mais client pas encore prévenu : SMS / appel / mail.

@@ -109,6 +109,8 @@ function mailSheet(opts = {}) {
     h("b", {}, m ? (m.subject || "(sans sujet)") : "Mail"),
     ...(m ? [card("--grey", title("Message reçu", "--grey"),
                h("div", {class: "muted"}, m.from),
+               m.date ? h("div", {class: "muted", style: {fontWeight: 700}},
+                 ic("schedule"), " ", mailDate(m.date)) : null,
                (m.points || []).length ? md(m.points.map(x => "- **" + x +
                  "**").join("\n")) : null,
                md(m.body || ""),
