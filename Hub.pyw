@@ -9163,6 +9163,7 @@ def main(page: ft.Page):
         if not paths:
             _log_to_terminal("Sélectionne d'abord une image", YELLOW)
             return
+        _close_actions()
 
         def _work():
             from ai_tools import nb3_tool
