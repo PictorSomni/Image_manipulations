@@ -98,6 +98,37 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .seg button.on { color: var(--dark); font-weight: 600; }
 .seg.small button { font-size: 11px; }
 .label { color: var(--grey); font-size: 12px; margin: 10px 0 4px; }
+/* Panneaux façon Hub/Retouche : liseré coloré + titre de la couleur. */
+.pane { background: var(--card); border-radius: 12px; overflow: hidden;
+  border-top: 5px solid var(--k, var(--blue)); padding: 12px 14px 14px;
+  margin-bottom: 12px; box-shadow: 0 6px 18px #0004; }
+.pane > h4 { margin: 0 0 10px; color: var(--k, var(--blue));
+  display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.pane > h4 .ms { font-size: 20px; }
+.pane > * + * { margin-top: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill,
+  minmax(140px, 1fr)); gap: 8px; }
+.tile { display: flex; align-items: center; gap: 8px; text-align: left;
+  background: none; color: var(--k); border: 1.5px solid var(--k);
+  padding: 11px 12px; font-weight: 600;
+  transition: transform .15s, background .2s, color .2s, box-shadow .2s; }
+.tile .ms { font-size: 20px; }
+.tile.on { background: var(--k); color: #1a1c20;
+  box-shadow: 0 0 0 3px #ffffff22, 0 6px 16px #0006; }
+.tile:active, .go:active, .btn:active { transform: scale(.95); }
+@media (hover: hover) { .tile:hover { background: #ffffff14; }
+  .tile.on:hover { background: var(--k); } }
+.go { width: 100%; height: 54px; font-size: 17px; color: #1a1c20;
+  margin-bottom: 12px;
+  background: linear-gradient(110deg, var(--yellow), var(--orange));
+  box-shadow: 0 6px 20px #ffb08844; transition: transform .15s;
+  display: flex; align-items: center; justify-content: center; gap: 8px; }
+.go.busy { background: linear-gradient(110deg, var(--yellow) 20%,
+  #fff6cf 40%, var(--orange) 60%); background-size: 250% 100%;
+  animation: shimmer 1.4s infinite linear; }
+.opts { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px;
+  align-items: center; }
+.opts > .muted { font-weight: 700; }
 .md { overflow-wrap: anywhere; }
 .md img { max-width: 100%; height: auto; border-radius: 6px; }
 .md a { color: var(--blue); }
@@ -229,7 +260,8 @@ button.pressed, [role="button"].pressed, .chipbtn.pressed {
 @keyframes toastOut { to { opacity: 0; transform: translateY(12px); } }
 /* Onglets, feuille, squelettes */
 /* Cascade comme Hub : chaque bloc arrive à son tour. */
-main.enter > *, main.enter .card > * { animation: tabIn .42s
+main.enter > *, main.enter .card > *, main.enter .pane > *,
+main.enter .tiles > * { animation: tabIn .42s
   cubic-bezier(.2,.8,.2,1) backwards;
   animation-delay: calc(min(var(--i, 0), 14) * 45ms); }
 @keyframes tabIn { from { opacity: 0; transform: translateY(-14px); } }
@@ -324,7 +356,8 @@ function h(tag, attrs = {}, ...kids) {
     if (v == null || v === false) continue;
     if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (k === "style" && typeof v === "object")
-      Object.assign(el.style, v);
+      for (const [p, x] of Object.entries(v))
+        p.startsWith("--") ? el.style.setProperty(p, x) : el.style[p] = x;
     else if (k === "html") el.innerHTML = v;
     else el.setAttribute(k, v === true ? "" : v);
   }
@@ -441,7 +474,8 @@ function render() {
     ["tasks", "agenda"].includes(S.tab);
   main.replaceChildren(h("div", {class: "status"}, S.status),
     ...(skel ? [h("div", {class: "skel s"}), ...[1, 2, 3, 4, 5].map(() =>
-      h("div", {class: "skel"}))] : VIEWS[S.tab]()));
+      h("div", {class: "skel"}))] : VIEWS[S.tab]().filter(
+      x => x != null && x !== false && x !== "")));
   main.scrollTop = keep;
   $("#nav").replaceChildren(...TABS.map(([id, icon, label]) =>
     h("button", {class: id === S.tab ? "on" : "", "data-k": id, onclick: () => tab(id)},
@@ -458,7 +492,8 @@ function tab(id) {
   main.classList.remove("enter"); void main.offsetWidth;
   main.classList.add("enter");
   let i = 0;
-  for (const el of main.querySelectorAll(":scope > *, .card > *"))
+  for (const el of main.querySelectorAll(
+      ":scope > *, .card > *, .pane > *, .tiles > *"))
     el.style.setProperty("--i", i++);
   clearTimeout(tab.t);
   tab.t = setTimeout(() => main.classList.remove("enter"), 250);
@@ -1339,32 +1374,50 @@ async function loadImages() {
 }
 
 function viewIa() {
-  const kind = seg([["image", "Image"], ["text", "Texte"]],
+  const kind = seg([["image", "Image", C.yellow], ["text", "Texte",
+    C.violet]],
     S.iaKind || "image", v => { S.iaKind = v; render(); });
   return S.iaKind === "text" ? [kind, ...viewText()] :
     [kind, ...viewImage()];
 }
 
+// Panneau coloré (liseré + titre) façon Hub.
+function pane(color, icon, title, ...kids) {
+  return h("div", {class: "pane", style: {"--k": color}},
+    h("h4", {}, ic(icon), title), ...kids);
+}
+const MODE_LOOK = [["edit_note", "--blue"], ["spellcheck", "--green"],
+  ["auto_fix_high", "--violet"], ["summarize", "--orange"],
+  ["mail", "--pink"], ["translate", "--yellow"], ["campaign", "--red"],
+  ["lightbulb", "--blue"], ["format_list_bulleted", "--green"]];
+
 // Texte : mêmes modes que Hub (Data/hub_sync.CLAUDE_MODES).
 function viewText() {
   if (!S.modes) { api("/api/claudemodes").then(m => { S.modes = m;
     render(); }); return [h("div", {class: "bar"})]; }
-  const modes = h("div", {class: "row"}, ...S.modes.map(([label], i) =>
-    h("button", {class: "btn iak" + (S.mode === i ? "" : " out"),
-      onclick: () => { S.mode = i; render(); }}, label)));
+  const modes = h("div", {class: "tiles"}, ...S.modes.map(([label], i) => {
+    const [icon, col] = MODE_LOOK[i % MODE_LOOK.length];
+    return h("button", {class: "tile" + (S.mode === i ? " on" : ""),
+      style: {"--k": `var(${col})`},
+      onclick: () => { S.mode = i; render(); }}, ic(icon), label); }));
   const input = h("textarea", {rows: 5, disabled: S.mode == null,
     placeholder: S.mode == null ? "Choisis un mode" :
       S.modes[S.mode][1]}, S.claudeText || "");
   input.oninput = () => { S.claudeText = input.value; };
-  const answer = S.claudeAnswer ? [h("div", {class: "card"},
-    md(S.claudeAnswer)), h("button", {class: "btn out share", onclick: () =>
-      navigator.clipboard.writeText(S.claudeAnswer).then(() => {
-        S.iaStatus = "✓ Copié"; render(); })}, "Copier")] : [];
-  return [modes, input,
-    h("button", {class: "iak", style: {width: "100%", height: "48px"},
-      disabled: S.busy || S.mode == null, onclick: askClaude}, "Envoyer"),
-    S.busy ? h("div", {class: "bar"}) : null,
-    h("div", {class: "muted"}, S.iaStatus), ...answer];
+  const answer = S.claudeAnswer ? [pane("var(--green)", "check_circle",
+    "Réponse", md(S.claudeAnswer), h("button", {class: "btn out share",
+      onclick: () => navigator.clipboard.writeText(S.claudeAnswer).then(
+        () => { S.iaStatus = "✓ Copié"; render(); })},
+      ic("content_copy"), " Copier"))] : [];
+  return [pane("var(--violet)", "category", "Mode", modes),
+    pane("var(--blue)", "edit", "Texte", input,
+      h("button", {class: "go" + (S.busy ? " busy" : ""),
+        disabled: S.busy || S.mode == null, onclick: askClaude},
+        ic(S.busy ? "hourglass_top" : "send"),
+        S.busy ? "Claude réfléchit…" : "Envoyer"),
+      S.busy ? h("div", {class: "bar"}) : null,
+      S.iaStatus ? h("div", {class: "muted"}, S.iaStatus) : null),
+    ...answer];
 }
 
 async function askClaude() {
@@ -1405,22 +1458,30 @@ function viewImage() {
       onclick: () => file.click()}, ic("attach_file"), " Photo source"));
   const set = k => v => { S[k] = v; render(); };
   const muse = S.model === "muse";
-  return [prompt, src,
-    seg([["gemini", "Gemini"], ["muse", "Muse"]], S.model, set("model")),
-    seg([["1:1", "Carré"], ["2:3", "Portrait"], ["3:2", "Paysage"]],
-      S.format, set("format")),
-    muse ? null : seg(["1K", "2K", "4K"].map(q => [q, q]), S.quality,
-      set("quality")),
-    seg([1, 2, 3, 4].map(n => [n, "×" + n]), S.count, v => {
-      S.count = +v; render(); }),
-    h("label", {class: "switch"}, h("input", {type: "checkbox",
-      checked: S.refine && !muse, disabled: muse,
-      onchange: e => { S.refine = e.target.checked; }}), "Affiner"),
-    h("button", {class: "iak", style: {width: "100%", height: "48px"}, disabled: S.busy,
-      onclick: generate}, ic("auto_awesome"), " Générer"),
+  return [
+    pane("var(--yellow)", "edit", "Demande", prompt, src),
+    pane("var(--violet)", "tune", "Réglages", h("div", {class: "opts"},
+      h("div", {class: "muted"}, "Modèle"),
+      seg([["gemini", "Gemini", C.blue], ["muse", "Muse", C.pink]],
+        S.model, set("model")),
+      h("div", {class: "muted"}, "Format"),
+      seg([["1:1", "Carré"], ["2:3", "Portrait"], ["3:2", "Paysage"]]
+        .map(([v, l]) => [v, l, C.violet]), S.format, set("format")),
+      ...(muse ? [] : [h("div", {class: "muted"}, "Qualité"),
+        seg(["1K", "2K", "4K"].map(q => [q, q, C.green]), S.quality,
+          set("quality"))]),
+      h("div", {class: "muted"}, "Nombre"),
+      seg([1, 2, 3, 4].map(n => [n, "×" + n, C.orange]), S.count, v => {
+        S.count = +v; render(); })),
+      h("label", {class: "switch"}, h("input", {type: "checkbox",
+        checked: S.refine && !muse, disabled: muse,
+        onchange: e => { S.refine = e.target.checked; }}), "Affiner")),
+    h("button", {class: "go" + (S.busy ? " busy" : ""), disabled: S.busy,
+      onclick: generate}, ic(S.busy ? "hourglass_top" : "auto_awesome"),
+      S.busy ? (S.iaStatus || "Génération…") : "Générer"),
     S.busy ? h("div", {class: "bar"}) : null,
-    h("div", {class: "muted"}, S.iaStatus),
-    h("hr", {style: {borderColor: "#555b68"}}), ...viewGallery()];
+    !S.busy && S.iaStatus ? h("div", {class: "muted"}, S.iaStatus) : null,
+    pane("var(--blue)", "photo_library", "Galerie", ...viewGallery())];
 }
 
 async function generate() {
@@ -1456,7 +1517,7 @@ function viewGallery() {
     h("button", {class: "btn fill-red", onclick: () =>
       trash([...S.picked])}, "Supprimer")) :
     h("div", {class: "muted", style: {fontWeight: 700}},
-      `Galerie · ${imgs.length} images  ·  appui long pour sélectionner`);
+      `${imgs.length} images`);
   const grid = h("div", {class: "grid"});
   for (const it of imgs.slice(0, S.shown)) {
     let timer = null, long = false;
