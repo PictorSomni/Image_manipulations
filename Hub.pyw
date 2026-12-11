@@ -9903,7 +9903,7 @@ def main(page: ft.Page):
 
     _SUGGESTIONS = {
         "image": ["Retouche photo", "Redimensionner", "Recadrage manuel",
-                  "Imprimer", "Ajouter à l'IA", "Vectoriser (SVG)",
+                  "Imprimer", "Ajouter à l'IA",
                   "Nettoyer métadonnées",
                   "Redimensionner filigrane", "Partager le lien"],
         "images": ["Retouche photo", "Recadrage manuel", "Montage collage", "Images en PDF", "Zipper",
