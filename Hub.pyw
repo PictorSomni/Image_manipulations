@@ -5231,9 +5231,9 @@ def main(page: ft.Page):
     # Actions) : lambda pour différer la résolution du nom jusqu'au clic.
     actions_btn = ft.Button(
         content=ft.Row([
-            ft.Icon(ft.Icons.BOLT_OUTLINED, color=DARK, size=CONSTANTS.ICON_SM),
             ft.Text("ACTIONS", size=CONSTANTS.TEXT_SM, color=DARK,
                     weight=ft.FontWeight.W_800),
+            ft.Icon(ft.Icons.BOLT_OUTLINED, color=DARK, size=CONSTANTS.ICON_SM),
         ], spacing=6, tight=True),
         style=ft.ButtonStyle(bgcolor=ORANGE, padding=ft.Padding(14, 10, 14, 10),
                              shape=ft.RoundedRectangleBorder(radius=CONSTANTS.BUTTON_RADIUS)),
@@ -10831,15 +10831,41 @@ def main(page: ft.Page):
     # panneau (GREEN terminal / VIOLET notes) pour que les deux se
     # répondent visuellement — distinct de l'ORANGE du bouton Actions
     # juste à côté (retour user).
-    terminal_btn_icon = ft.Icon(ft.Icons.TERMINAL, size=CONSTANTS.ICON_SM,
-                                color=WHITE)
-    terminal_btn_text = ft.Text("Terminal", size=CONSTANTS.TEXT_SM,
-                                color=WHITE)
-    terminal_toggle_btn = ft.TextButton(
-        content=ft.Row([terminal_btn_icon, terminal_btn_text], spacing=6,
-                       tight=True),
-        height=CONSTANTS.HUB_STATUSBAR_TAP_HEIGHT, on_click=_toggle_terminal,
-    )
+    def _dock_btn(label, icon, color, on_click, tooltip=None):
+        # Même traitement que la barre d'onglets à gauche : nom puis
+        # icône colorée, ouvert = fond teinté + trait plein en bas
+        # (retour user).
+        text = ft.Text(label, size=CONSTANTS.TEXT_SM, color=LIGHT_GREY)
+        ico = ft.Icon(icon, size=CONSTANTS.ICON_SM,
+                      color=ft.Colors.with_opacity(0.85, color))
+        btn = ft.Container(
+            ft.Row([text, ico], spacing=6, tight=True),
+            height=CONSTANTS.HUB_STATUSBAR_TAP_HEIGHT,
+            padding=ft.Padding(12, 0, 12, 0), border_radius=6, ink=True,
+            alignment=ft.Alignment(0, 0), on_click=on_click,
+            tooltip=tooltip,
+            border=ft.Border(bottom=ft.BorderSide(3, ft.Colors.TRANSPARENT)),
+            animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
+
+        def sync(active):
+            btn.bgcolor = (ft.Colors.with_opacity(0.16, color) if active
+                           else None)
+            btn.border = ft.Border(bottom=ft.BorderSide(
+                3, color if active else ft.Colors.TRANSPARENT))
+            ico.color = (color if active
+                         else ft.Colors.with_opacity(0.85, color))
+            text.color = WHITE if active else LIGHT_GREY
+            text.weight = (ft.FontWeight.W_700 if active
+                           else ft.FontWeight.NORMAL)
+            try:
+                btn.update()
+            except RuntimeError:
+                # Fenêtre déjà fermée (thread d'arrière-plan en cours).
+                pass
+        return btn, sync
+
+    terminal_toggle_btn, _terminal_btn_sync = _dock_btn(
+        "Terminal", ft.Icons.TERMINAL, GREEN, _toggle_terminal)
 
     # Onglets raccourcis de la hauteur des bandeaux ouverts (Bloc-notes,
     # terminal épinglé) : on peut défiler jusqu'au bas d'une liste au
@@ -10870,75 +10896,30 @@ def main(page: ft.Page):
     def _sync_terminal_btn():
         active = terminal_panel.visible
         _sync_dock_inset()
-        # TextButton n'a pas de `bgcolor` direct (attribut fantôme, sans
-        # effet) — il faut passer par style=ButtonStyle(bgcolor=...)
-        # (retour user : les boutons restaient gris malgré l'affectation).
-        terminal_toggle_btn.style = ft.ButtonStyle(
-            bgcolor=GREEN if active else None)
-        terminal_btn_icon.color = DARK if active else WHITE
-        terminal_btn_text.color = DARK if active else WHITE
-        try:
-            terminal_toggle_btn.update()
-        except RuntimeError:
-            # Fenêtre déjà fermée (session détruite) : un thread
-            # d'arrière-plan (ex. génération d'image) encore en cours à la
-            # fermeture appelait _busy_end -> ... -> ce .update() sur un
-            # bouton qui n'existe plus — même cas que _show_terminal_and_
-            # schedule_hide/_log_to_terminal ci-dessus, rien à faire.
-            pass
+        _terminal_btn_sync(active)
 
-    notes_btn_icon = ft.Icon(ft.Icons.EDIT_NOTE_OUTLINED,
-                             size=CONSTANTS.ICON_SM, color=WHITE)
-    notes_btn_text = ft.Text("Notes", size=CONSTANTS.TEXT_SM, color=WHITE)
-    notes_toggle_btn = ft.TextButton(
-        content=ft.Row([notes_btn_icon, notes_btn_text], spacing=6,
-                       tight=True),
-        height=CONSTANTS.HUB_STATUSBAR_TAP_HEIGHT, on_click=_toggle_notes,
-        tooltip="Bloc-notes (bandeau, sans quitter Fichiers/Actions) — Ctrl/Cmd+↓",
-    )
+    notes_toggle_btn, _notes_btn_sync = _dock_btn(
+        "Notes", ft.Icons.EDIT_NOTE_OUTLINED, VIOLET, _toggle_notes,
+        "Bloc-notes — Ctrl/Cmd+↓")
 
     def _sync_notes_btn():
-        active = notes_panel.visible
         _sync_dock_inset()
-        notes_toggle_btn.style = ft.ButtonStyle(
-            bgcolor=VIOLET if active else None)
-        notes_btn_icon.color = DARK if active else WHITE
-        notes_btn_text.color = DARK if active else WHITE
-        notes_toggle_btn.update()
+        _notes_btn_sync(notes_panel.visible)
 
-    mails_btn_icon = ft.Icon(ft.Icons.MAIL_OUTLINE,
-                             size=CONSTANTS.ICON_SM, color=MAGENTA)
-    mails_btn_text = ft.Text("Mails", size=CONSTANTS.TEXT_SM, color=WHITE)
-    mails_toggle_btn = ft.TextButton(
-        content=ft.Row([mails_btn_icon, mails_btn_text], spacing=6,
-                       tight=True),
-        height=CONSTANTS.HUB_STATUSBAR_TAP_HEIGHT,
-        on_click=_mails["toggle_mails"], tooltip="Mails")
+    mails_toggle_btn, _mails_btn_sync = _dock_btn(
+        "Mails", ft.Icons.MAIL_OUTLINE, MAGENTA, _mails["toggle_mails"])
 
     def _sync_mails_btn():
-        active = _mails["mails_panel"].visible
         _sync_dock_inset()
-        mails_toggle_btn.style = ft.ButtonStyle(
-            bgcolor=MAGENTA if active else None)
-        mails_btn_icon.color = DARK if active else MAGENTA
-        mails_btn_text.color = DARK if active else WHITE
-        try:
-            mails_toggle_btn.update()
-        except Exception:
-            pass
+        _mails_btn_sync(_mails["mails_panel"].visible)
 
     _mails["sync_btn"] = _sync_mails_btn
 
     # → Data/hub_depot.py (fichiers envoyés depuis la web app)
     _open_depot = hub_depot.build(
         SimpleNamespace(**{**globals(), **locals()}))
-    depot_btn = ft.TextButton(
-        content=ft.Row([ft.Icon(ft.Icons.MOVE_TO_INBOX_OUTLINED,
-                                size=CONSTANTS.ICON_SM, color=ORANGE),
-                        ft.Text("Dépôt", size=CONSTANTS.TEXT_SM,
-                                color=WHITE)], spacing=6, tight=True),
-        height=CONSTANTS.HUB_STATUSBAR_TAP_HEIGHT, on_click=_open_depot,
-        tooltip="Dépôt")
+    depot_btn, _ = _dock_btn("Dépôt", ft.Icons.MOVE_TO_INBOX_OUTLINED,
+                             ORANGE, _open_depot)
 
     # Barre plus haute (56 au lieu de 40) + cibles tactiles agrandies pour
     # Terminal/Actions/curseur de taille — accès écran tactile (retour user).
