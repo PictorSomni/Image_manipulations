@@ -6041,10 +6041,13 @@ def main(page: ft.Page):
     liste_quick = {"columns": None, "fields": {}}
     liste_quick_cat_field = _liste_category_dropdown()
 
+    # Rempli d'office à l'ajout, donc absent de la barre (retour user).
+    _LISTE_QUICK_DEFAULTS = {"participe": "A contacter"}
+
     def _liste_text_columns():
         return [c for c in _liste_columns()
                 if c not in (_LISTE_DONE_COLUMN, _LISTE_GROUP_COLUMN,
-                             _LISTE_DETAILS_COLUMN)]
+                             _LISTE_DETAILS_COLUMN, *_LISTE_QUICK_DEFAULTS)]
 
     def _liste_quick_add(event=None):
         fields = liste_quick["fields"]
@@ -6053,7 +6056,7 @@ def main(page: ft.Page):
         if first is None or not values[first]:
             return
         columns = _liste_columns()
-        entry = {c: "" for c in columns}
+        entry = {c: _LISTE_QUICK_DEFAULTS.get(c, "") for c in columns}
         entry.update(values)
         if _LISTE_DONE_COLUMN in columns:
             entry[_LISTE_DONE_COLUMN] = "False"
@@ -9493,17 +9496,26 @@ def main(page: ft.Page):
                    for t in tools if t}
         names = [n for n in _SUGGESTIONS[_selection_kind()] if n in by_name]
         names.sort(key=lambda n: -_action_usage.get(n, 0))
-        rows = [_action_row(n, by_name[n][1], by_name[n][2],
-                            _count_action(n, by_name[n][3]))
-                for n in names[:6]]
+        # Sur une ligne (retour user), comme des puces.
+        chips = [ft.OutlinedButton(
+            content=ft.Row([ft.Icon(by_name[n][1], color=by_name[n][2],
+                                    size=CONSTANTS.ICON_SM),
+                            ft.Text(n, color=WHITE,
+                                    size=CONSTANTS.TEXT_SM)],
+                           spacing=6, tight=True),
+            style=ft.ButtonStyle(side=ft.BorderSide(1.5, by_name[n][2])),
+            on_click=_count_action(n, by_name[n][3]))
+            for n in names[:6]]
         return _category_block(_category_header("Suggestions", MINT),
-                               ft.Column(rows, spacing=0), MINT)
+                               ft.Row(chips, wrap=True, spacing=8,
+                                      run_spacing=8), MINT)
 
     def _actions_all():
-        return ([_suggestion_category()]
-                + [_action_category(label, tools)
-                   for label, tools in _ACTION_CATEGORIES]
-                + [_open_with_category_col])
+        # Fichier toujours tout en haut (retour user).
+        cats = [_action_category(label, tools)
+                for label, tools in _ACTION_CATEGORIES]
+        return cats[:1] + [_suggestion_category()] + cats[1:] + [
+            _open_with_category_col]
 
     def _actions_filter_change(e=None):
         if (actions_filter.value or "").strip():
