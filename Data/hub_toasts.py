@@ -1,6 +1,7 @@
 """Toasts : messages de Hub en petites cartes animées en bas à droite,
 à la place du terminal qui s'ouvrait à chaque ligne."""
 import asyncio
+import random
 import re
 import time
 
@@ -10,6 +11,20 @@ import CONSTANTS
 
 _DUR = ft.Animation(220, ft.AnimationCurve.EASE_OUT)
 _MAX = 4          # cartes visibles en même temps
+_FUN = (
+    "Je forge les pièces de ton projet…",
+    "Je réveille les pixels…",
+    "Je polis chaque octet à la main…",
+    "Je négocie avec le processeur…",
+    "Je fais chauffer les électrons…",
+    "Je range les bits par couleur…",
+    "Je consulte l'oracle des fichiers…",
+    "J'aiguise les ciseaux numériques…",
+    "Je mélange les ingrédients secrets…",
+    "Je dépoussière les tiroirs…",
+    "Je compte les grains de lumière…",
+    "Je huile les engrenages…",
+)
 _LIFE = 4.5       # secondes (erreurs : x2)
 
 _KINDS = {  # type -> (couleur, icône)
@@ -135,8 +150,13 @@ class Toasts:
             self.page.run_task(self._bounce, self.busy, self._lead.controls)
 
     async def _bounce(self, card, dots):
+        # Phrases farfelues tant que l'action n'écrit rien d'autre
+        # (retour user, façon Discord / Claude Code).
+        fun = random.sample(_FUN, len(_FUN))
         i = 0
         while card is self.busy and card in self.col.controls:
+            if i % 14 == 13 and card.data.value in (*_FUN, "En cours…"):
+                card.data.value = fun[(i // 14) % len(fun)]
             for j, d in enumerate(dots):
                 d.offset = ft.Offset(0, -0.8 if j == i % 3 else 0)
             self.page.update(card)
