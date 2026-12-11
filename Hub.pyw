@@ -388,6 +388,7 @@ def _lower_thread_priority():
 # Champ texte avec le focus : Ctrl+C/V/X/A y restent du texte, pas des
 # fichiers (retour user : notes, mails…). Tout ft.TextField le signale.
 _TEXT_FOCUS = {}  # id -> champ
+_TEXT_FOCUS_AT = {}  # id -> instant du focus
 # Clic hors du champ : main() décide (clic dans Fichiers = rend le
 # focus aux fichiers, retour user : Ctrl+C/V morts après un clic).
 _TAP_OUTSIDE = {"fn": None}
@@ -407,6 +408,7 @@ def _text_field_init(self, *args, **kwargs):
 
     def _focus(e, cb=on_focus):
         _TEXT_FOCUS[id(self)] = self
+        _TEXT_FOCUS_AT[id(self)] = time.monotonic()
         if cb:
             cb(e)
 
@@ -5443,10 +5445,21 @@ def main(page: ft.Page):
 
     # Souris sur l'onglet Fichiers : Ctrl+C/V/X/A pour lui, même si un
     # champ (Notes, Mails…) garde le focus (retour user).
-    _files_hover_state = {"on": False}
+    _files_hover_state = {"on": False, "at": 0.0}
 
     def _files_hover(e):
-        _files_hover_state["on"] = e.data in (True, "true")
+        on = e.data in (True, "true")
+        if on and not _files_hover_state["on"]:
+            _files_hover_state["at"] = time.monotonic()
+        _files_hover_state["on"] = on
+
+    def _files_owns_keys():
+        """Souris entrée dans Fichiers après le dernier focus d'un
+        champ : le champ est oublié, Ctrl+C/V vont aux fichiers (retour
+        user : collage mort après changement d'onglet)."""
+        return _files_hover_state["on"] and all(
+            _TEXT_FOCUS_AT.get(k, 0) < _files_hover_state["at"]
+            for k in _TEXT_FOCUS)
 
     # Bouton invisible qui reprend le focus quand on clique dans
     # Fichiers : le champ texte le perd vraiment (sinon Ctrl+V y
@@ -9566,6 +9579,14 @@ def main(page: ft.Page):
         # Mêmes icônes que Fichier (retour user).
         tools = [(n, by_name[n][1], by_name[n][2],
                   _count_action(n, by_name[n][3])) for n in names[:6]]
+        # Images : programmes « Ouvrir avec » aussi (Infinity…, retour
+        # user).
+        if _selection_kind() in ("image", "images"):
+            tools += [
+                (f"Ouvrir avec {p['label']}", ft.Icons.OPEN_IN_NEW, BLUE,
+                 lambda e, p=p: _run_action(_open_files_with, p,
+                                            list(selected)))
+                for p in _load_open_with_programs()]
         return _category_block(_category_header("Suggestions", MINT),
                                _icon_row(tools), MINT)
 
@@ -11573,7 +11594,8 @@ print("[délai dépassé]")
                 # Ctrl+V collait des fichiers en tapant du texte).
                 or (_text_focused() and not (
                     _files_hover_state["on"]
-                    and _TEXT_FOCUS_ONLY(search_field)))
+                    and _TEXT_FOCUS_ONLY(search_field))
+                    and not _files_owns_keys())
                 or state["surface"] != "files"):
             return
         key = (event.key or "").upper()
