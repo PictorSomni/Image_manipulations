@@ -6460,23 +6460,30 @@ def main(page: ft.Page):
                 liste_quick_cat_field.data = category
                 liste_quick_cat_field.value = category
             if drawer:
-                # Fermeture animée : lignes qui remontent, puis le
-                # tiroir se replie (retour user).
-                if key in _liste_open and key in _liste_boxes:
-                    _liste_fold(key)
-                    return
-                # Un seul tiroir ouvert : l'autre se replie pendant que
-                # celui-ci s'ouvre, en même temps, sans pause.
-                for k in [k for k in _liste_open if k[0] == key[0]]:
-                    _liste_fold(k)
-                if key in _liste_boxes:
-                    _liste_unfold(key)
-                else:
-                    _liste_open.add(key)
+                try:
+                    _drawer_toggle()
+                except Exception:
+                    # ponytail: tiroir figé par Flet = liste redessinée
+                    # entière, plus jamais bloquée (retour user).
                     _liste_render()
                 return
+            page.update()
+
+        def _drawer_toggle():
+            # Fermeture animée : lignes qui remontent, puis le
+            # tiroir se replie (retour user).
+            if key in _liste_open and key in _liste_boxes:
+                _liste_fold(key)
+                return
+            # Un seul tiroir ouvert : l'autre se replie pendant que
+            # celui-ci s'ouvre, en même temps, sans pause.
+            for k in [k for k in _liste_open if k[0] == key[0]]:
+                _liste_fold(k)
+            if key in _liste_boxes:
+                _liste_unfold(key)
             else:
-                page.update()
+                _liste_open.add(key)
+                _liste_render()
         # En-tête plein et texte foncé, lignes neutres (retour user : le
         # fond teinté terne partout était moche).
         # Saturé à 100 % jugé trop criard (retour user) : couleur pastel
