@@ -766,7 +766,7 @@ def build(ui):
         def _prevenu(row):
             hooks["set_prevenu"](row)
             row["prevenu"] = "Prévenu"
-            refill(b)
+            refill(b, True)
 
         def _sms(row):
             phone = re.sub(r"[^\d+]", "", row.get("telephone") or "")
@@ -908,8 +908,13 @@ def build(ui):
     briefing_view = ft.ListView(expand=True, spacing=10,
                                 padding=ft.Padding(16, 12, 16, 16))
 
-    def _briefing_fill(b):
+    def _briefing_fill(b, force=False):
+        # Même briefing : on garde les tuiles, sinon la cascade d'entrée
+        # est écrasée en plein vol (retour user).
+        same = (b == _last.get("b") and len(briefing_view.controls) > 1)
         _last["b"] = b
+        if same and not force:
+            return
         if mails_panel.visible and _idle():
             _idle_fill()
         briefing_view.controls = _briefing_controls(b, _briefing_fill)
