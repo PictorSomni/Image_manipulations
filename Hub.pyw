@@ -388,12 +388,22 @@ def _lower_thread_priority():
 # Champ texte avec le focus : Ctrl+C/V/X/A y restent du texte, pas des
 # fichiers (retour user : notes, mails…). Tout ft.TextField le signale.
 _TEXT_FOCUS = {}  # id -> champ
+# Clic hors du champ : main() décide (clic dans Fichiers = rend le
+# focus aux fichiers, retour user : Ctrl+C/V morts après un clic).
+_TAP_OUTSIDE = {"fn": None}
 _TextFieldInit = ft.TextField.__init__
 
 
 def _text_field_init(self, *args, **kwargs):
     on_focus, on_blur = kwargs.pop("on_focus", None), kwargs.pop(
         "on_blur", None)
+    on_out = kwargs.pop("on_tap_outside", None)
+
+    def _out(e, cb=on_out):
+        if _TAP_OUTSIDE["fn"]:
+            _TAP_OUTSIDE["fn"](self)
+        if cb:
+            cb(e)
 
     def _focus(e, cb=on_focus):
         _TEXT_FOCUS[id(self)] = self
@@ -404,7 +414,8 @@ def _text_field_init(self, *args, **kwargs):
         _TEXT_FOCUS.pop(id(self), None)
         if cb:
             cb(e)
-    _TextFieldInit(self, *args, on_focus=_focus, on_blur=_blur, **kwargs)
+    _TextFieldInit(self, *args, on_focus=_focus, on_blur=_blur,
+                   on_tap_outside=_out, **kwargs)
 
 
 # ponytail: un on_focus/on_blur réassigné après coup court-circuite ce
@@ -5437,11 +5448,24 @@ def main(page: ft.Page):
     def _files_hover(e):
         _files_hover_state["on"] = e.data in (True, "true")
 
+    # Bouton invisible qui reprend le focus quand on clique dans
+    # Fichiers : le champ texte le perd vraiment (sinon Ctrl+V y
+    # collerait aussi du texte).
+    _focus_sink = ft.IconButton(ft.Icons.CIRCLE, opacity=0, width=1,
+                                height=1, left=0, top=0)
+
+    def _tap_outside(field):
+        if _files_hover_state["on"] and _TEXT_FOCUS.get(id(field)):
+            _TEXT_FOCUS.pop(id(field), None)
+            _run_task(_focus_sink.focus)
+    _TAP_OUTSIDE["fn"] = _tap_outside
+
     files_surface = ft.Column([
         files_header,
         folder_tabs_bar,
         ft.Divider(height=1, color=GREY),
-        ft.Stack([files_body, files_veil, files_prompt], expand=True),
+        ft.Stack([files_body, files_veil, files_prompt, _focus_sink],
+                 expand=True),
     ], expand=True, spacing=0)
     # Toute la surface (barres du haut comprises), pas seulement la grille.
     files_surface = ft.Container(files_surface, expand=True,
