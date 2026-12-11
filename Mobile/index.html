@@ -269,8 +269,9 @@ const FLAGS = [
   ["Projet ?", [["Pas de projet", C.grey], ["Faire projet", C.blue],
     ["Projet envoyé", C.yellow], ["Projet validé", C.violet],
     ["Fichiers prêts", C.violet]]]];
-const LIST_COLORS = [C.blue, C.violet, C.green, C.yg, C.mint, C.yellow,
-  C.orange, C.red, C.pink, C.bd];
+// Ordre arc-en-ciel (retour user).
+const LIST_COLORS = [C.red, C.orange, C.yellow, C.yg, C.green, C.mint,
+  C.blue, C.bd, C.violet, C.pink];
 const NEWS_COLORS = [C.violet, C.blue, C.green, C.grey, C.orange];
 const NEW_CAT = "＋ Nouvelle catégorie…";
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi",
@@ -1091,7 +1092,7 @@ function viewLists() {
         : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
       hh /= 6;
     }
-    return `hsl(${hh * 360} ${(s + (1 - s) * .5) * 100}% ${l * 90}%)`;
+    return `hsl(${hh * 360} ${(s + (1 - s) * .5) * 100}% ${Math.min(l * 104, 85)}%)`;
   }
   function fgFor(css) {
     const el = document.createElement("i");

@@ -6194,11 +6194,13 @@ def main(page: ft.Page):
             _liste_save()
             _liste_render()
 
+    # Ordre arc-en-ciel : les couleurs se suivent (retour user).
     _LISTE_CATEGORY_COLORS = [
-        CONSTANTS.COLOR_BLUE, CONSTANTS.COLOR_VIOLET, CONSTANTS.COLOR_GREEN,
-        CONSTANTS.COLOR_YELLOW_GREEN, CONSTANTS.COLOR_MINT,
-        CONSTANTS.COLOR_YELLOW, CONSTANTS.COLOR_ORANGE, CONSTANTS.COLOR_RED,
-        CONSTANTS.COLOR_PINK, CONSTANTS.COLOR_BLUE_DARK]
+        CONSTANTS.COLOR_RED, CONSTANTS.COLOR_ORANGE, CONSTANTS.COLOR_YELLOW,
+        CONSTANTS.COLOR_YELLOW_GREEN, CONSTANTS.COLOR_GREEN,
+        CONSTANTS.COLOR_MINT, CONSTANTS.COLOR_BLUE,
+        CONSTANTS.COLOR_BLUE_DARK, CONSTANTS.COLOR_VIOLET,
+        CONSTANTS.COLOR_PINK]
 
 
     # Tiroirs de catégories ouverts, par (fichier, catégorie) : fermés
@@ -6250,7 +6252,8 @@ def main(page: ft.Page):
             return base
         r, g, b = (int(base[i:i + 2], 16) / 255 for i in (1, 3, 5))
         h, l, sat = colorsys.rgb_to_hls(r, g, b)
-        r, g, b = colorsys.hls_to_rgb(h, l * 0.9, sat + (1 - sat) * 0.5)
+        r, g, b = colorsys.hls_to_rgb(h, min(l * 1.04, 0.85),
+                                      sat + (1 - sat) * 0.5)
         return "#%02X%02X%02X" % tuple(round(c * 255) for c in (r, g, b))
 
     def _liste_fg(bg):
