@@ -6999,7 +6999,7 @@ def main(page: ft.Page):
                 await asyncio.sleep(0.12)
                 box.content.controls.extend(fresh)
             page.update()
-            await asyncio.sleep(0.3 if box is not None else 0.05)
+            await asyncio.sleep(0.06 if box is not None else 0.05)
             for c in fresh:
                 c.opacity, c.offset = 1, ft.Offset(0, 0)
             if fresh:
