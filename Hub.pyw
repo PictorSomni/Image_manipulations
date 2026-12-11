@@ -9906,22 +9906,35 @@ def main(page: ft.Page):
                   "Imprimer", "Ajouter à l'IA", "Vectoriser (SVG)",
                   "Nettoyer métadonnées",
                   "Redimensionner filigrane", "Partager le lien"],
-        "images": ["Livret", "Montage collage", "Images en PDF", "Zipper",
+        "images": ["Retouche photo", "Recadrage manuel", "Livret", "Montage collage", "Images en PDF", "Zipper",
                    "Redimensionner", "Renommer séquence", "Imprimer",
                    "Comparaison"],
         "pdf": ["PDF ou Word vers IDML", "Imprimer", "Envoyer par mail",
                 "Partager le lien", "Ajouter à l'IA", "Zipper"],
         "folder": ["Zipper", "Partager le lien", "Envoyer par mail",
                    "Synchroniser avec un autre dossier"],
-        "none": ["Renommer séquence", "Transfert vers TEMP",
-                 "Séparer RAW et JPG", "Fichiers identiques",
-                 "Rassembler INBOX par taille",
-                 "Nettoyer anciens fichiers (> 60 jours)"],
+        "raw": ["Séparer RAW et JPG", "Renommer séquence",
+                "Fichiers identiques", "Transfert vers TEMP"],
+        "none": [],
     }
 
     def _selection_kind():
         paths = list(selected)
         if not paths:
+            # Rien de sélectionné : on juge sur le contenu du dossier
+            # (retour user : la liste fixe « INBOX » n'avait aucun sens
+            # dans un dossier de projet).
+            folder = state["folder"] or ""
+            try:
+                paths = [os.path.join(folder, f) for f in os.listdir(folder)
+                         if os.path.isfile(os.path.join(folder, f))]
+            except OSError:
+                return "none"
+            exts = {os.path.splitext(p)[1].lower() for p in paths}
+            if exts & CONSTANTS.RAW_EXTS:
+                return "raw"
+            if exts & CONSTANTS.ROTATABLE_EXTS:
+                return "images"
             return "none"
         if any(os.path.isdir(p) for p in paths):
             return "folder"
@@ -9940,25 +9953,27 @@ def main(page: ft.Page):
         # Utilisées ces 3 dernières heures d'abord (le projet en cours),
         # puis les classiques du type de sélection (retour user : le
         # compteur global donnait des suggestions au hasard).
-        # ponytail: une action récente non adaptée à la sélection peut
-        # apparaître ; filtrer par type si ça gêne.
+        # Récentes seulement si adaptées au contenu (retour user).
+        kind = _selection_kind()
+        fits = _SUGGESTIONS[kind]
         recent = sorted((n for n, t in _action_usage.items()
-                         if t > time.time() - 3 * 3600),
+                         if t > time.time() - 3 * 3600 and n in fits),
                         key=lambda n: -_action_usage[n])
-        names = [n for n in dict.fromkeys(
-                     recent + _SUGGESTIONS[_selection_kind()])
+        names = [n for n in dict.fromkeys(recent + fits)
                  if n in by_name and n not in in_fichier]
         # Mêmes icônes que Fichier (retour user).
         tools = [(n, by_name[n][1], by_name[n][2],
                   _count_action(n, by_name[n][3])) for n in names[:6]]
         # Images : programmes « Ouvrir avec » aussi (Infinity…, retour
         # user).
-        if _selection_kind() in ("image", "images"):
+        if kind in ("image", "images") and selected:
             tools += [
                 (f"Ouvrir avec {p['label']}", ft.Icons.OPEN_IN_NEW, BLUE,
                  lambda e, p=p: _run_action(_open_files_with, p,
                                             list(selected)))
                 for p in _load_open_with_programs()]
+        if not tools:
+            return ft.Container()
         return _category_block(_category_header("Suggestions", MINT),
                                _icon_row(tools), MINT)
 
