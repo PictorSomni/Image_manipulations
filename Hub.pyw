@@ -6304,7 +6304,13 @@ def main(page: ft.Page):
             if "description" in liste_quick["fields"]:
                 liste_quick["fields"]["description"].visible = False
 
-    liste_quick_add_row = ft.Container(padding=ft.Padding(8, 0, 8, 6))
+    # Zone d'ajout à part des catégories : carte teintée, trait à
+    # gauche, plus d'air autour (retour user).
+    liste_quick_add_row = ft.Container(
+        padding=ft.Padding(12, 12, 8, 12),
+        margin=ft.Margin(8, 4, 8, 12), border_radius=8,
+        bgcolor=ft.Colors.with_opacity(0.10, SURFACE_ACCENT["liste"]),
+        border=ft.Border(left=ft.BorderSide(4, SURFACE_ACCENT["liste"])))
 
     def _liste_toggle_done(index, value):
         if 0 <= index < len(liste_entries):
@@ -7052,7 +7058,6 @@ def main(page: ft.Page):
         ft.Divider(height=1, color=GREY),
         ft.Container(height=8),
         liste_quick_add_row,
-        ft.Divider(height=1, color=GREY),
         liste_header_row,
         ft.Container(content=liste_list_view, expand=True),
     ], expand=True, spacing=0)
