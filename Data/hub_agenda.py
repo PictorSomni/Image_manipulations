@@ -401,6 +401,7 @@ def build(ui):
             async def _apply():
                 agenda_state["loading"] = False
                 _kanban_busy(-1)
+                first = not agenda_state.get("events")
                 agenda_state["events"] = events
                 if not errors:
                     _save_json(_AGENDA_CACHE_FILE,
@@ -408,7 +409,12 @@ def build(ui):
                 agenda_status.value = (
                     " / ".join(errors) if errors else _sync_label())
                 _agenda_rebuild()
-                page.update()
+                # 1er chargement : cascade (le hook fait page.update()).
+                hook = agenda_state.get("cascade")
+                if first and hook:
+                    hook()
+                else:
+                    page.update()
 
             _run_task(_apply)
 

@@ -929,8 +929,16 @@ def build(ui):
             return
         if mails_panel.visible and _idle():
             _idle_fill()
+        first = len(briefing_view.controls) <= 1   # « Chargement… »
         briefing_view.controls = _briefing_controls(b, _briefing_fill)
         page.update()
+        # 1er chargement : les tuiles arrivent en cascade une fois les
+        # données là (retour user : avant, tout apparaissait d'un bloc).
+        if first and hooks.get("shown", lambda: False)():
+            try:
+                hooks["cascade"](hooks["flat"](briefing_view.controls))
+            except Exception:   # animation seulement
+                pass
 
     def briefing_refresh(event=None):
         if not briefing_view.controls:
