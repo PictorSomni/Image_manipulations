@@ -98,6 +98,18 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .seg button.on { color: var(--dark); font-weight: 600; }
 .seg.small button { font-size: 11px; }
 .label { color: var(--grey); font-size: 12px; margin: 10px 0 4px; }
+/* Tiroirs de listes : chevron qui tourne, lignes en cascade, coche
+   « récompense » qui rebondit (une seule fois, sur la ligne cochée). */
+.cat .ms { transition: transform .25s; display: inline-block; }
+.cat .ms.turn { animation: turn .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes turn { from { transform: rotate(0); } }
+.rise { animation: tabIn .4s cubic-bezier(.2,.8,.2,1) backwards;
+  animation-delay: calc(min(var(--i, 0), 14) * 40ms); }
+.won input { animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+.won { animation: glow .9s ease-out; }
+@keyframes pop { 40% { transform: scale(1.6); } }
+@keyframes glow { from { background: color-mix(in srgb, var(--green)
+  35%, transparent); } }
 /* Panneaux façon Hub/Retouche : liseré coloré + titre de la couleur. */
 .pane { background: var(--card); border-radius: 12px; overflow: hidden;
   border-top: 5px solid var(--k, var(--blue)); padding: 12px 14px 14px;
@@ -1171,20 +1183,36 @@ function viewLists() {
       color: c, display: "flex",
       alignItems: "center", cursor: drawers ? "pointer" : ""},
       onclick: () => { if (!drawers) return;
-        S.openCats[key] = !S.openCats[key]; render(); }},
-      drawers ? ic(open ? "expand_more" : "chevron_right") : null,
+        // Une seule catégorie ouverte à la fois (comme Hub).
+        const was = S.openCats[key];
+        for (const k in S.openCats)
+          if (k.startsWith(name + "\u0000")) delete S.openCats[k];
+        if (!was) { S.openCats[key] = true; S.justOpened = key; }
+        render();
+        setTimeout(() => { S.justOpened = null; }, 50); }},
+      drawers ? h("span", {class: "ms" + (S.justOpened === key ? " turn" :
+        ""), style: {transform: open ? "rotate(90deg)" : ""}},
+        "chevron_right") : null,
       h("span", {style: {flex: 1}}, cat || "Sans catégorie"),
+      h("b", {style: {background: c, color: "#1a1c20", borderRadius: "10px",
+        padding: "1px 8px", fontSize: "12px", marginLeft: "6px"}},
+        rows.filter(r => catOf(r) === cat).length),
       ...arrows(d => moveCat(cat, d))));
     if (!open) return;
+    const n0 = out.length;
     for (const r of rows.filter(r => catOf(r) === cat)) {
       if (name === "liste") {
         const done = isDone(r);
         const box = h("input", {type: "checkbox", checked: done,
           onclick: e => e.stopPropagation(),
           onchange: e => { r.fait = e.target.checked ? "True" : "False";
+            S.justDone = e.target.checked ? r["tâche"] : null;
+            render();
+            setTimeout(() => { S.justDone = null; }, 900);
             saveList("liste"); }});
         const det = String(r["détails"] || "").trim();
-        out.push(h("div", {class: "item" + (done ? " done" : ""),
+        out.push(h("div", {class: "item" + (done ? " done" : "") +
+          (S.justDone != null && S.justDone === r["tâche"] ? " won" : ""),
           onclick: () => listEdit(name, r)}, box,
           h("div", {class: "t"}, r["tâche"] || ""),
           det ? h("div", {class: "d"}, md(det)) : null,
@@ -1210,6 +1238,10 @@ function viewLists() {
           h("b", {}, String(r.prix ?? "")), ...arrows(d => moveRow(r, d))));
       }
     }
+    // Tiroir qui vient de s'ouvrir : lignes en cascade.
+    if (S.justOpened === key)
+      out.slice(n0).forEach((el, i) => { el.classList.add("rise");
+        el.style.setProperty("--i", i); });
   });
   return out;
 }
