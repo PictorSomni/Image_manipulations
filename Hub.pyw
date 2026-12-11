@@ -6258,8 +6258,10 @@ def main(page: ft.Page):
         # fond teinté terne partout était moche).
         # Saturé à 100 % jugé trop criard (retour user) : couleur pastel
         # de la palette, texte noir ou blanc selon le contraste.
-        head_bg = _liste_head_color(entry)
-        fg = _liste_fg(head_bg)
+        # Pastel plein jugé criard (retour user) : fond teinté foncé +
+        # trait plein en bas, texte dans la couleur, comme les onglets.
+        fg = _liste_row_color(entry)
+        head_bg = ft.Colors.with_opacity(0.18, fg)
         label = ft.Text(category.upper(),
                         size=CONSTANTS.TEXT_SM + 5, color=fg,
                         weight=ft.FontWeight.W_600,
@@ -6271,7 +6273,9 @@ def main(page: ft.Page):
                                  alignment=ft.Alignment(0, 0)),
                     ft.Container(width=24)]) if drawer else label,
             alignment=ft.Alignment(0, 0),
-            bgcolor=head_bg, border_radius=6, ink=True,
+            bgcolor=head_bg, ink=True,
+            border_radius=ft.BorderRadius(6, 6, 0, 0),
+            border=ft.Border(bottom=ft.BorderSide(3, fg)),
             on_click=_pick if drawer or _liste_is_todo_shaped() else None,
             padding=ft.Padding(10, 8, 10, 8), margin=ft.Margin(0, 10, 0, 2))
         # Glisser un titre déplace tout le groupe (retour user).

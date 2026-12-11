@@ -1109,9 +1109,12 @@ function viewLists() {
   S.openCats = S.openCats || {};
   cats.forEach((cat, i) => {
     const key = name + "\u0000" + cat, open = !drawers || S.openCats[key];
-    const bg = headColor(LIST_COLORS[i % LIST_COLORS.length]);
-    out.push(h("div", {class: "cat", style: {background: bg,
-      color: fgFor(bg), display: "flex",
+    // Fond teinté foncé + trait plein, comme le Hub (retour user).
+    const c = LIST_COLORS[i % LIST_COLORS.length];
+    out.push(h("div", {class: "cat", style: {
+      background: `color-mix(in srgb, ${c} 18%, transparent)`,
+      borderBottom: `3px solid ${c}`, borderRadius: "6px 6px 0 0",
+      color: c, display: "flex",
       alignItems: "center", cursor: drawers ? "pointer" : ""},
       onclick: () => { if (!drawers) return;
         S.openCats[key] = !S.openCats[key]; render(); }},
