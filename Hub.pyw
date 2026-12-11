@@ -6380,7 +6380,7 @@ def main(page: ft.Page):
         choices = _liste_choices()
         fresh = []
         for k, (i, e) in enumerate(_liste_items.get(key, [])):
-            d = ft.Animation(260 + 60 * min(k, 10),
+            d = ft.Animation(CONSTANTS.cascade_ms(k),
                              ft.AnimationCurve.EASE_OUT)
             fresh.append(ft.Container(
                 _liste_row(i, e, choices), opacity=0,
@@ -6415,7 +6415,7 @@ def main(page: ft.Page):
             return 0
         rows = box.content.controls
         for k, c in enumerate(reversed(rows)):
-            d = ft.Animation(160 + 30 * min(k, 8), ft.AnimationCurve.EASE_IN)
+            d = ft.Animation(CONSTANTS.cascade_ms(k, out=True), ft.AnimationCurve.EASE_IN)
             c.animate_opacity = c.animate_offset = d
             c.opacity, c.offset = 0, ft.Offset(0, -0.3)
         page.update()
@@ -6887,10 +6887,10 @@ def main(page: ft.Page):
                     row = ft.Container(
                         row, opacity=0, offset=ft.Offset(0, -0.3),
                         animate_opacity=ft.Animation(
-                            260 + 60 * min(len(fresh), 10),
+                            CONSTANTS.cascade_ms(len(fresh)),
                             ft.AnimationCurve.EASE_OUT),
                         animate_offset=ft.Animation(
-                            260 + 60 * min(len(fresh), 10),
+                            CONSTANTS.cascade_ms(len(fresh)),
                             ft.AnimationCurve.EASE_OUT))
                     fresh.append(row)
                     continue
@@ -7410,7 +7410,7 @@ def main(page: ft.Page):
         page.update()
         time.sleep(0.03)
         for k, c in enumerate(items):
-            d = ft.Animation(240 + 45 * k, ft.AnimationCurve.EASE_OUT)
+            d = ft.Animation(CONSTANTS.cascade_ms(k), ft.AnimationCurve.EASE_OUT)
             c.animate_opacity = c.animate_offset = d
             c.opacity, c.offset = 1, ft.Offset(0, 0)
         page.update()

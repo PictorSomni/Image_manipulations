@@ -1464,3 +1464,19 @@ def input_border(color, width=1, radius=None):
                 side=ft.BorderSide(width, color), **kwargs),
             ft.ControlState.FOCUSED: ft.OutlineInputBorder(
                 side=ft.BorderSide(width + 1, color), **kwargs)}
+
+# Animations d'apparition en cascade (listes, tiroirs, onglets) : durée
+# du 1er élément + pas par élément suivant, en ms. Un seul réglage
+# pour tout Hub.
+CASCADE_BASE_MS = 260
+CASCADE_STEP_MS = 55
+CASCADE_OUT_BASE_MS = 160   # disparition (tiroir qui se replie)
+CASCADE_OUT_STEP_MS = 30
+
+
+def cascade_ms(k, out=False):
+    """Durée de l'élément n° k d'une cascade (plafonnée au 10e)."""
+    k = min(k, 10)
+    if out:
+        return CASCADE_OUT_BASE_MS + CASCADE_OUT_STEP_MS * k
+    return CASCADE_BASE_MS + CASCADE_STEP_MS * k
