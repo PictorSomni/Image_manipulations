@@ -578,7 +578,7 @@ def build(ui):
             head = ft.Row([head, action],
                           alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
         return ft.Container(
-            ft.Column([head] + controls,
+            ft.Column(([head] if title else []) + controls,
                       spacing=6, tight=True),
             bgcolor=ft.Colors.with_opacity(0.12, color),
             # Contour fin tout autour : le trait gauche saturé suivait mal
@@ -663,10 +663,17 @@ def build(ui):
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER),
                 bgcolor=ft.Colors.with_opacity(0.12, WHITE),
                 border_radius=10, padding=ft.Padding(12, 6, 12, 6)))
-        return _card("Météo · Leuze", BLUE, [ft.Row(
-            [today, ft.Row(days, spacing=8, tight=True)],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            wrap=True, run_spacing=10), stats])
+        stats.alignment = ft.MainAxisAlignment.CENTER
+        # Trois blocs sur toute la largeur (retour user : tout à gauche).
+        return _card("Météo · Leuze", BLUE, [ft.ResponsiveRow([
+            ft.Container(today, col={"xs": 12, "md": 3}),
+            ft.Container(stats, col={"xs": 12, "md": 6},
+                         alignment=ft.Alignment.CENTER),
+            ft.Container(ft.Row(days, spacing=8,
+                                alignment=ft.MainAxisAlignment.END),
+                         col={"xs": 12, "md": 3})],
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            run_spacing=10)])
 
     def _quiz_card(q):
         """Question du jour du quiz : un choix révèle réponse et anecdote."""
@@ -687,15 +694,24 @@ def build(ui):
                         weight=ft.FontWeight.W_500),
                 ft.Text(q.get("explain", ""), color=LIGHT_GREY)]
             page.update()
-        buttons = [ft.Button(c, color=WHITE, bgcolor=GREY,
+        # Une couleur par réponse, texte foncé (lisible, plus gai).
+        tints = [CONSTANTS.COLOR_BLUE_LIGHT, CONSTANTS.COLOR_MINT,
+                 CONSTANTS.COLOR_YELLOW, CONSTANTS.COLOR_PINK]
+        buttons = [ft.Button(c, color=DARK, bgcolor=tints[i % 4],
+                             height=44,
                              on_click=lambda e, i=i: _pick(e, i))
                    for i, c in enumerate(q["choices"])]
         for btn in buttons:
             btn.col = {"xs": 12, "sm": 6}
         # Énoncé à gauche, réponses à droite : toute la largeur sert
         # (retour user).
-        return _card("Question du jour", yellow, [ft.ResponsiveRow([
-            ft.Column([ft.Text(q["q"], color=WHITE,
+        # Titre dans la colonne de gauche : réponses alignées sur le
+        # bloc entier, pas décalées sous le titre (retour user).
+        return _card(None, yellow, [ft.ResponsiveRow([
+            ft.Column([ft.Text("Question du jour", color=yellow,
+                               size=CONSTANTS.TEXT_LG,
+                               weight=ft.FontWeight.W_500),
+                       ft.Text(q["q"], color=WHITE,
                                size=CONSTANTS.TEXT_LG), result],
                       spacing=8, col={"xs": 12, "md": 5}),
             ft.ResponsiveRow(buttons, spacing=8, run_spacing=8,
@@ -709,17 +725,21 @@ def build(ui):
         digest = b.get("digest") or []
         # Deux cartes côte à côte de deux anecdotes (retour user).
         half = (len(digest) + 1) // 2
-        for part in (digest[:half], digest[half:]):
-            if part:
-                cards.append(_card(
-                    "Le saviez-tu ?", CONSTANTS.COLOR_MINT, [ft.Container(
-                        ft.Markdown(d["md"], extension_set=ft.
-                                    MarkdownExtensionSet.GITHUB_WEB),
-                        ink=True, border_radius=8,
-                        padding=ft.Padding(6, 4, 6, 4),
-                        on_click=lambda e, u=d["link"]: u and hooks.get(
-                            "open_news", webbrowser.open)(u))
-                        for d in part]))
+        cols = [ft.Column([ft.Container(
+            ft.Markdown(d["md"], extension_set=ft.
+                        MarkdownExtensionSet.GITHUB_WEB),
+            ink=True, border_radius=8, padding=ft.Padding(6, 4, 6, 4),
+            on_click=lambda e, u=d["link"]: u and hooks.get(
+                "open_news", webbrowser.open)(u))
+            for d in part], spacing=4, col={"xs": 12, "md": 6})
+            for part in (digest[:half], digest[half:]) if part]
+        if cols:
+            c = _card("Le saviez-tu ?", CONSTANTS.COLOR_MINT, [
+                ft.ResponsiveRow(cols, spacing=16,
+                                 vertical_alignment=ft.
+                                 CrossAxisAlignment.START)])
+            c.col = 12
+            cards.append(c)
         return cards
 
     def _task_cards(refill, b):
