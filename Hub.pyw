@@ -6743,6 +6743,7 @@ def main(page: ft.Page):
         liste_trash_btn.visible = (
             _liste_file["path"] == _LISTE_TODO_PATH)
         liste_mode_dd.value = _liste_mode_key()
+        _liste_chips_render()
         known = _liste_categories()
         # Changement de liste : reprendre la catégorie mémorisée de CETTE
         # liste (retour user : un prix ajouté dans "Noël" des tâches).
@@ -6913,6 +6914,7 @@ def main(page: ft.Page):
             ft.dropdown.Option("prix", "Impression"),
             *[ft.dropdown.Option(r["nom"], r["titre"])
               for r in _listes["rows"]]]
+        _liste_chips_render()
 
     def _liste_mode_key():
         path = _liste_file["path"]
@@ -6941,7 +6943,58 @@ def main(page: ft.Page):
         value="todo", width=200, dense=True, bgcolor=DARK, color=WHITE,
         border_color=SURFACE_ACCENT["liste"],
         text_style=ft.TextStyle(color=WHITE, size=CONSTANTS.TEXT_SM),
-        on_select=_liste_mode_select)
+        on_select=_liste_mode_select, visible=False)
+
+    # Pastilles des listes à la place du menu (retour user) : tout est
+    # visible d'un coup, clic = ouvrir, glisser = réordonner (mémorisé).
+    _LISTES_ORDER = CONSTANTS.state_file(".listes_order.json")
+    _chips_order = {"keys": _load_json(_LISTES_ORDER, [])}
+    liste_chips_row = ft.Row(spacing=6, scroll=ft.ScrollMode.AUTO)
+
+    def _liste_chips_keys():
+        keys = [o.key for o in liste_mode_dd.options or []]
+        known = [k for k in _chips_order["keys"] if k in keys]
+        return known + [k for k in keys if k not in known]
+
+    def _liste_chip_move(src, before):
+        keys = _liste_chips_keys()
+        if src == before or src not in keys:
+            return
+        keys.remove(src)
+        keys.insert(keys.index(before), src)
+        _chips_order["keys"] = keys
+        _save_json(_LISTES_ORDER, keys)
+        _liste_chips_render()
+        page.update()
+
+    def _liste_chip_pick(key):
+        liste_mode_dd.value = key
+        _liste_mode_select(None)
+
+    def _liste_chips_render():
+        labels = {o.key: o.text for o in liste_mode_dd.options or []}
+        current = _liste_mode_key()
+        chips = []
+        for i, key in enumerate(_liste_chips_keys()):
+            color = _LISTE_CATEGORY_COLORS[i % len(_LISTE_CATEGORY_COLORS)]
+            on = key == current
+            chip = ft.Container(
+                ft.Text(labels[key], size=CONSTANTS.TEXT_SM,
+                        color=WHITE if on else color,
+                        weight=ft.FontWeight.W_700 if on else None),
+                padding=ft.Padding(12, 6, 12, 6), border_radius=6,
+                bgcolor=ft.Colors.with_opacity(0.28 if on else 0.10, color),
+                border=ft.Border(bottom=ft.BorderSide(
+                    3, color if on else ft.Colors.TRANSPARENT)),
+                ink=True, on_click=lambda e, k=key: _liste_chip_pick(k),
+                animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
+            chips.append(ft.DragTarget(
+                group="liste_chip",
+                content=ft.Draggable(group="liste_chip", data=key,
+                                     content=chip),
+                on_accept=lambda e, k=key: e.src is not None
+                and _liste_chip_move(e.src.data, k)))
+        liste_chips_row.controls = chips
 
     def _listes_refresh():
         try:
@@ -7089,7 +7142,7 @@ def main(page: ft.Page):
             height=TOOLBAR_H, padding=ft.Padding(12, 0, 12, 0),
             alignment=ft.Alignment(-1, 0), bgcolor=BACKGROUND),
         ft.Divider(height=1, color=GREY),
-        ft.Container(height=8),
+        ft.Container(liste_chips_row, padding=ft.Padding(8, 10, 8, 2)),
         liste_quick_add_row,
         liste_header_row,
         ft.Container(content=liste_list_view, expand=True),
