@@ -44,8 +44,18 @@ class Toasts:
         color, icon = _KINDS[kind]
         text = re.sub(r"^\s*\[(OK|ERREUR|ATTENTION|INFO)\]\s*", "", text)
         label = ft.Text(text, size=13, color=CONSTANTS.COLOR_WHITE)
-        row = ft.Row([ft.Icon(icon, color=color, size=20),
-                      ft.Container(label, expand=True)], spacing=10,
+        items = [ft.Icon(icon, color=color, size=20),
+                 ft.Container(label, expand=True)]
+        if kind == "err":
+            # Bouton Copier pour envoyer l'erreur à Claude (retour user).
+            async def _copy(e, t=text):
+                await ft.Clipboard().set(t)
+                e.control.icon = ft.Icons.CHECK
+                e.control.update()
+            items.append(ft.IconButton(
+                ft.Icons.CONTENT_COPY, icon_size=16, icon_color=color,
+                tooltip="Copier", on_click=_copy))
+        row = ft.Row(items, spacing=10,
                      vertical_alignment=ft.CrossAxisAlignment.START)
         content = (ft.Column([row, ft.ProgressBar(
             color=color, bgcolor=ft.Colors.with_opacity(0.15, color),

@@ -6339,8 +6339,8 @@ def main(page: ft.Page):
                 liste_quick_cat_field.value = category
             if drawer:
                 _liste_open.symmetric_difference_update({key})
-                if key in _liste_open:
-                    _liste_anim["key"] = key
+                _liste_anim["key"] = key if key in _liste_open else None
+                _liste_anim["turn"] = key
                 _liste_render()
             else:
                 page.update()
@@ -6356,9 +6356,20 @@ def main(page: ft.Page):
                         size=CONSTANTS.TEXT_SM + 5, color=fg,
                         weight=ft.FontWeight.W_600,
                         text_align=ft.TextAlign.CENTER)
+        # Chevron qui tourne (0,4 s) au lieu de changer d'icône (retour
+        # user) : part de l'ancien angle, _liste_render() le fait tourner.
+        is_open = key in _liste_open
+        turning = _liste_anim.get("turn") == key
+        chevron = ft.Icon(
+            ft.Icons.CHEVRON_RIGHT, color=fg,
+            rotate=ft.Rotate((not is_open if turning else is_open)
+                             * math.pi / 2),
+            animate_rotation=ft.Animation(
+                400, ft.AnimationCurve.EASE_IN_OUT))
+        if turning:
+            _liste_anim["chev"] = (chevron, is_open)
         title = ft.Container(
-            ft.Row([ft.Icon(ft.Icons.EXPAND_MORE if key in _liste_open
-                            else ft.Icons.CHEVRON_RIGHT, color=fg),
+            ft.Row([chevron,
                     ft.Container(label, expand=True,
                                  alignment=ft.Alignment(0, 0)),
                     ft.Container(width=24)]) if drawer else label,
@@ -6739,13 +6750,12 @@ def main(page: ft.Page):
                     # Tiroir qui s'ouvre : lignes en cascade (retour
                     # user : animations partout).
                     row = ft.Container(
-                        row, opacity=0, offset=ft.Offset(0, -0.25),
+                        row, opacity=0, offset=ft.Offset(0, -0.3),
+                        visible=False,
                         animate_opacity=ft.Animation(
-                            180 + 30 * min(len(fresh), 8),
-                            ft.AnimationCurve.EASE_OUT),
+                            260, ft.AnimationCurve.EASE_OUT),
                         animate_offset=ft.Animation(
-                            180 + 30 * min(len(fresh), 8),
-                            ft.AnimationCurve.EASE_OUT))
+                            260, ft.AnimationCurve.EASE_OUT))
                     fresh.append(row)
                 liste_list_view.controls.append(row)
             liste_list_view.controls.append(_liste_drop_target(
@@ -6753,12 +6763,28 @@ def main(page: ft.Page):
                           tight=True), None))
         liste_path_text.value = os.path.basename(_liste_file["path"])
         page.update()
-        if _liste_anim["key"]:
-            _liste_anim["key"] = None
-            time.sleep(0.03)  # une frame à opacité 0 avant l'animation
-            for c in locals().get("fresh", []):
+        chev = _liste_anim.pop("chev", None)
+        _liste_anim["turn"] = None
+        fresh = locals().get("fresh", []) if _liste_anim["key"] else []
+        _liste_anim["key"] = None
+        if not (chev or fresh):
+            return
+
+        def _play():
+            # Le chevron tourne pendant que les lignes arrivent une à
+            # une, l'espace se remplit au fur et à mesure (retour user).
+            time.sleep(0.03)
+            if chev:
+                chev[0].rotate = ft.Rotate(chev[1] * math.pi / 2)
+                page.update()
+            for c in fresh:
+                c.visible = True
+                page.update()
+                time.sleep(0.02)
                 c.opacity, c.offset = 1, ft.Offset(0, 0)
-            page.update()
+                page.update()
+                time.sleep(0.07)
+        threading.Thread(target=_play, daemon=True).start()
 
     def _liste_reload(event=None):
         _liste_load()
@@ -7195,7 +7221,7 @@ def main(page: ft.Page):
         # Icône toujours dans la couleur de son onglet, atténuée hors
         # sélection : on repère l'onglet sans lire (retour user).
         tab["icon"].color = (accent if active
-                             else ft.Colors.with_opacity(0.6, accent))
+                             else ft.Colors.with_opacity(0.85, accent))
         tab["label"].color = WHITE if active else LIGHT_GREY
         tab["label"].weight = (ft.FontWeight.W_700 if active
                                else ft.FontWeight.NORMAL)
@@ -10654,49 +10680,15 @@ def main(page: ft.Page):
             ft.GestureDetector(term, on_scroll=_term_scroll, expand=True),
             expand=True, padding=4, on_hover=_term_hover)
         col = terminal_panel.content.controls
-        # Messages des actions à droite, séparés du shell / de Claude :
-        # ils n'écrasent plus ce qui est en cours dans le terminal.
-        def _split(c):
-            # Poignée glissable : largeur de la colonne des messages.
-            width_file = CONSTANTS.state_file(".terminal_msg_width.json")
-            c.expand = None
-            try:
-                with open(width_file, encoding="utf-8") as f:
-                    c.width = int(json.load(f))
-            except (OSError, ValueError, TypeError):
-                c.width = 420
-
-            def _drag(e):
-                c.width = max(150, min(1400, c.width - e.local_delta.x))
-                c.update()
-
-            def _drag_end(e):
-                try:
-                    with open(width_file, "w", encoding="utf-8") as f:
-                        json.dump(int(c.width), f)
-                except OSError:
-                    pass
-            handle = ft.GestureDetector(
-                ft.Container(ft.VerticalDivider(width=1), width=9),
-                mouse_cursor=ft.MouseCursor.RESIZE_LEFT_RIGHT,
-                on_horizontal_drag_update=_drag,
-                on_horizontal_drag_end=_drag_end)
-            shell_term["msgs"] = (handle, c)
-            return ft.Row([box, handle, c], expand=True, spacing=0,
-                          vertical_alignment=ft.CrossAxisAlignment.STRETCH)
-        box.expand = 3
-        col[:] = [_split(c) if getattr(c, "content", None) is terminal_output
+        # Plus de colonne de messages : les toasts les montrent et les
+        # erreurs ont un bouton Copier (retour user).
+        col[:] = [box if getattr(c, "content", None) is terminal_output
                   else c for c in col
                   if getattr(c, "content", None) is not terminal_input]
         shell_term["term"] = term
         shell_term["write"] = write
-        # Copier/Transférer portent sur la colonne des messages, pas sur
-        # le shell (retour user) : libellés ajustés + bouton pour
-        # afficher/masquer cette colonne.
-        terminal_copy_button.tooltip = "Copier les messages"
-        terminal_to_notepad_button.tooltip = (
-            "Transférer les messages vers le bloc-notes")
-        terminal_msgs_btn.visible = True
+        terminal_copy_button.visible = False
+        terminal_to_notepad_button.visible = False
         _apply_msgs_width()
 
     # Messages affichés par défaut, masqués automatiquement si la fenêtre
