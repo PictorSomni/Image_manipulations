@@ -6368,7 +6368,36 @@ def main(page: ft.Page):
 
     _liste_anim = {"key": None}
 
-    _liste_boxes, _liste_chevs = {}, {}
+    _liste_boxes, _liste_chevs, _liste_items = {}, {}, {}
+
+    def _liste_unfold(key):
+        """Ouvre un tiroir sur place, sans redessiner toute la liste
+        (retour user : les temps d'arrêt faisaient « chargement »)."""
+        box = _liste_boxes.get(key)
+        if box is None:
+            return
+        _liste_open.add(key)
+        choices = _liste_choices()
+        fresh = []
+        for k, (i, e) in enumerate(_liste_items.get(key, [])):
+            d = ft.Animation(260 + 60 * min(k, 10),
+                             ft.AnimationCurve.EASE_OUT)
+            fresh.append(ft.Container(
+                _liste_row(i, e, choices), opacity=0,
+                offset=ft.Offset(0, -0.3),
+                animate_opacity=d, animate_offset=d))
+        chev = _liste_chevs.get(key)
+        if chev is not None:
+            chev.rotate = ft.Rotate(math.pi / 2)
+        box.content.controls[:] = fresh
+        page.update()
+
+        def _show():
+            time.sleep(0.04)
+            for c in fresh:
+                c.opacity, c.offset = 1, ft.Offset(0, 0)
+            page.update()
+        threading.Thread(target=_show, daemon=True).start()
 
     def _liste_fold(key):
         """Replie un tiroir en animant ; renvoie la durée totale."""
@@ -6386,13 +6415,15 @@ def main(page: ft.Page):
             c.opacity, c.offset = 0, ft.Offset(0, -0.3)
         page.update()
         fade = 0.16 + 0.03 * min(len(rows), 8)
+        gone = list(rows)
 
         def _shrink():
             time.sleep(fade)
-            box.content.controls.clear()
-            page.update()
+            if box.content.controls == gone:   # pas rouvert entre-temps
+                box.content.controls.clear()
+                page.update()
         threading.Thread(target=_shrink, daemon=True).start()
-        return fade + 0.36
+        return fade
 
     def _liste_group_title(category, entry, first, drawer=False):
         key = (_liste_file["path"], category)
@@ -6406,19 +6437,16 @@ def main(page: ft.Page):
                 # Fermeture animée : lignes qui remontent, puis le
                 # tiroir se replie (retour user).
                 if key in _liste_open and key in _liste_boxes:
-                    wait = _liste_fold(key)
-                    threading.Timer(wait, _liste_render).start()
+                    _liste_fold(key)
                     return
-                # Un seul tiroir ouvert à la fois : l'autre se replie
-                # en animant avant que celui-ci s'ouvre.
-                others = [k for k in _liste_open if k[0] == key[0]]
-                wait = max([_liste_fold(k) for k in others] or [0])
-                _liste_open.add(key)
-                _liste_anim["key"] = key
-                _liste_anim["turn"] = key
-                if wait:
-                    threading.Timer(wait, _liste_render).start()
+                # Un seul tiroir ouvert : l'autre se replie pendant que
+                # celui-ci s'ouvre, en même temps, sans pause.
+                for k in [k for k in _liste_open if k[0] == key[0]]:
+                    _liste_fold(k)
+                if key in _liste_boxes:
+                    _liste_unfold(key)
                 else:
+                    _liste_open.add(key)
                     _liste_render()
                 return
             else:
@@ -6821,6 +6849,7 @@ def main(page: ft.Page):
             fresh = []
             _liste_boxes.clear()
             _liste_chevs.clear()
+            _liste_items.clear()
             box = None
             for i, e in rows:
                 group = str(e.get(_LISTE_GROUP_COLUMN, "")).strip()
@@ -6829,7 +6858,7 @@ def main(page: ft.Page):
                     liste_list_view.controls.append(
                         _liste_group_title(group, e, i, drawer))
                     box = None
-                    if drawer and key in _liste_open:
+                    if drawer:
                         # Tiroir = un bloc à taille animée : il s'ouvre
                         # et se ferme d'un seul mouvement fluide, sans
                         # pousser les catégories ligne par ligne.
@@ -6839,8 +6868,11 @@ def main(page: ft.Page):
                             animate_size=ft.Animation(
                                 320, ft.AnimationCurve.EASE_OUT))
                         _liste_boxes[key] = box
+                        _liste_items[key] = []
                         liste_list_view.controls.append(box)
                 last_group = group
+                if drawer and group:
+                    _liste_items[key].append((i, e))
                 if drawer and group and key not in _liste_open:
                     continue
                 row = _liste_row(i, e, choices)
