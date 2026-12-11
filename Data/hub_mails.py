@@ -966,6 +966,7 @@ def build(ui):
     hooks.update({"notify_client": notify_client,
                   "new_mail": new_mail,
                   "briefing_surface": briefing_surface,
+                  "briefing_view": briefing_view,
                   "briefing_refresh": briefing_refresh,
                   "mails_panel": mails_panel,
                   "toggle_mails": toggle_mails})

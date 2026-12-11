@@ -294,6 +294,8 @@ def build(ui):
                     for it in items:
                         if it["link"] in full:
                             it["full"] = full[it["link"]]
+                    same = ([i["link"] for i in items]
+                            == [i["link"] for i in actus_state["items"]])
                     actus_state["items"] = items
                     _actus_save_cache()
                     actus_status.value = (
@@ -301,7 +303,13 @@ def build(ui):
                     if items and actus_state["selected"] is None:
                         _actus_show(items[0])
                         return
+                    if same:
+                        # Rien de neuf : pas de re-rendu qui casse
+                        # l'animation d'entrée (retour user).
+                        page.update()
+                        return
                 _actus_render()
+                actus_state.get("cascade", lambda: None)()
 
             _run_task(_apply)
 
@@ -334,6 +342,7 @@ def build(ui):
     return {
         "_actus_refresh": _actus_refresh,
         "_actus_show": _actus_show,
+        "actus_list_view": actus_list_view,
         "actus_state": actus_state,
         "actus_surface": actus_surface,
     }

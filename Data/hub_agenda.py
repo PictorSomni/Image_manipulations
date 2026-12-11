@@ -852,6 +852,7 @@ def build(ui):
     return {
         "_agenda_rebuild": _agenda_rebuild,
         "_agenda_refresh": _agenda_refresh,
+        "agenda_grid": agenda_grid,
         "agenda_state": agenda_state,
         "agenda_surface": agenda_surface,
     }

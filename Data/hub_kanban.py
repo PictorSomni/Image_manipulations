@@ -1614,6 +1614,7 @@ def build(ui):
         "_kanban_refresh": _kanban_refresh,
         "_sync_label": _sync_label,
         "agenda_sync_veil": agenda_sync_veil,
+        "kanban_columns": kanban_columns,
         "kanban_state": kanban_state,
         "kanban_status": kanban_status,
         "kanban_surface": kanban_surface,

@@ -43,6 +43,7 @@ import subprocess
 import sys
 import shutil
 import tempfile
+import itertools
 import threading
 import webbrowser
 import zipfile
@@ -7300,6 +7301,7 @@ def main(page: ft.Page):
     _actus_refresh = _o["_actus_refresh"]
     _actus_show = _o["_actus_show"]
     actus_state = _o["actus_state"]
+    actus_list_view = _o["actus_list_view"]
     actus_surface = _o["actus_surface"]
 
     # → Data/hub_mails.py (briefing, mails, « commande prête »)
@@ -7318,6 +7320,7 @@ def main(page: ft.Page):
     _sync_label = _o["_sync_label"]
     agenda_sync_veil = _o["agenda_sync_veil"]
     kanban_state = _o["kanban_state"]
+    kanban_columns = _o["kanban_columns"]
     kanban_status = _o["kanban_status"]
     kanban_surface = _o["kanban_surface"]
 
@@ -7326,6 +7329,7 @@ def main(page: ft.Page):
     _agenda_rebuild = _o["_agenda_rebuild"]
     _agenda_refresh = _o["_agenda_refresh"]
     agenda_state = _o["agenda_state"]
+    agenda_grid = _o["agenda_grid"]
     agenda_surface = _o["agenda_surface"]
 
     # ─── Surfaces encore à construire (placeholders structurés) ──────────
@@ -7392,9 +7396,7 @@ def main(page: ft.Page):
                      "VerticalDivider", "Chip", "Dropdown", "TextField"}
 
     def _biggest_list(ctl):
-        """Zone de contenu à animer : la liste défilante (ListView,
-        GridView) la plus longue, sinon la plus longue liste qui n'est
-        pas une barre d'outils (boutons, textes)."""
+        """Règle générale : la liste défilante la plus longue."""
         scroll, other = [], []
 
         def walk(c, depth):
@@ -7413,50 +7415,94 @@ def main(page: ft.Page):
                     walk(k, depth + 1)
             walk(getattr(c, "content", None), depth + 1)
         walk(ctl, 0)
-        # Une ListView à un seul bloc (briefing) : on descend dedans.
         pool = [k for k in scroll if len(k) > 1] or other
-        return max(pool, key=len, default=None)
+        return max(pool, key=len, default=None) or []
+
+    def _flat(ctls):
+        """Déplie les rangées (ResponsiveRow, colonnes de tuiles) pour
+        animer chaque tuile, pas le bloc entier (retour user)."""
+        out = []
+        for c in ctls:
+            kids = getattr(c, "controls", None)
+            if (type(c).__name__ in ("ResponsiveRow", "Column", "Row")
+                    and isinstance(kids, list) and len(kids) > 1):
+                out += _flat(kids)
+            else:
+                out.append(c)
+        return out
 
     def _cascade_target(key):
-        """Contenu à animer pour un onglet ; règle générale sinon."""
+        """Éléments à animer, dans l'ordre d'apparition, par onglet."""
         if key == "files":
             return (files_grid if files_grid.visible
                     else files_list).controls
+        if key == "kanban":
+            # Toutes les colonnes ensemble, carte par carte (rang par
+            # rang), pas seulement « Terminé ».
+            cols = [lv.controls for lv in kanban_columns.values()]
+            return [c for rank in itertools.zip_longest(*cols)
+                    for c in rank if c is not None]
+        if key == "agenda":
+            # Cases du calendrier (avec leurs tuiles), pas l'en-tête.
+            return [cell for row in agenda_grid.controls[1:]
+                    for cell in getattr(row, "controls", [])]
+        if key == "briefing":
+            return _flat(_mails["briefing_view"].controls)
         if key == "liste":
-            # ponytail: la cascade laissait la liste vide (Flet), simple
-            # fondu d'entrée pour l'instant.
-            return None
-        if key == "ia":
-            return None
+            return (list(liste_chips_row.controls)
+                    + list(liste_list_view.controls))
+        if key == "actus":
+            return actus_list_view.controls
         return _biggest_list(center.content)
 
-    def _cascade_in(controls):
-        """Les éléments apparaissent un à un en descendant (comme les
-        listes, retour user). Deux mises à jour séparées, sinon Flutter
-        fusionne et rien ne bouge."""
-        # ponytail: 14 premiers seulement, le reste est hors écran.
+    def _cascade_hide(controls, limit=40):
+        """1re moitié : éléments cachés au-dessus de leur place, SANS
+        mise à jour (l'appelant la fait, en même temps que le reste,
+        sinon on voit tout puis tout disparaît — retour user)."""
         items = []
-        for c in (controls or [])[:14]:
+        for c in (controls or [])[:limit]:
             # DragTarget & co n'ont pas d'offset : on anime leur contenu.
             while c is not None and not hasattr(c, "offset"):
                 c = getattr(c, "content", None)
             if c is not None:
                 items.append(c)
-        if len(items) < 2:
-            return
         instant = ft.Animation(1)
         for c in items:
             # Pas de None : Flet perdait alors la 2e mise à jour et la
             # liste restait invisible.
             c.animate_opacity = c.animate_offset = instant
             c.opacity, c.offset = 0, ft.Offset(0, -0.15)
-        page.update()
-        time.sleep(0.06)
+        return items
+
+    def _cascade_show(items, delay=0.05):
+        """2e moitié, dans un thread : apparition étagée. L'opacité
+        monte avec le mouvement (EASE_IN), pas avant (retour user)."""
+        time.sleep(delay)
         for k, c in enumerate(items):
-            d = ft.Animation(CONSTANTS.cascade_ms(k), ft.AnimationCurve.EASE_OUT)
-            c.animate_opacity = c.animate_offset = d
+            ms = CONSTANTS.cascade_ms(k)
+            c.animate_opacity = ft.Animation(ms,
+                                             ft.AnimationCurve.EASE_IN)
+            c.animate_offset = ft.Animation(ms,
+                                            ft.AnimationCurve.EASE_OUT)
             c.opacity, c.offset = 1, ft.Offset(0, 0)
+        try:
+            page.update()
+        except Exception:
+            pass
+
+    def _cascade_in(controls):
+        """Cache puis fait apparaître (contenu arrivé après coup)."""
+        items = _cascade_hide(controls)
         page.update()
+        threading.Thread(target=_cascade_show, args=(items,),
+                         daemon=True).start()
+
+    _mails["cascade"] = _cascade_in
+    _mails["flat"] = _flat
+    _mails["shown"] = lambda: state.get("surface") == "briefing"
+    actus_state["cascade"] = lambda: (
+        state.get("surface") == "actus"
+        and _cascade_in(actus_list_view.controls))
 
     def _select_surface(key):
         # Fondu d'entrée : nouvelle surface posée à opacité 0 sans
@@ -7466,7 +7512,12 @@ def main(page: ft.Page):
         state["surface"] = key
         center.content = surface_content[key]
         if fade:
-            center.animate_opacity = center.animate_offset = None
+            try:
+                items = _cascade_hide(_cascade_target(key))
+            except Exception:   # animation seulement, jamais bloquant
+                items = []
+            center.animate_opacity = center.animate_offset = (
+                ft.Animation(1))
             center.opacity, center.offset = 0, ft.Offset(0, 0.02)
             try:
                 center.update()
@@ -7476,16 +7527,13 @@ def main(page: ft.Page):
 
             def _fade_in():
                 # Mise à jour séparée, sinon Flutter fusionne et rien ne
-                # s'anime (retour user).
-                time.sleep(0.03)
+                # s'anime (retour user). Surface et éléments entrent
+                # ensemble.
+                time.sleep(0.04)
                 center.animate_opacity = center.animate_offset = (
                     ft.Animation(220, ft.AnimationCurve.EASE_OUT))
                 center.opacity, center.offset = 1, ft.Offset(0, 0)
-                center.update()
-                try:
-                    _cascade_in(_cascade_target(key))
-                except Exception:   # animation seulement, jamais bloquant
-                    pass
+                _cascade_show(items, 0)
             threading.Thread(target=_fade_in, daemon=True).start()
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
