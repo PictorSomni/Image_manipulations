@@ -6369,6 +6369,38 @@ def main(page: ft.Page):
     _liste_anim = {"key": None}
 
     _liste_boxes, _liste_chevs = {}, {}
+    # ponytail: hauteur de ligne estimée pour animer le tiroir ; libérée
+    # après l'ouverture, à mesurer si les lignes changent de taille.
+    _LISTE_ROW_H = 46
+
+    def _liste_fold(key):
+        """Replie un tiroir en animant ; renvoie la durée totale."""
+        box = _liste_boxes.get(key)
+        _liste_open.discard(key)
+        chev = _liste_chevs.get(key)
+        if chev is not None:
+            chev.rotate = ft.Rotate(0)
+        if box is None:
+            return 0
+        rows = box.content.controls
+        for k, c in enumerate(reversed(rows)):
+            d = ft.Animation(160 + 30 * min(k, 8), ft.AnimationCurve.EASE_IN)
+            c.animate_opacity = c.animate_offset = d
+            c.opacity, c.offset = 0, ft.Offset(0, -0.3)
+        page.update()
+        fade = 0.16 + 0.03 * min(len(rows), 8)
+
+        def _shrink():
+            time.sleep(fade)
+            box.animate = None
+            box.height = _LISTE_ROW_H * len(rows)
+            page.update()
+            time.sleep(0.03)
+            box.animate = ft.Animation(260, ft.AnimationCurve.EASE_IN_OUT)
+            box.height = 0
+            page.update()
+        threading.Thread(target=_shrink, daemon=True).start()
+        return fade + 0.3
 
     def _liste_group_title(category, entry, first, drawer=False):
         key = (_liste_file["path"], category)
@@ -6379,34 +6411,24 @@ def main(page: ft.Page):
                 liste_quick_cat_field.data = category
                 liste_quick_cat_field.value = category
             if drawer:
-                box = _liste_boxes.get(key)
-                if key in _liste_open and box is not None:
-                    # Fermeture : le tiroir remonte (taille animée) et
-                    # le chevron revient, puis on redessine (retour user).
-                    _liste_open.discard(key)
-                    rows = box.content.controls
-                    for k, c in enumerate(reversed(rows)):
-                        d = ft.Animation(180 + 40 * min(k, 8),
-                                         ft.AnimationCurve.EASE_IN)
-                        c.animate_opacity = c.animate_offset = d
-                        c.opacity, c.offset = 0, ft.Offset(0, -0.3)
-                    chev = _liste_chevs.get(key)
-                    if chev is not None:
-                        chev.rotate = ft.Rotate(0)
-                    page.update()
-                    wait = 0.2 + 0.04 * min(len(rows), 8)
+                # Fermeture animée : lignes qui remontent, puis le
+                # tiroir se replie (retour user).
+                if key in _liste_open and key in _liste_boxes:
+                    wait = _liste_fold(key)
                     threading.Timer(wait, _liste_render).start()
                     return
-                # Un seul tiroir ouvert à la fois (retour user : plus
-                # lisible, pas besoin de défiler).
-                was_open = key in _liste_open
-                _liste_open.difference_update(
-                    {k for k in _liste_open if k[0] == key[0]})
-                if not was_open:
-                    _liste_open.add(key)
-                _liste_anim["key"] = key if key in _liste_open else None
+                # Un seul tiroir ouvert à la fois : l'autre se replie
+                # en animant avant que celui-ci s'ouvre.
+                others = [k for k in _liste_open if k[0] == key[0]]
+                wait = max([_liste_fold(k) for k in others] or [0])
+                _liste_open.add(key)
+                _liste_anim["key"] = key
                 _liste_anim["turn"] = key
-                _liste_render()
+                if wait:
+                    threading.Timer(wait, _liste_render).start()
+                else:
+                    _liste_render()
+                return
             else:
                 page.update()
         # En-tête plein et texte foncé, lignes neutres (retour user : le
@@ -6822,8 +6844,8 @@ def main(page: ft.Page):
                         box = ft.Container(
                             ft.Column(spacing=4),
                             clip_behavior=ft.ClipBehavior.HARD_EDGE,
-                            animate_size=ft.Animation(
-                                250, ft.AnimationCurve.EASE_OUT))
+                            height=0 if key == _liste_anim["key"]
+                            else None)
                         _liste_boxes[key] = box
                         liste_list_view.controls.append(box)
                 last_group = group
@@ -6867,12 +6889,20 @@ def main(page: ft.Page):
             if chev:
                 chev[0].rotate = ft.Rotate(chev[1] * math.pi / 2)
             if box is not None:
+                # L'espace s'ouvre d'abord, les lignes arrivent ensuite
+                # (retour user). Hauteur estimée puis libérée.
                 box.content.controls.extend(fresh)
+                box.animate = ft.Animation(280, ft.AnimationCurve.EASE_OUT)
+                box.height = _LISTE_ROW_H * len(fresh)
             page.update()
-            time.sleep(0.05)
+            time.sleep(0.28 if box is not None else 0.05)
             for c in fresh:
                 c.opacity, c.offset = 1, ft.Offset(0, 0)
             if fresh:
+                page.update()
+            if box is not None:
+                time.sleep(0.9)
+                box.animate, box.height = None, None
                 page.update()
         threading.Thread(target=_play, daemon=True).start()
 
@@ -7331,9 +7361,17 @@ def main(page: ft.Page):
                 center.update()
             except Exception:   # pas encore monté
                 pass
-            center.animate_opacity = center.animate_offset = ft.Animation(
-                200, ft.AnimationCurve.EASE_OUT)
-            center.opacity, center.offset = 1, ft.Offset(0, 0)
+
+
+            def _fade_in():
+                # Mise à jour séparée, sinon Flutter fusionne et rien ne
+                # s'anime (retour user).
+                time.sleep(0.03)
+                center.animate_opacity = center.animate_offset = (
+                    ft.Animation(220, ft.AnimationCurve.EASE_OUT))
+                center.opacity, center.offset = 1, ft.Offset(0, 0)
+                center.update()
+            threading.Thread(target=_fade_in, daemon=True).start()
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
             # rafraîchis en fond.
