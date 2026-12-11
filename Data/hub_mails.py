@@ -680,13 +680,18 @@ def build(ui):
         yellow = CONSTANTS.COLOR_VIOLET
         result = ft.Column(spacing=4, tight=True)
 
+        def _tint(btn, color, fill=0.12):
+            btn.bgcolor = ft.Colors.with_opacity(fill, color)
+            btn.border = ft.Border.all(1.5, color)
+            btn.content.color = color
+
         def _pick(e, i):
             for j, btn in enumerate(buttons):
-                btn.disabled = True
+                btn.on_click = None
                 if j == q["answer"]:
-                    btn.bgcolor = CONSTANTS.COLOR_GREEN
+                    _tint(btn, CONSTANTS.COLOR_GREEN, 0.25)
                 elif j == i:
-                    btn.bgcolor = CONSTANTS.COLOR_RED
+                    _tint(btn, CONSTANTS.COLOR_RED, 0.25)
             ok = i == q["answer"]
             result.controls = [
                 ft.Text("Bravo !" if ok else "C'était : "
@@ -694,13 +699,19 @@ def build(ui):
                         weight=ft.FontWeight.W_500),
                 ft.Text(q.get("explain", ""), color=LIGHT_GREY)]
             page.update()
-        # Une couleur par réponse, texte foncé (lisible, plus gai).
-        tints = [CONSTANTS.COLOR_BLUE_LIGHT, CONSTANTS.COLOR_MINT,
-                 CONSTANTS.COLOR_YELLOW, CONSTANTS.COLOR_PINK]
-        buttons = [ft.Button(c, color=DARK, bgcolor=tints[i % 4],
-                             height=44,
-                             on_click=lambda e, i=i: _pick(e, i))
-                   for i, c in enumerate(q["choices"])]
+        # Style des tuiles : fond ténu + contour saturé, une seule
+        # couleur pour toutes les réponses (retour user).
+        buttons = []
+        for i, c in enumerate(q["choices"]):
+            btn = ft.Container(
+                ft.Text(c, color=yellow, size=13,
+                        text_align=ft.TextAlign.CENTER),
+                padding=ft.Padding(10, 6, 10, 6),
+                border_radius=CONSTANTS.BUTTON_RADIUS, ink=True,
+                alignment=ft.Alignment.CENTER,
+                on_click=lambda e, i=i: _pick(e, i))
+            _tint(btn, yellow)
+            buttons.append(btn)
         for btn in buttons:
             btn.col = {"xs": 12, "sm": 6}
         # Énoncé à gauche, réponses à droite : toute la largeur sert
@@ -713,9 +724,9 @@ def build(ui):
                                weight=ft.FontWeight.W_500),
                        ft.Text(q["q"], color=WHITE,
                                size=CONSTANTS.TEXT_LG), result],
-                      spacing=8, col={"xs": 12, "md": 5}),
+                      spacing=8, col={"xs": 12, "md": 7}),
             ft.ResponsiveRow(buttons, spacing=8, run_spacing=8,
-                             col={"xs": 12, "md": 7})],
+                             col={"xs": 12, "md": 5})],
             spacing=16, run_spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.CENTER)])
 

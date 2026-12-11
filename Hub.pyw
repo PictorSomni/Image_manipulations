@@ -6370,6 +6370,16 @@ def main(page: ft.Page):
 
     _liste_boxes, _liste_chevs, _liste_items = {}, {}, {}
 
+    def _turn(chev, angle):
+        """Tourne un chevron ; Flet sur Mac peut le geler (crash vu par
+        l'user) : le tiroir doit s'ouvrir quand même."""
+        if chev is None:
+            return
+        try:
+            chev.rotate = ft.Rotate(angle)
+        except RuntimeError:   # ponytail: chevron figé, tiroir OK
+            pass
+
     def _liste_unfold(key):
         """Ouvre un tiroir sur place, sans redessiner toute la liste
         (retour user : les temps d'arrêt faisaient « chargement »)."""
@@ -6386,9 +6396,7 @@ def main(page: ft.Page):
                 _liste_row(i, e, choices), opacity=0,
                 offset=ft.Offset(0, -0.3),
                 animate_opacity=d, animate_offset=d))
-        chev = _liste_chevs.get(key)
-        if chev is not None:
-            chev.rotate = ft.Rotate(math.pi / 2)
+        _turn(_liste_chevs.get(key), math.pi / 2)
         box.content.controls[:] = fresh
         page.update()
 
@@ -6408,9 +6416,7 @@ def main(page: ft.Page):
         """Replie un tiroir en animant ; renvoie la durée totale."""
         box = _liste_boxes.get(key)
         _liste_open.discard(key)
-        chev = _liste_chevs.get(key)
-        if chev is not None:
-            chev.rotate = ft.Rotate(0)
+        _turn(_liste_chevs.get(key), 0)
         if box is None:
             return 0
         rows = box.content.controls
@@ -6922,7 +6928,7 @@ def main(page: ft.Page):
             # apparaissent en cascade (durées étagées).
             time.sleep(0.03)
             if chev:
-                chev[0].rotate = ft.Rotate(chev[1] * math.pi / 2)
+                _turn(chev[0], chev[1] * math.pi / 2)
             if box is not None:
                 # L'espace s'ouvre d'abord, les lignes arrivent ensuite
                 # (retour user). Hauteur estimée puis libérée.
@@ -7380,35 +7386,72 @@ def main(page: ft.Page):
         except Exception:
             pass
 
-    def _biggest_list(ctl, depth=0):
-        """Plus longue liste visible (grille, colonne…) sous ctl."""
-        best = None
-        kids = getattr(ctl, "controls", None)
-        if isinstance(kids, list) and len(kids) > 1:
-            best = kids
-        if depth < 12:
-            for c in (kids if isinstance(kids, list) else []) + [
-                    getattr(ctl, "content", None)]:
-                if c is None or getattr(c, "visible", True) is False:
-                    continue
-                sub = _biggest_list(c, depth + 1)
-                if sub and len(sub) > len(best or []):
-                    best = sub
-        return best
+    _CASCADE_SKIP = {"Text", "IconButton", "Button", "TextButton",
+                     "Icon", "OutlinedButton", "FilledButton",
+                     "CupertinoSlidingSegmentedButton", "Divider",
+                     "VerticalDivider", "Chip", "Dropdown", "TextField"}
+
+    def _biggest_list(ctl):
+        """Zone de contenu à animer : la liste défilante (ListView,
+        GridView) la plus longue, sinon la plus longue liste qui n'est
+        pas une barre d'outils (boutons, textes)."""
+        scroll, other = [], []
+
+        def walk(c, depth):
+            if c is None or depth > 14 or getattr(c, "visible",
+                                                  True) is False:
+                return
+            kids = getattr(c, "controls", None)
+            if isinstance(kids, list):
+                if type(c).__name__ in ("ListView", "GridView"):
+                    scroll.append(kids)
+                elif len(kids) > 1 and sum(
+                        type(k).__name__ in _CASCADE_SKIP
+                        for k in kids) * 2 < len(kids):
+                    other.append(kids)
+                for k in kids:
+                    walk(k, depth + 1)
+            walk(getattr(c, "content", None), depth + 1)
+        walk(ctl, 0)
+        # Une ListView à un seul bloc (briefing) : on descend dedans.
+        pool = [k for k in scroll if len(k) > 1] or other
+        return max(pool, key=len, default=None)
+
+    def _cascade_target(key):
+        """Contenu à animer pour un onglet ; règle générale sinon."""
+        if key == "files":
+            return (files_grid if files_grid.visible
+                    else files_list).controls
+        if key == "liste":
+            # ponytail: la cascade laissait la liste vide (Flet), simple
+            # fondu d'entrée pour l'instant.
+            return None
+        if key == "ia":
+            return None
+        return _biggest_list(center.content)
 
     def _cascade_in(controls):
         """Les éléments apparaissent un à un en descendant (comme les
         listes, retour user). Deux mises à jour séparées, sinon Flutter
         fusionne et rien ne bouge."""
         # ponytail: 14 premiers seulement, le reste est hors écran.
-        items = [c for c in (controls or [])[:14] if hasattr(c, "offset")]
+        items = []
+        for c in (controls or [])[:14]:
+            # DragTarget & co n'ont pas d'offset : on anime leur contenu.
+            while c is not None and not hasattr(c, "offset"):
+                c = getattr(c, "content", None)
+            if c is not None:
+                items.append(c)
         if len(items) < 2:
             return
+        instant = ft.Animation(1)
         for c in items:
-            c.animate_opacity = c.animate_offset = None
+            # Pas de None : Flet perdait alors la 2e mise à jour et la
+            # liste restait invisible.
+            c.animate_opacity = c.animate_offset = instant
             c.opacity, c.offset = 0, ft.Offset(0, -0.15)
         page.update()
-        time.sleep(0.03)
+        time.sleep(0.06)
         for k, c in enumerate(items):
             d = ft.Animation(CONSTANTS.cascade_ms(k), ft.AnimationCurve.EASE_OUT)
             c.animate_opacity = c.animate_offset = d
@@ -7440,7 +7483,7 @@ def main(page: ft.Page):
                 center.opacity, center.offset = 1, ft.Offset(0, 0)
                 center.update()
                 try:
-                    _cascade_in(_biggest_list(center.content))
+                    _cascade_in(_cascade_target(key))
                 except Exception:   # animation seulement, jamais bloquant
                     pass
             threading.Thread(target=_fade_in, daemon=True).start()
