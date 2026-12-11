@@ -3250,6 +3250,7 @@ def main(page: ft.Page):
         files_path.value = path
         _add_recent(path)
         create_file_btn.disabled = False
+        create_list_btn.disabled = False
         selected.clear()
         # Une recherche périmée après une action (suppression, déplacement,
         # outil lancé sur les résultats...) masquerait le contenu rechargé :
@@ -5178,6 +5179,39 @@ def main(page: ft.Page):
         "Créer un fichier dans le dossier ouvert",
         disabled=not state["folder"])
 
+    def _create_list_here(event=None):
+        """Liste .json dans le dossier ouvert, ouverte dans Liste."""
+        folder = state["folder"]
+        if not folder:
+            return
+
+        def _on_confirm(name):
+            if not name:
+                return
+            if not name.endswith(".json"):
+                name += ".json"
+            path = _unique_dest(folder, name)
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump([], f)
+            except OSError:
+                return
+            _navigate(folder)
+            _liste_file["path"] = path
+            liste_search_field.value = ""
+            liste_search["value"] = ""
+            _liste_reload()
+            _select_surface("liste")
+
+        ui_helpers.text_prompt_dialog(
+            page, "Créer une liste ici", _on_confirm, _KEYPAD_COLORS,
+            hint_text="liste.json", confirm_label="Créer")
+
+    create_list_btn = _bar_icon_btn(
+        ft.Icons.PLAYLIST_ADD, ICON_ACTION, _create_list_here,
+        "Créer une liste dans le dossier ouvert",
+        disabled=not state["folder"])
+
     open_menu_btn = ft.TextButton(
         content=ft.Row([
             ft.Icon(ft.Icons.FOLDER_OPEN_OUTLINED, color=ICON_ACTION,
@@ -5479,6 +5513,7 @@ def main(page: ft.Page):
         ft.Container(ft.VerticalDivider(color=LIGHT_GREY),
                     height=CONSTANTS.HUB_TOOLBAR_H),
         create_file_btn,
+        create_list_btn,
     ], spacing=8)
 
     _LAUNCHER_MENU_TOOLS = [
@@ -7239,49 +7274,6 @@ def main(page: ft.Page):
         _liste_reload()
         _select_surface("liste")
 
-    async def _liste_new_file(event):
-        folder = await ft.FilePicker().get_directory_path(
-            dialog_title="Dossier pour le nouveau fichier .json",
-            initial_directory=state["folder"] or None)
-        if not folder:
-            return
-        name_field = ft.TextField(
-            label="Nom du fichier", value="liste.json", autofocus=True,
-            width=280, bgcolor=DARK,
-            border=CONSTANTS.input_border(GREY), color=WHITE)
-
-        def _cancel(event):
-            dlg.open = False
-            page.update()
-
-        def _confirm(event):
-            name = (name_field.value or "").strip() or "liste.json"
-            if not name.endswith(".json"):
-                name += ".json"
-            path = _unique_dest(folder, name)
-            try:
-                with open(path, "w", encoding="utf-8") as f:
-                    json.dump([], f)
-            except OSError:
-                pass
-            _liste_file["path"] = path
-            liste_search_field.value = ""
-            liste_search["value"] = ""
-            dlg.open = False
-            page.update()
-            _liste_reload()
-
-        name_field.on_submit = _confirm  # ENTER valide (retour user)
-
-        dlg = _dialog(
-            title=ft.Text("Nouveau fichier JSON", size=CONSTANTS.TEXT_SM, color=WHITE),
-            content=name_field,
-            actions=[_dlg_btn("Annuler", "cancel", on_click=_cancel),
-                     _dlg_btn("Créer", "primary", on_click=_confirm)],
-        )
-        ui_helpers.show_dialog(page, dlg)
-        _run_task(_focus_dialog_field, name_field)
-
     liste_surface = ft.Column([
         ft.Container(
             # Recherche d'abord (extensible), nom puis les boutons tout à
@@ -7293,10 +7285,6 @@ def main(page: ft.Page):
                 liste_path_text,
                 liste_back_to_todo_btn,
                 liste_mode_dd,
-                ft.IconButton(ft.Icons.NOTE_ADD_OUTLINED, **SQUARE_BTN,
-                             icon_color=SURFACE_ACCENT["liste"],
-                             icon_size=CONSTANTS.ICON_SM, tooltip="Nouveau fichier .json",
-                             on_click=_liste_new_file),
                 liste_trash_btn,
                 ft.IconButton(ft.Icons.REFRESH, **SQUARE_BTN,
                              icon_color=SURFACE_ACCENT["liste"],
