@@ -9496,19 +9496,15 @@ def main(page: ft.Page):
                    for t in tools if t}
         names = [n for n in _SUGGESTIONS[_selection_kind()] if n in by_name]
         names.sort(key=lambda n: -_action_usage.get(n, 0))
-        # Sur une ligne (retour user), comme des puces.
-        chips = [ft.OutlinedButton(
-            content=ft.Row([ft.Icon(by_name[n][1], color=by_name[n][2],
-                                    size=CONSTANTS.ICON_SM),
-                            ft.Text(n, color=WHITE,
-                                    size=CONSTANTS.TEXT_SM)],
-                           spacing=6, tight=True),
-            style=ft.ButtonStyle(side=ft.BorderSide(1.5, by_name[n][2])),
+        # Icônes seules sur une ligne, nom en infobulle (retour user).
+        chips = [ft.IconButton(
+            by_name[n][1], icon_color=by_name[n][2], tooltip=n,
             on_click=_count_action(n, by_name[n][3]))
             for n in names[:6]]
         return _category_block(_category_header("Suggestions", MINT),
-                               ft.Row(chips, wrap=True, spacing=8,
-                                      run_spacing=8), MINT)
+                               ft.Row(chips, spacing=8,
+                                      alignment=ft.MainAxisAlignment.CENTER),
+                               MINT)
 
     def _actions_all():
         # Fichier toujours tout en haut (retour user).
