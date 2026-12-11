@@ -701,11 +701,13 @@ def build(ui):
             page.update()
         # Boutons neutres gris foncé / gris clair avec contour, fond qui
         # s'éclaircit au survol comme les lignes du briefing (retour user).
-        neutral = ft.Colors.with_opacity(0.85, LIGHT_GREY)
+        neutral = WHITE
 
         def _hover(e):
             e.control.bgcolor = ft.Colors.with_opacity(
-                0.22 if e.data in (True, "true") else 0.08, WHITE)
+                0.6 if e.data in (True, "true") else 0.85, ft.Colors.BLACK)
+            if e.data in (True, "true"):
+                e.control.bgcolor = ft.Colors.with_opacity(0.18, WHITE)
             e.control.update()
 
         buttons = []
@@ -720,7 +722,7 @@ def build(ui):
                 on_hover=_hover,
                 on_click=lambda e, i=i: _pick(e, i))
             _tint(btn, neutral, 0)
-            btn.bgcolor = ft.Colors.with_opacity(0.08, WHITE)
+            btn.bgcolor = ft.Colors.with_opacity(0.85, ft.Colors.BLACK)
             buttons.append(btn)
         for btn in buttons:
             btn.col = {"xs": 12, "sm": 6}
