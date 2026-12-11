@@ -80,12 +80,32 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
   background: var(--blue); animation: slide 1.2s ease-in-out infinite; }
 @keyframes slide { from { margin-left: -30%; } to { margin-left: 100%; } }
 /* Téléphone : boutons rangés dans un tiroir, ouvert par « Outils ». */
-#drawer { display: none; }
-/* Paysage (voiture) : même tiroir, plus de place pour le texte. */
-@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
-  #drawer { display: inline-block; }
-  header:not(.open) > button { display: none; }
-}
+/* Tiroir partout (iPad compris) : état mémorisé, ouverture animée. */
+/* Messages : arrivée douce en cascade + liseré coloré par type. */
+#log > * { animation: msgIn .36s cubic-bezier(.2,.8,.2,1) backwards;
+  animation-delay: calc(min(var(--i, 0), 12) * 40ms); }
+@keyframes msgIn { from { opacity: 0; transform: translateY(10px); } }
+.m.user { border-right: 3px solid var(--blue); }
+.m.text { border-left: 3px solid var(--green); }
+.m.tool { border-left: 3px solid var(--orange); }
+.m.think { border-left: 3px solid #ffffff33; }
+#drawer { grid-column: 1 / -1; display: flex; align-items: center;
+  gap: 8px; min-height: 40px; padding: 8px 12px; font-weight: 700;
+  color: var(--blue); background: color-mix(in srgb, var(--blue) 16%,
+  transparent); border-bottom: 3px solid var(--blue);
+  border-radius: 8px 8px 0 0; white-space: nowrap; }
+#drawer b { flex: 1; text-align: left; }
+#drawer .chev { transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+header.open #drawer .chev { transform: rotate(90deg); }
+#tools { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1); }
+header.open #tools { grid-template-rows: 1fr; }
+#tools > div { overflow: hidden; display: grid; gap: 6px; min-height: 0;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+header.open #tools button { animation: drIn .34s cubic-bezier(.2,.8,.2,1)
+  backwards; animation-delay: calc(var(--i, 0) * 28ms + 60ms); }
+@keyframes drIn { from { opacity: 0; transform: translateY(-10px)
+  scale(.96); } }
 .ask { margin: 6px 0; color: var(--text); }
 .tool .ask button { background: var(--blue); color: #10141a; border: none;
   font-weight: 600; }
@@ -150,8 +170,11 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
   <div id="ctx"><span id="ctxt">Contexte : …</span>
     <div class="bar"><i id="ctxb" style="width: 0"></i></div>
     <button class="k-bd" onclick="compact()"><span class="ms">compress</span> Compacter</button>
-    <button id="drawer" onclick="drawer()"><span class="ms">menu</span></button></div>
+</div>
+  <button id="drawer" onclick="drawer()"><span class="ms">build</span>
+    <b>Outils</b><span class="ms chev">chevron_right</span></button>
   <div id="upd"></div>
+  <div id="tools"><div>
   <button class="k-red" onclick="key('stop')"><span class="ms">stop</span> Stop</button>
   <button class="k-yel" onclick="grill()"><span class="ms">lightbulb</span> Brainstorming</button>
   <button id="tts" class="k-vio" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
@@ -161,6 +184,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
   <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
+  </div></div>
 </header>
 <main class="hide" id="log"></main>
 <div id="busy" class="hide"><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
@@ -220,6 +244,7 @@ async function login() {
 
 const pending = {};  // messages en file pendant que Claude travaille
 let follow = 0;  // après un envoi : le fil suit, même si on était plus haut
+let burst = 0;
 function add(cls, text) {
   const near = log.scrollHeight - log.scrollTop - log.clientHeight < 80
     || Date.now() - follow < 20000;
@@ -230,6 +255,9 @@ function add(cls, text) {
       ">": "&gt;"})[c]).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
       .replace(/`([^`]+)`/g, "<code>$1</code>");
   else el.textContent = text;
+  // Rafale (historique) : cascade ; message isolé : arrivée directe.
+  if (!burst++) queueMicrotask(() => { burst = 0; });
+  el.style.setProperty("--i", burst - 1);
   log.append(el);
   if (near) log.scrollTop = log.scrollHeight;
   return el;
@@ -502,15 +530,24 @@ function shell() {
   grow(); m.focus();
 }
 
+const SMALL = matchMedia(
+  "(max-width: 700px), (orientation: landscape) and (max-height: 500px)");
 function drawer(open) {
   const hd = document.querySelector("header");
   hd.classList.toggle("open", open);
-  $("drawer").firstChild.textContent = hd.classList.contains("open") ?
-    "close" : "menu";
+  const on = hd.classList.contains("open");
+  try { localStorage.setItem("drawer", on ? "1" : "0"); } catch (e) {}
 }
-// Une action choisie referme le tiroir.
+{ // État mémorisé ; par défaut ouvert sur grand écran (iPad, Mac).
+  let v = null;
+  try { v = localStorage.getItem("drawer"); } catch (e) {}
+  document.querySelectorAll("#tools button").forEach((b, i) =>
+    b.style.setProperty("--i", i));
+  drawer(v === null ? !SMALL.matches : v === "1");
+}
+// Une action choisie referme le tiroir (petit écran seulement).
 document.querySelector("header").addEventListener("click", e => {
-  if (e.target.closest("header > button")) drawer(false);
+  if (SMALL.matches && e.target.closest("#tools button")) drawer(false);
 });
 
 function grow() {
