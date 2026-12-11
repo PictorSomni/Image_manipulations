@@ -587,7 +587,9 @@ def build(ui):
         for k, (label, icon, _m, _h) in enumerate(claude_presets)]
     for _k, _b in enumerate(claude_mode_buttons):
         _b.style = _mode_style(False)
-    claude_side = ft.Column(claude_mode_buttons, spacing=6,
+    # ft.Button n'a pas d'offset : cadres pour la cascade.
+    claude_wraps = [ft.Container(b) for b in claude_mode_buttons]
+    claude_side = ft.Column(claude_wraps, spacing=6,
                             scroll=ft.ScrollMode.AUTO)
     # Images : même principe, le mode d'abord. Les modes « préréglés »
     # travaillent sur l'image jointe ; le texte tapé précise la demande.
@@ -659,13 +661,14 @@ def build(ui):
         for k, (label, icon, *_r) in enumerate(image_presets)]
     for _b in image_mode_buttons:
         _b.style = _mode_style(False, BLUE)
+    image_wraps = [ft.Container(b) for b in image_mode_buttons]
     ai_input_field.on_submit = _image_submit
     ai_send_button.on_click = _image_submit
     ai_input_field.hint_text = "Choisis un mode à gauche"
     ai_input_field.disabled = ai_send_button.disabled = True
     ai_send_button.icon_color = GREY
     image_side = ft.Column(
-        [*image_mode_buttons,
+        [*image_wraps,
          ft.Container(ft.Divider(height=1, color=GREY), width=190,
                       padding=ft.Padding(0, 6, 0, 6)),
          ai_retouch_button, ai_nb3_button, ai_copy_folder_button,
@@ -763,6 +766,5 @@ def build(ui):
         "_ai_generate": _ai_generate,
         "ia_surface": ia_surface,
         # Cascade : boutons image un par un, puis texte (retour user).
-        "ia_cascade": lambda: [*image_mode_buttons,
-                               *claude_mode_buttons],
+        "ia_cascade": lambda: [*image_wraps, *claude_wraps],
     }

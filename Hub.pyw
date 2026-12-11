@@ -4135,7 +4135,9 @@ def main(page: ft.Page):
         return _click
 
     def _viewer_zoom_reset():
-        viewer_zoom["level"] = 1.0
+        # Un cran dézoomé par défaut : les bords ne passent plus sous les
+        # barres du visionneur (retour user).
+        viewer_zoom["level"] = round(1.0 - _VIEWER_ZOOM_STEP, 2)
         _apply_viewer_zoom()
 
     def _update_viewer():
@@ -6418,7 +6420,7 @@ def main(page: ft.Page):
         stack = [c]
         while stack:
             c = stack.pop()
-            if c is None:
+            if not isinstance(c, ft.BaseControl):
                 continue
             c.__dict__.pop("_frozen", None)
             stack.append(getattr(c, "content", None))
