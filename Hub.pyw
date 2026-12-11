@@ -6398,6 +6398,11 @@ def main(page: ft.Page):
                 c.opacity, c.offset = 1, ft.Offset(0, 0)
             page.update()
         threading.Thread(target=_show, daemon=True).start()
+        if len(fresh) >= 6:
+            # Gros tiroir : on amène son titre en haut pour le parcourir.
+            page.run_task(liste_list_view.scroll_to,
+                          scroll_key="lg:" + key[1], duration=450,
+                          curve=ft.AnimationCurve.EASE_IN_OUT)
 
     def _liste_fold(key):
         """Replie un tiroir en animant ; renvoie la durée totale."""
@@ -6855,8 +6860,9 @@ def main(page: ft.Page):
                 group = str(e.get(_LISTE_GROUP_COLUMN, "")).strip()
                 key = (_liste_file["path"], group)
                 if group and group != last_group:
-                    liste_list_view.controls.append(
-                        _liste_group_title(group, e, i, drawer))
+                    title = _liste_group_title(group, e, i, drawer)
+                    title.key = "lg:" + group
+                    liste_list_view.controls.append(title)
                     box = None
                     if drawer:
                         # Tiroir = un bloc à taille animée : il s'ouvre
@@ -6893,6 +6899,11 @@ def main(page: ft.Page):
             liste_list_view.controls.append(_liste_drop_target(
                 ft.Column([ft.Container(), ft.Container(height=40)], spacing=0,
                           tight=True), None))
+        # Flet 1.0 plante si une liste mélange contrôles avec et sans
+        # key : chaque élément reçoit donc une key (titres = scroll_to).
+        for n, c in enumerate(liste_list_view.controls):
+            if c.key is None:
+                c.key = "lv%d" % n
         liste_path_text.value = os.path.basename(_liste_file["path"])
         page.update()
         chev = _liste_anim.pop("chev", None)
