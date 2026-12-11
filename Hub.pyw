@@ -5517,6 +5517,10 @@ def main(page: ft.Page):
         create_file_btn,
         create_list_btn,
     ], spacing=8)
+    # Boutons enveloppés : IconButton n'a pas d'offset, le Container
+    # porte l'animation (cascade boutons puis fichiers, retour user).
+    tools_nav_row.controls = [ft.Container(c)
+                              for c in tools_nav_row.controls]
 
     _LAUNCHER_MENU_TOOLS = [
         (ft.Icons.CROP_FREE, RED, "Recadrage manuel",
@@ -5541,6 +5545,8 @@ def main(page: ft.Page):
                     height=CONSTANTS.HUB_TOOLBAR_H),
         montage_collage_btn,
     ], spacing=8)
+    launcher_row.controls = [ft.Container(c)
+                             for c in launcher_row.controls]
     launcher_menu = ft.PopupMenuButton(
         icon=ft.Icons.MORE_HORIZ, icon_color=WHITE,
         icon_size=CONSTANTS.ICON_SM,
@@ -7450,8 +7456,9 @@ def main(page: ft.Page):
     def _cascade_target(key):
         """Éléments à animer, dans l'ordre d'apparition, par onglet."""
         if key == "files":
-            return (files_grid if files_grid.visible
-                    else files_list).controls
+            return [*tools_nav_row.controls, *launcher_row.controls,
+                    *(files_grid if files_grid.visible
+                      else files_list).controls]
         if key == "kanban":
             # Toutes les colonnes ensemble, carte par carte (rang par
             # rang), pas seulement « Terminé ».
@@ -10267,6 +10274,8 @@ def main(page: ft.Page):
         if actions_overlay not in page.overlay:
             page.overlay.append(actions_overlay)
         page.update()
+        # ponytail: pas de cascade ici, les lignes neuves de l'overlay
+        # restaient invisibles (2e update perdue).
         page.run_task(actions_filter.focus)
 
     # ═════════════════════════════════════════════════════════════════════
@@ -11317,8 +11326,22 @@ def main(page: ft.Page):
         _sync_dock_inset()
         _terminal_btn_sync(active)
 
+    def _panel_anim(toggle, e, panel):
+        """Panneaux du bas : fondu + glissement à l'ouverture, puis les
+        lignes en cascade (retour user)."""
+        toggle(e)
+        if not panel.visible:
+            return
+        try:
+            inner = getattr(panel, "content", None)
+            rows = list(getattr(inner, "controls", None) or [])
+            _cascade_in([panel, *rows[1:]])
+        except Exception:   # animation seulement
+            pass
+
     notes_toggle_btn, _notes_btn_sync = _dock_btn(
-        "Notes", ft.Icons.EDIT_NOTE_OUTLINED, VIOLET, _toggle_notes,
+        "Notes", ft.Icons.EDIT_NOTE_OUTLINED, VIOLET,
+        lambda e: _panel_anim(_toggle_notes, e, notes_panel),
         "Bloc-notes — Ctrl/Cmd+↓")
 
     def _sync_notes_btn():
@@ -11326,7 +11349,9 @@ def main(page: ft.Page):
         _notes_btn_sync(notes_panel.visible)
 
     mails_toggle_btn, _mails_btn_sync = _dock_btn(
-        "Mails", ft.Icons.MAIL_OUTLINE, MAGENTA, _mails["toggle_mails"])
+        "Mails", ft.Icons.MAIL_OUTLINE, MAGENTA,
+        lambda e: _panel_anim(_mails["toggle_mails"], e,
+                              _mails["mails_panel"]))
 
     def _sync_mails_btn():
         _sync_dock_inset()
