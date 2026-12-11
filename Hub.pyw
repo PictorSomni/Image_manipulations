@@ -395,6 +395,48 @@ _TAP_OUTSIDE = {"fn": None}
 _TextFieldInit = ft.TextField.__init__
 
 
+def _with_press_pulse(cls, low=0.88):
+    """Boutons qui « s'enfoncent » au clic, avant même que l'action
+    finisse (retour user : réponse immédiate partout)."""
+    init = cls.__init__
+
+    def _init(self, *args, **kwargs):
+        cb = kwargs.get("on_click")
+        if cb is not None:
+            def _click(e, cb=cb):
+                self.scale = low
+                try:
+                    self.update()
+                    self.page.run_task(_release)
+                except Exception:
+                    pass
+                return cb(e)
+
+            async def _release():
+                await asyncio.sleep(0.09)
+                self.scale = 1
+                try:
+                    self.update()
+                except Exception:
+                    pass
+            if asyncio.iscoroutinefunction(cb):
+                async def _aclick(e, cb=cb):
+                    _click(e, cb=lambda _e: None)
+                    return await cb(e)
+                kwargs["on_click"] = _aclick
+            else:
+                kwargs["on_click"] = _click
+            kwargs.setdefault("animate_scale", ft.Animation(
+                110, ft.AnimationCurve.EASE_OUT))
+        init(self, *args, **kwargs)
+    cls.__init__ = _init
+
+
+for _cls in (ft.IconButton, ft.Button, ft.FilledButton, ft.TextButton,
+             ft.OutlinedButton, ft.FilledTonalButton):
+    _with_press_pulse(_cls)
+
+
 def _text_field_init(self, *args, **kwargs):
     on_focus, on_blur = kwargs.pop("on_focus", None), kwargs.pop(
         "on_blur", None)
@@ -485,6 +527,30 @@ def main(page: ft.Page):
     CARAMEL    = CONSTANTS.COLOR_CARAMEL
     MAGENTA    = CONSTANTS.COLOR_MAGENTA
     ICON_ACTION = CONSTANTS.ICON_ACTION
+
+    def _empty_state(icon, text, color=BLUE):
+        """Écran vide accueillant : grosse icône pâle qui apparaît en
+        douceur, plutôt qu'une ligne de texte (retour user)."""
+        box = ft.Container(
+            ft.Column([ft.Icon(icon, size=72,
+                               color=ft.Colors.with_opacity(0.35, color)),
+                       ft.Text(text, size=CONSTANTS.TEXT_LG,
+                               color=ft.Colors.with_opacity(0.7, color))],
+                      horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                      spacing=8, tight=True),
+            alignment=ft.Alignment.CENTER, padding=ft.Padding(0, 60, 0, 60),
+            scale=0.9, animate_scale=ft.Animation(
+                350, ft.AnimationCurve.EASE_OUT_BACK))
+
+        def _grow():
+            time.sleep(0.05)
+            box.scale = 1
+            try:
+                box.update()
+            except Exception:
+                pass
+        threading.Thread(target=_grow, daemon=True).start()
+        return box
 
     # Boutons du bas des dialogues, un seul style partout (retour user :
     # cohérence entre onglets). Ordre : danger à gauche, annuler, action
@@ -1559,13 +1625,12 @@ def main(page: ft.Page):
                 pass
         if not dirs and not imgs and not other:
             if state["only_selected"]:
-                msg = "Aucun élément sélectionné."
+                msg = ft.Icons.CHECK_BOX_OUTLINE_BLANK, "Aucune sélection"
             elif state["search"].strip():
-                msg = "Aucun résultat."
+                msg = ft.Icons.SEARCH_OFF, "Aucun résultat"
             else:
-                msg = "Dossier vide."
-            files_list.controls.append(
-                ft.Text(msg, size=CONSTANTS.TEXT_SM, color=WHITE))
+                msg = ft.Icons.FOLDER_OPEN, "Dossier vide"
+            files_list.controls.append(_empty_state(*msg))
             files_list.controls.append(_bg_filler())
         else:
             # Images et autres fichiers mélangés puis re-triés ensemble
@@ -6262,6 +6327,8 @@ def main(page: ft.Page):
     # par défaut (retour user, comme la webapp).
     _liste_open = set()
 
+    _liste_anim = {"key": None}
+
     def _liste_group_title(category, entry, first, drawer=False):
         key = (_liste_file["path"], category)
 
@@ -6272,6 +6339,8 @@ def main(page: ft.Page):
                 liste_quick_cat_field.value = category
             if drawer:
                 _liste_open.symmetric_difference_update({key})
+                if key in _liste_open:
+                    _liste_anim["key"] = key
                 _liste_render()
             else:
                 page.update()
@@ -6642,14 +6711,12 @@ def main(page: ft.Page):
                 else list(enumerate(liste_entries)))
         if not liste_entries:
             error = _liste_load_error["msg"]
-            liste_list_view.controls.append(ft.Text(
-                error if error else
-                "Liste vide. Ajoute une entrée, ou demande à l'IA de la "
-                "remplir (create_file sur ce fichier .json).",
-                size=CONSTANTS.TEXT_SM, color=RED if error else GREY))
+            liste_list_view.controls.append(error and ft.Text(
+                error, size=CONSTANTS.TEXT_SM, color=RED) or _empty_state(
+                ft.Icons.CHECKLIST_ROUNDED, "Liste vide", PINK))
         elif not rows:
-            liste_list_view.controls.append(ft.Text(
-                "Aucun résultat.", size=CONSTANTS.TEXT_SM, color=GREY))
+            liste_list_view.controls.append(_empty_state(
+                ft.Icons.SEARCH_OFF, "Aucun résultat", PINK))
         else:
             last_group = None
             choices = _liste_choices()
@@ -6657,6 +6724,7 @@ def main(page: ft.Page):
             # recherche (les résultats restent visibles).
             drawer = not query and len({str(e.get(
                 _LISTE_GROUP_COLUMN, "")).strip() for _, e in rows}) > 1
+            fresh = []
             for i, e in rows:
                 group = str(e.get(_LISTE_GROUP_COLUMN, "")).strip()
                 if group and group != last_group:
@@ -6666,12 +6734,31 @@ def main(page: ft.Page):
                 if (drawer and group
                         and (_liste_file["path"], group) not in _liste_open):
                     continue
-                liste_list_view.controls.append(_liste_row(i, e, choices))
+                row = _liste_row(i, e, choices)
+                if (_liste_file["path"], group) == _liste_anim["key"]:
+                    # Tiroir qui s'ouvre : lignes en cascade (retour
+                    # user : animations partout).
+                    row = ft.Container(
+                        row, opacity=0, offset=ft.Offset(0, -0.25),
+                        animate_opacity=ft.Animation(
+                            180 + 30 * min(len(fresh), 8),
+                            ft.AnimationCurve.EASE_OUT),
+                        animate_offset=ft.Animation(
+                            180 + 30 * min(len(fresh), 8),
+                            ft.AnimationCurve.EASE_OUT))
+                    fresh.append(row)
+                liste_list_view.controls.append(row)
             liste_list_view.controls.append(_liste_drop_target(
                 ft.Column([ft.Container(), ft.Container(height=40)], spacing=0,
                           tight=True), None))
         liste_path_text.value = os.path.basename(_liste_file["path"])
         page.update()
+        if _liste_anim["key"]:
+            _liste_anim["key"] = None
+            time.sleep(0.03)  # une frame à opacité 0 avant l'animation
+            for c in locals().get("fresh", []):
+                c.opacity, c.offset = 1, ft.Offset(0, 0)
+            page.update()
 
     def _liste_reload(event=None):
         _liste_load()
@@ -7105,7 +7192,10 @@ def main(page: ft.Page):
         tab["bar"].bgcolor = accent if active else ft.Colors.TRANSPARENT
         tab["container"].bgcolor = (ft.Colors.with_opacity(0.16, accent)
                                     if active else None)
-        tab["icon"].color = accent if active else LIGHT_GREY
+        # Icône toujours dans la couleur de son onglet, atténuée hors
+        # sélection : on repère l'onglet sans lire (retour user).
+        tab["icon"].color = (accent if active
+                             else ft.Colors.with_opacity(0.6, accent))
         tab["label"].color = WHITE if active else LIGHT_GREY
         tab["label"].weight = (ft.FontWeight.W_700 if active
                                else ft.FontWeight.NORMAL)
@@ -9536,7 +9626,9 @@ def main(page: ft.Page):
 
     def _count_action(label, handler):
         def _run(e):
-            _action_usage[label] = _action_usage.get(label, 0) + 1
+            # Instant du dernier usage (plus un compteur) : suggestions =
+            # ce qui sert au projet en cours (retour user).
+            _action_usage[label] = time.time()
             try:
                 with open(_ACTION_USAGE_FILE, "w", encoding="utf-8") as f:
                     json.dump(_action_usage, f)
@@ -9581,9 +9673,17 @@ def main(page: ft.Page):
                    for t in tools if t}
         # Pas de doublon avec Fichier, juste au-dessus (retour user).
         in_fichier = {t[0] for t in _fichier_icon_actions if t}
-        names = [n for n in _SUGGESTIONS[_selection_kind()]
+        # Utilisées ces 3 dernières heures d'abord (le projet en cours),
+        # puis les classiques du type de sélection (retour user : le
+        # compteur global donnait des suggestions au hasard).
+        # ponytail: une action récente non adaptée à la sélection peut
+        # apparaître ; filtrer par type si ça gêne.
+        recent = sorted((n for n, t in _action_usage.items()
+                         if t > time.time() - 3 * 3600),
+                        key=lambda n: -_action_usage[n])
+        names = [n for n in dict.fromkeys(
+                     recent + _SUGGESTIONS[_selection_kind()])
                  if n in by_name and n not in in_fichier]
-        names.sort(key=lambda n: -_action_usage.get(n, 0))
         # Mêmes icônes que Fichier (retour user).
         tools = [(n, by_name[n][1], by_name[n][2],
                   _count_action(n, by_name[n][3])) for n in names[:6]]

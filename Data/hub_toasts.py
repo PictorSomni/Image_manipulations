@@ -2,6 +2,7 @@
 à la place du terminal qui s'ouvrait à chaque ligne."""
 import asyncio
 import re
+import time
 
 import flet as ft
 
@@ -60,8 +61,9 @@ class Toasts:
             border=ft.Border.all(1, ft.Colors.with_opacity(0.35, color)),
             shadow=ft.BoxShadow(blur_radius=18, spread_radius=1,
                                 color=ft.Colors.with_opacity(0.45, "#000000")),
-            opacity=0, offset=ft.Offset(0.15, 0),
+            opacity=0, offset=ft.Offset(0.15, 0), scale=1,
             animate_opacity=_DUR, animate_offset=_DUR,
+            animate_scale=ft.Animation(260, ft.AnimationCurve.EASE_OUT_BACK),
             on_click=lambda e: page_run(self._drop, e.control))
         card.data = label
         return card
@@ -92,6 +94,8 @@ class Toasts:
     async def show(self, message, color=None):
         """À appeler dans la boucle Flet (async)."""
         kind = kind_of(message, color)
+        if kind == "err" and self.busy is not None:
+            self.busy_failed = True
         if self.busy is not None and kind == "info":
             # Pendant une action : la carte « en cours » montre la
             # dernière ligne au lieu d'empiler des cartes.
@@ -106,6 +110,9 @@ class Toasts:
     async def busy_start(self, message="En cours…"):
         if self.busy is None:
             self.busy = self._card(message, "info", progress=True)
+            self.busy_title = message.rstrip("… .")
+            self.busy_t0 = time.monotonic()
+            self.busy_failed = False
             await self._show(self.busy)
 
     async def busy_cancel(self, fn):
@@ -124,5 +131,19 @@ class Toasts:
 
     async def busy_end(self):
         card, self.busy = self.busy, None
-        if card is not None:
-            await self._drop(card)
+        if card is None:
+            return
+        await self._drop(card)
+        if self.busy_failed:
+            return
+        # Fin réussie : carte verte qui « saute », titre + durée (retour
+        # user : feedback à la fin d'une action).
+        secs = time.monotonic() - self.busy_t0
+        took = f"{secs:.0f} s" if secs < 90 else f"{secs / 60:.0f} min"
+        done = self._card(f"{self.busy_title} · {took}", "ok")
+        done.scale = 0.85
+        await self._show(done)
+        done.scale = 1
+        self.page.update(done)
+        await asyncio.sleep(2.2)
+        await self._drop(done)
