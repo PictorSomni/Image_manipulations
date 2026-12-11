@@ -563,9 +563,13 @@ def build(ui):
     # ── Briefing du matin : onglet de Hub, une carte par section ─────────
     accent = ui.SURFACE_ACCENT["briefing"]
     # Couleur par section, d'après son titre (Échéances en rouge…).
-    section_colors = [("chéance", RED), ("mail", BLUE),
+    # Palette froide et variée (retour user : trop de rouge/orange,
+    # agressif). Le rouge reste réservé aux alertes du Pi.
+    section_colors = [("chéance", CONSTANTS.COLOR_PINK), ("mail", BLUE),
                       ("tâche", ui.VIOLET), ("liste", ui.PINK),
-                      ("agenda", ui.YELLOW_GREEN), ("rappel", ui.ORANGE)]
+                      ("agenda", CONSTANTS.COLOR_GREEN),
+                      ("rappel", CONSTANTS.COLOR_YELLOW),
+                      ("info", CONSTANTS.COLOR_BLUE_LIGHT)]
 
     def _card(title, color, controls, action=None):
         head = ft.Text(title, color=color, size=CONSTANTS.TEXT_LG,
@@ -577,7 +581,9 @@ def build(ui):
             ft.Column([head] + controls,
                       spacing=6, tight=True),
             bgcolor=ft.Colors.with_opacity(0.12, color),
-            border=ft.Border(left=ft.BorderSide(4, color)),
+            # Contour fin tout autour : le trait gauche saturé suivait mal
+            # l'arrondi (retour user).
+            border=ft.Border.all(1, ft.Colors.with_opacity(0.45, color)),
             border_radius=CONSTANTS.BUTTON_RADIUS,
             padding=ft.Padding(16, 12, 16, 14),
             col={"xs": 12, "md": 6})
@@ -598,7 +604,7 @@ def build(ui):
 
     def _quiz_card(q):
         """Question du jour du quiz : un choix révèle réponse et anecdote."""
-        yellow = CONSTANTS.COLOR_YELLOW
+        yellow = CONSTANTS.COLOR_VIOLET
         result = ft.Column(spacing=4, tight=True)
 
         def _pick(e, i):
@@ -627,7 +633,7 @@ def build(ui):
         """Anecdotes du jour tirées des actus (onglet Actus à part)."""
         cards = []
         if b.get("digest"):
-            cards.append(_card("Le saviez-tu ?", accent, [ft.Container(
+            cards.append(_card("Le saviez-tu ?", CONSTANTS.COLOR_MINT, [ft.Container(
                 ft.Markdown(d["md"],
                             extension_set=ft.MarkdownExtensionSet.GITHUB_WEB),
                 ink=True, border_radius=8, padding=ft.Padding(6, 4, 6, 4),
@@ -697,8 +703,8 @@ def build(ui):
                 if row.get("deadline") else None,
                 on_click=lambda e, r=row: hooks["open_task"](r))
         for title, color, lst in (
-                ("Pour aujourd'hui", RED, urgent),
-                ("Fichiers prêts", CONSTANTS.COLOR_CARAMEL, ready)):
+                ("Pour aujourd'hui", CONSTANTS.COLOR_MAGENTA, urgent),
+                ("Fichiers prêts", CONSTANTS.COLOR_BLUE_DARK, ready)):
             if lst:
                 cards.append(_card(f"{title} · {len(lst)}", color,
                                    [_plain(r) for r in lst[:8]]))
@@ -723,19 +729,19 @@ def build(ui):
     def _briefing_controls(b, refill):
         if isinstance(b, Exception):
             return [ft.Text(f"Pi injoignable : {b}", color=RED)]
-        cards = []
+        cards, top = [], []
         if b["pi"]:
             cards.append(_card("Pi", RED, [ft.Text(p, color=WHITE)
                                            for p in b["pi"]]))
         wx = b.get("weather")
         if wx:
-            cards.append(_card("Météo · Leuze", YELLOW, [
+            top.append(_card("Météo · Leuze", BLUE, [
                 ft.Text(f"{wx['max']}° / {wx['min']}° · {wx['label']}",
                         color=WHITE, size=CONSTANTS.TEXT_LG),
                 ft.Text(f"Pluie {wx.get('rain', '–')} % · vent "
                         f"{wx['wind']} km/h", color=LIGHT_GREY)]))
         if b.get("quiz"):
-            cards.append(_quiz_card(b["quiz"]))
+            top.append(_quiz_card(b["quiz"]))
         for title, body in _sections(b["text"]):
             if "mail" in title.lower():  # déjà dans la carte Mails
                 continue
@@ -748,8 +754,8 @@ def build(ui):
                 extension_set=ft.MarkdownExtensionSet.GITHUB_WEB)]))
         if "kanban_rows" in hooks:
             cards += _task_cards(refill, b)
-        cards += _extra_cards(b)
-        if not cards:
+        extra = _extra_cards(b)
+        if not cards and not top and not extra:
             cards.append(_card("Briefing", accent, [ft.Text(
                 "Pas encore de briefing.", color=LIGHT_GREY)]))
         # Deux colonnes empilées (maçonnerie) : pas de trou sous une carte
@@ -759,7 +765,18 @@ def build(ui):
             i = heights.index(min(heights))
             cols[i].append(c)
             heights[i] += 2 + len(_text_of(c)) / 60
-        ctl = [ft.ResponsiveRow([ft.Column(
+        # Bande du haut pleine largeur (météo, question, saviez-tu) :
+        # structure et équilibre (retour user), puis la maçonnerie.
+        for c in top:
+            c.col = {"xs": 12, "md": 12 // len(top)}
+        # Saviez-tu : long, sur sa propre ligne pleine largeur.
+        for c in extra:
+            c.col = 12
+        top += extra
+        ctl = [ft.ResponsiveRow(
+            top, spacing=12, run_spacing=12,
+            vertical_alignment=ft.CrossAxisAlignment.START)] if top else []
+        ctl += [ft.ResponsiveRow([ft.Column(
             col, spacing=12,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             col={"xs": 12, "md": 6}) for col in cols],
