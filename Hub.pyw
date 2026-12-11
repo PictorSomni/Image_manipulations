@@ -6371,15 +6371,32 @@ def main(page: ft.Page):
 
     _liste_boxes, _liste_chevs, _liste_items = {}, {}, {}
 
+    _liste_gen = [0]
+
+    def _thaw(c):
+        """Flet 1.0 gèle un contrôle redessiné avec la même `key` (et tout
+        ce qu'on y ajoute) : plus aucune modif possible (« Frozen controls
+        cannot be updated », tiroirs muets — retour user). On dégèle avant
+        de toucher. ponytail: attribut privé de Flet, à revoir si ça
+        change."""
+        stack = [c]
+        while stack:
+            c = stack.pop()
+            if c is None:
+                continue
+            c.__dict__.pop("_frozen", None)
+            stack.append(getattr(c, "content", None))
+            kids = getattr(c, "controls", None)
+            if isinstance(kids, list):
+                stack += kids
+
     def _turn(chev, angle):
-        """Tourne un chevron ; Flet sur Mac peut le geler (crash vu par
-        l'user) : le tiroir doit s'ouvrir quand même."""
-        if chev is None:
-            return
-        try:
-            chev.rotate = ft.Rotate(angle)
-        except RuntimeError:   # ponytail: chevron figé, tiroir OK
-            pass
+        if chev is not None:
+            try:
+                _thaw(chev)
+                chev.rotate = ft.Rotate(angle)
+            except RuntimeError:   # ponytail: chevron figé, tiroir OK
+                pass
 
     def _liste_unfold(key):
         """Ouvre un tiroir sur place, sans redessiner toute la liste
@@ -6388,29 +6405,21 @@ def main(page: ft.Page):
         if box is None:
             return
         _liste_open.add(key)
+        _thaw(box)
         choices = _liste_choices()
-        fresh = []
-        for k, (i, e) in enumerate(_liste_items.get(key, [])):
-            d = ft.Animation(CONSTANTS.cascade_ms(k),
-                             ft.AnimationCurve.EASE_OUT)
-            fresh.append(ft.Container(
-                _liste_row(i, e, choices), opacity=0,
-                offset=ft.Offset(0, -0.3),
-                animate_opacity=d, animate_offset=d))
+        fresh = [ft.Container(_liste_row(i, e, choices))
+                 for i, e in _liste_items.get(key, [])]
         _turn(_liste_chevs.get(key), math.pi / 2)
         box.content.controls[:] = fresh
+        # Pas de fondu sur des rangées neuves : Flutter perd la 2e mise
+        # à jour et elles restaient invisibles (retour user). Le tiroir
+        # s'ouvre déjà en douceur (animate_size).
         page.update()
-
-        def _show():
-            time.sleep(0.04)
-            for c in fresh:
-                c.opacity, c.offset = 1, ft.Offset(0, 0)
-            page.update()
-        threading.Thread(target=_show, daemon=True).start()
         if len(fresh) >= 6:
             # Gros tiroir : on amène son titre en haut pour le parcourir.
             page.run_task(liste_list_view.scroll_to,
-                          scroll_key="lg:" + key[1], duration=450,
+                          scroll_key=f"lg:{_liste_gen[0]}:{key[1]}",
+                          duration=450,
                           curve=ft.AnimationCurve.EASE_IN_OUT)
 
     def _liste_fold(key):
@@ -6420,11 +6429,16 @@ def main(page: ft.Page):
         _turn(_liste_chevs.get(key), 0)
         if box is None:
             return 0
+        _thaw(box)
         rows = box.content.controls
         for k, c in enumerate(reversed(rows)):
             d = ft.Animation(CONSTANTS.cascade_ms(k, out=True), ft.AnimationCurve.EASE_IN)
-            c.animate_opacity = c.animate_offset = d
-            c.opacity, c.offset = 0, ft.Offset(0, -0.3)
+            try:   # ponytail: rangée gelée par Flet = repli sans fondu
+                _thaw(c)
+                c.animate_opacity = c.animate_offset = d
+                c.opacity, c.offset = 0, ft.Offset(0, -0.3)
+            except RuntimeError:
+                pass
         page.update()
         fade = 0.16 + 0.03 * min(len(rows), 8)
         gone = list(rows)
@@ -6859,6 +6873,7 @@ def main(page: ft.Page):
             drawer = not query and len({str(e.get(
                 _LISTE_GROUP_COLUMN, "")).strip() for _, e in rows}) > 1
             fresh = []
+            _liste_gen[0] += 1
             _liste_boxes.clear()
             _liste_chevs.clear()
             _liste_items.clear()
@@ -6868,7 +6883,10 @@ def main(page: ft.Page):
                 key = (_liste_file["path"], group)
                 if group and group != last_group:
                     title = _liste_group_title(group, e, i, drawer)
-                    title.key = "lg:" + group
+                    # Clé neuve à chaque rendu : même clé = Flet gèle le
+                    # nouvel en-tête et ignore toute modif (tiroirs muets,
+                    # retour user).
+                    title.key = f"lg:{_liste_gen[0]}:{group}"
                     liste_list_view.controls.append(title)
                     box = None
                     if drawer:
@@ -7443,6 +7461,8 @@ def main(page: ft.Page):
             return [c for rank in itertools.zip_longest(*cols)
                     for c in rank if c is not None]
         if key == "agenda":
+            if not agenda_state["events"]:
+                return []   # chargement : cascade quand ça arrive
             # Cases du calendrier (avec leurs tuiles), pas l'en-tête.
             return [cell for row in agenda_grid.controls[1:]
                     for cell in getattr(row, "controls", [])]
@@ -7461,6 +7481,7 @@ def main(page: ft.Page):
         sinon on voit tout puis tout disparaît — retour user)."""
         items = []
         for c in (controls or [])[:limit]:
+            _thaw(c)
             # DragTarget & co n'ont pas d'offset : on anime leur contenu.
             while c is not None and not hasattr(c, "offset"):
                 c = getattr(c, "content", None)
@@ -7494,7 +7515,9 @@ def main(page: ft.Page):
         """Cache puis fait apparaître (contenu arrivé après coup)."""
         items = _cascade_hide(controls)
         page.update()
-        threading.Thread(target=_cascade_show, args=(items,),
+        # Contrôles tout neufs : Flutter doit les avoir montés, sinon la
+        # 2e mise à jour est perdue et ils restent invisibles.
+        threading.Thread(target=_cascade_show, args=(items, 0.3),
                          daemon=True).start()
 
     _mails["cascade"] = _cascade_in
@@ -7503,6 +7526,9 @@ def main(page: ft.Page):
     actus_state["cascade"] = lambda: (
         state.get("surface") == "actus"
         and _cascade_in(actus_list_view.controls))
+    agenda_state["cascade"] = lambda: (
+        _cascade_in(_cascade_target("agenda"))
+        if state.get("surface") == "agenda" else page.update())
 
     def _select_surface(key):
         # Fondu d'entrée : nouvelle surface posée à opacité 0 sans
