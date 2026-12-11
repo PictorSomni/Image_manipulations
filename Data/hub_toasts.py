@@ -44,7 +44,15 @@ class Toasts:
         color, icon = _KINDS[kind]
         text = re.sub(r"^\s*\[(OK|ERREUR|ATTENTION|INFO)\]\s*", "", text)
         label = ft.Text(text, size=13, color=CONSTANTS.COLOR_WHITE)
-        items = [ft.Icon(icon, color=color, size=20),
+        # En cours : 3 boules qui sautent au lieu de l'icône, on voit
+        # que ça travaille (retour user).
+        lead = (ft.Row([ft.Container(
+            width=7, height=7, border_radius=4, bgcolor=color,
+            animate_offset=ft.Animation(260, ft.AnimationCurve.EASE_IN_OUT))
+            for _ in range(3)], spacing=4, tight=True)
+            if progress else ft.Icon(icon, color=color, size=20))
+        self._lead = lead
+        items = [lead,
                  ft.Container(label, expand=True)]
         if kind == "err":
             # Bouton Copier pour envoyer l'erreur à Claude (retour user).
@@ -124,6 +132,16 @@ class Toasts:
             self.busy_t0 = time.monotonic()
             self.busy_failed = False
             await self._show(self.busy)
+            self.page.run_task(self._bounce, self.busy, self._lead.controls)
+
+    async def _bounce(self, card, dots):
+        i = 0
+        while card is self.busy and card in self.col.controls:
+            for j, d in enumerate(dots):
+                d.offset = ft.Offset(0, -0.8 if j == i % 3 else 0)
+            self.page.update(card)
+            i += 1
+            await asyncio.sleep(0.18)
 
     async def busy_cancel(self, fn):
         # Bouton Annuler sur la carte « en cours » (copie longue).
