@@ -2406,6 +2406,12 @@ def main(page: ft.Page):
                     _log_to_terminal(f"[OK] Supprimé : {name}", GREEN)
                 except Exception as exc:
                     _log_to_terminal(f"[ERREUR] {name} : {exc}", RED)
+            # Plus en attente d'envoi à l'IA (retour user).
+            gone = {os.path.normcase(os.path.abspath(p)) for p in paths
+                    if not os.path.exists(p)}
+            for en in list(ai_pending_images):
+                if os.path.normcase(os.path.abspath(en["path"])) in gone:
+                    _ai_remove_image(en)
             _update_sel_count()
             _run_task(_tool_refresh, folder, None, origin_tab_id)
 
