@@ -6479,6 +6479,8 @@ def main(page: ft.Page):
                 _liste_open.discard(k)
             if not was_open:
                 _liste_open.add(key)
+                _liste_anim["key"] = key   # cascade des lignes au rendu
+            _liste_anim["turn"] = key      # flèche qui tourne
             _liste_render()
         # En-tête plein et texte foncé, lignes neutres (retour user : le
         # fond teinté terne partout était moche).
@@ -6931,7 +6933,10 @@ def main(page: ft.Page):
         # key : chaque élément reçoit donc une key (titres = scroll_to).
         for n, c in enumerate(liste_list_view.controls):
             if c.key is None:
-                c.key = "lv%d" % n
+                # Clé propre à ce rendu : « lv3 » réutilisé d'un rendu à
+                # l'autre = Flet gelait le tiroir neuf et ignorait ses
+                # lignes (tiroirs vides, retour user).
+                c.key = "lv%d:%d" % (_liste_gen[0], n)
         liste_path_text.value = os.path.basename(_liste_file["path"])
         page.update()
         chev = _liste_anim.pop("chev", None)
@@ -6944,11 +6949,11 @@ def main(page: ft.Page):
 
         box = _liste_boxes.get(chev_key) if fresh else None
 
-        def _play():
+        async def _play():
             # Deux mises à jour seulement (fluide même sur grosse liste) :
             # le tiroir grandit d'un coup animé, puis les lignes
             # apparaissent en cascade (durées étagées).
-            time.sleep(0.03)
+            await asyncio.sleep(0.03)
             if chev:
                 _turn(chev[0], chev[1] * math.pi / 2)
             if box is not None:
@@ -6956,16 +6961,16 @@ def main(page: ft.Page):
                 # (retour user). Hauteur estimée puis libérée.
                 # Écart réel avec le rendu du tiroir vide, sinon Flutter
                 # fusionne et la taille saute sans s'animer.
-                time.sleep(0.12)
+                await asyncio.sleep(0.12)
                 box.content.controls.extend(fresh)
             page.update()
-            time.sleep(0.3 if box is not None else 0.05)
+            await asyncio.sleep(0.3 if box is not None else 0.05)
             for c in fresh:
                 c.opacity, c.offset = 1, ft.Offset(0, 0)
             if fresh:
                 page.update()
 
-        threading.Thread(target=_play, daemon=True).start()
+        page.run_task(_play)
 
     def _liste_reload(event=None):
         _liste_load()
