@@ -37,8 +37,14 @@ footer { display: flex; gap: 8px; padding: 8px 12px
   max(13px, calc(env(safe-area-inset-bottom) - 19px)); }
 button { font: inherit; border: 0; border-radius: var(--r); color: var(--text);
   background: var(--dark); padding: 8px 12px; white-space: nowrap; }
-button.go { background: var(--blue); color: var(--dark); }
-button.warn { color: var(--red); }
+button.go { background: #5FD38D; color: #1a1c20; font-weight: 600; }
+button.warn { --k: #FF7F8E; }
+/* Une couleur par type d'action, contour coloré */
+button[class*="k-"], button.warn { color: var(--k);
+  box-shadow: inset 0 0 0 1.5px var(--k); }
+.k-blue { --k: #5CC8FF; } .k-bd { --k: #7A9CFF; } .k-vio { --k: #C59BFF; }
+.k-green { --k: #5FD38D; } .k-mint { --k: #6FF0D8; } .k-yel { --k: #FFE07A; }
+.k-red { --k: #FF7F8E; } .k-mag { --k: #EB94FF; }
 textarea, input { font: inherit; color: var(--text); background: var(--dark);
   border: 1px solid #ffffff22; border-radius: var(--r); padding: 10px;
   box-sizing: border-box; width: 100%; }
@@ -88,7 +94,7 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
 .ask button, .tool > button { margin: 3px 4px 3px 0; padding: 6px 10px;
   border-radius: 8px; border: 1px solid #555; background: #2a2a2a;
   color: inherit; font: inherit; }
-.ask button.on { background: #3b6; color: #000; }
+.ask button.on { background: #5FD38D; color: #1a1c20; }
 html { -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 body { overscroll-behavior: none; }
@@ -102,7 +108,9 @@ button.pressed, [role="button"].pressed, .chipbtn.pressed {
   transform: scale(.97); filter: brightness(.85); }
 [style*="overflow"], .scroll, main, #sheet, #log { overscroll-behavior: contain; }
 .ask b { white-space: pre-line; }
-.ask button.always { background: var(--green, #3fb950); color: #111; font-weight: 600; }
+button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none; }
+.tool > button.go { background: #5FD38D; color: #1a1c20; border: 0; }
+.ask button.always { background: #5FD38D; color: #1a1c20; font-weight: 600; }
 /* Finitions : apparition des messages, points d'écriture, contraste */
 :root { --text: #eef0f4; }
 .m, #log > pre { animation: msgIn .22s ease-out both; }
@@ -141,24 +149,24 @@ button.pressed, [role="button"].pressed, .chipbtn.pressed {
 <header class="hide">
   <div id="ctx"><span id="ctxt">Contexte : …</span>
     <div class="bar"><i id="ctxb" style="width: 0"></i></div>
-    <button onclick="compact()"><span class="ms">compress</span> Compacter</button>
+    <button class="k-bd" onclick="compact()"><span class="ms">compress</span> Compacter</button>
     <button id="drawer" onclick="drawer()"><span class="ms">menu</span></button></div>
   <div id="upd"></div>
-  <button onclick="key('stop')"><span class="ms">stop</span> Stop</button>
-  <button onclick="grill()"><span class="ms">lightbulb</span> Brainstorming</button>
-  <button id="tts" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
-  <button onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
-  <button onclick="shell()"><span class="ms">terminal</span> Terminal</button>
-  <button onclick="screen()"><span class="ms">monitor</span> Écran</button>
-  <button onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
-  <button onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
+  <button class="k-red" onclick="key('stop')"><span class="ms">stop</span> Stop</button>
+  <button class="k-yel" onclick="grill()"><span class="ms">lightbulb</span> Brainstorming</button>
+  <button id="tts" class="k-vio" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
+  <button class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
+  <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
+  <button class="k-blue" onclick="screen()"><span class="ms">monitor</span> Écran</button>
+  <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
+  <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
 </header>
 <main class="hide" id="log"></main>
 <div id="busy" class="hide"><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
 <footer class="hide">
   <input id="files" type="file" multiple class="hide">
-  <button onclick="$('files').click()"><span class="ms">attach_file</span></button>
+  <button class="k-vio" onclick="$('files').click()"><span class="ms">attach_file</span></button>
   <textarea id="msg" rows="1"></textarea>
   <button class="go" onclick="send()"><span class="ms">send</span></button>
 </footer>
@@ -344,7 +352,7 @@ function ask(qs, live, perm) {
   });
   if (live && (qs.length > 1 || qs.some(q => q.multi))) {
     const v = document.createElement("button");
-    v.textContent = "Valider";
+    v.textContent = "Valider"; v.className = "go";
     v.onclick = () => { key("valider"); v.disabled = true; };
     box.append(v);
   }

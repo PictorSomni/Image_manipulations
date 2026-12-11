@@ -51,14 +51,18 @@ nav button[data-k="lists"] { --c: var(--pink); }
 nav button[data-k="ia"] { --c: var(--yellow); }
 nav button[data-k="news"] { --c: var(--grey); }
 button, .btn { font: inherit; border-radius: var(--r); border: 0;
-  padding: 10px 14px; background: var(--blue); color: var(--dark);
+  padding: 10px 14px; background: var(--k, var(--blue)); color: #1a1c20;
   font-weight: 600; cursor: pointer; text-decoration: none;
   display: inline-block; }
-.btn.out { background: none; color: var(--blue);
-  border: 1px solid var(--grey); }
-.btn.red { color: var(--red); }
+.btn.out { background: none; color: var(--k, var(--blue));
+  border: 1.5px solid var(--k, var(--grey)); }
+.btn.red, .del { --k: var(--red); }
 .btn.fill-red { background: var(--red); }
-.btn.txt { background: none; color: var(--blue); }
+.btn.txt { background: none; color: var(--k, var(--blue)); }
+/* Une couleur par type d'action, comme Hub desktop */
+.ok { --k: #5FD38D; } .edit { --k: #5CC8FF; } .mailk { --k: #EB94FF; }
+.agk { --k: #B5D867; } .tk { --k: #6FF0D8; } .iak { --k: #FFE07A; }
+.share { --k: #C59BFF; } .print { --k: #E8B98A; } .nav2 { --k: #7A9CFF; }
 button:disabled { opacity: .5; }
 .icon { background: none; color: var(--text); font-size: 20px;
   padding: 6px 10px; }
@@ -488,7 +492,7 @@ function viewTasks() {
       [h("div", {class: "muted"}, "Aucune carte")])];
   }
   const out = [h("div", {class: "row", style: {flexWrap: "nowrap"}},
-    search, h("button", {onclick: newTask, style: {flex: "none"}}, ic("add")))];
+    search, h("button", {class: "tk", onclick: newTask, style: {flex: "none"}}, ic("add")))];
   for (const [etat, color] of ETATS) {
     const rows = S.tasks.filter(r => (r.Etat || "À faire") === etat);
     const open = S.open === etat;
@@ -533,8 +537,8 @@ function newTask(pre) {
     } catch (e) { S.status = "Erreur : " + e.message; render(); }
   };
   openSheet([h("b", {}, "Nouvelle tâche"), t,
-    h("div", {class: "row"}, h("button", {onclick: ok}, ic("check"), " Créer"),
-      h("button", {class: "btn out", onclick: () => pick.click()},
+    h("div", {class: "row"}, h("button", {class: "ok", onclick: ok}, ic("check"), " Créer"),
+      h("button", {class: "btn out share", onclick: () => pick.click()},
         ic("photo_camera"), " Photo du bon")), pick]);
   setTimeout(() => t.focus(), 50);
 }
@@ -561,7 +565,7 @@ async function dropMail(m) {
 }
 
 function replyMail(m) {
-  const ignore = h("button", {class: "btn out", onclick: () => dropMail(m)},
+  const ignore = h("button", {class: "btn out ok", onclick: () => dropMail(m)},
     ic("done"), " OK");
   mailSheet({reply: m, extra: [ignore], onSent: () => {
     S.briefing.mails = S.briefing.mails.filter(x => x !== m); }});
@@ -595,9 +599,9 @@ function searchMails() {
           h("div", {style: {whiteSpace: "pre-wrap", margin: "8px 0"}},
             m.body),
           m.files_id ? mailFiles(m.files_id) : null,
-          h("div", {class: "row"}, h("button", {class: "btn", onclick: () =>
+          h("div", {class: "row"}, h("button", {class: "btn mailk", onclick: () =>
             mailSheet({reply: m})}, ic("reply"), " Répondre"),
-          h("button", {class: "btn", style: {background: C.orange,
+          h("button", {class: "btn tk", style: {
             color: "#222429"}, onclick: () => newTask(mailTask(m))},
             ic("add_task"), " Tâche")));
         return h("div", {}, h("div", {class: "slot", onclick: () =>
@@ -616,7 +620,7 @@ function searchMails() {
   };
   q.onkeydown = e => { if (e.key === "Enter") go(); };
   openSheet([h("b", {}, "Rechercher un mail"), q,
-    h("div", {class: "row"}, h("button", {class: "btn", onclick: go},
+    h("div", {class: "row"}, h("button", {class: "btn mailk", onclick: go},
       ic("search"), " Chercher")), list], true);
   q.focus();
 }
@@ -658,9 +662,9 @@ function notifyClient(row) {
     line(gsm ? "smartphone" : "call",
          phone ? (gsm ? "GSM " : "Fixe ") + phone : "Pas de téléphone",
          gsm ? C.green : phone ? C.orange : C.red)];
-  const call = phone && !gsm ? h("a", {class: "btn out",
+  const call = phone && !gsm ? h("a", {class: "btn out ok",
     href: "tel:" + tel(phone)}, ic("call"), " Appeler") : null;
-  const done = h("button", {class: "btn out", onclick: () => {
+  const done = h("button", {class: "btn out ok", onclick: () => {
     closeSheet(); setProps(row, {"Prévenir ?": "Prévenu"}); }},
     ic("done"), " Prévenu");
   if (!mail && !gsm) {
@@ -711,7 +715,7 @@ async function showTrash() {
       h("div", {class: "muted"}, ["Supprimée le " + t.deleted_at,
         t.row.telephone].filter(Boolean).join("  ·  ")),
       t.row.notes ? md(t.row.notes) : null,
-      h("div", {class: "row"}, h("button", {class: "btn out",
+      h("div", {class: "row"}, h("button", {class: "btn out edit",
         onclick: () => restore(t)}, ic("restore_from_trash"), " Restaurer"))));
   openSheet([h("b", {}, "Corbeille des tâches"),
     ...(trash.length ? [q, ...cards]
@@ -734,7 +738,7 @@ function notesBox(row, always) {
   box.onclick = () => {
     if (row._notes === undefined || box.querySelector("textarea")) return;
     const t = h("textarea", {rows: 8}, row._notes || "");
-    const save = h("button", {class: "btn", onclick: async ev => {
+    const save = h("button", {class: "btn ok", onclick: async ev => {
       ev.stopPropagation(); save.disabled = true;
       try {
         await api("/api/setnotes", {id: pageId(row), text: t.value});
@@ -777,9 +781,9 @@ function filesBox(row) {
       h("button", {class: "icon", onclick: async () => {
         await api("/api/detach", {id, n}); load(); }}, ic("close")))),
       h("div", {class: "row"},
-        h("button", {class: "btn out", onclick: () => gal.click()},
+        h("button", {class: "btn out share", onclick: () => gal.click()},
           ic("photo_library"), " Galerie"),
-        h("button", {class: "btn out", onclick: () => pick.click()},
+        h("button", {class: "btn out share", onclick: () => pick.click()},
           ic("attach_file"), " Joindre")), pick, gal);
   };
   // Android : accept image/vidéo ouvre le sélecteur de photos (galerie).
@@ -804,7 +808,7 @@ function filesBox(row) {
 }
 
 function callBtn(row) {
-  return row["Téléphone"] ? h("a", {class: "btn",
+  return row["Téléphone"] ? h("a", {class: "btn ok",
     href: "tel:" + tel(row["Téléphone"]),
     onclick: () => setProps(row, {"Prévenir ?": "Prévenu"})},
     ic("call")) : null;
@@ -852,8 +856,8 @@ function taskDetails(row) {
       h("button", {class: "btn out red", title: "Supprimer",
       onclick: () => deleteTask(row)}, ic("delete")),
       h("span", {style: {marginLeft: "auto"}}), smsBtn(row), callBtn(row),
-      row["E-mail"] || row["Téléphone"] ? h("button", {class: "btn",
-        style: {background: C.yellow, color: "#222429"},
+      row["E-mail"] || row["Téléphone"] ? h("button", {class: "btn mailk",
+        style: {color: "#222429"},
         onclick: () => notifyClient(row), title: "Mail"},
         ic("mail")) : null)]);
 }
@@ -951,9 +955,9 @@ function newEvent(ev) {
     h("div", {class: "label"}, "Date"), f.date,
     h("div", {class: "label"}, "Heure (vide = journée)"), f.heure,
     f.tel, f.mail, extraBox, f.notes,
-    h("div", {class: "row"}, h("button", {onclick: ok}, ic("check"),
+    h("div", {class: "row"}, h("button", {class: "ok", onclick: ok}, ic("check"),
       ev ? " Enregistrer" : " Créer"), ev ? callBtn(row) : null,
-      ev ? h("button", {onclick: () => { closeSheet(); newTask({
+      ev ? h("button", {class: "tk", onclick: () => { closeSheet(); newTask({
         demande: f.nom.value, telephone: f.tel.value, email: f.mail.value,
         notes: f.notes.value}); }}, ic("add_task")) : null,
       ev ? h("button", {class: "btn out red", onclick: del}, ic("delete"),
@@ -964,9 +968,9 @@ function viewAgenda() {
   const today = new Date().toLocaleDateString("sv");
   const isPast = e => e[1] !== "Tâche" && e[0].slice(0, 10) < today;
   const out = [h("div", {class: "row", style: {justifyContent: "flex-end"}},
-    h("button", {class: S.showPast ? "" : "btn out", onclick: () => {
+    h("button", {class: S.showPast ? "agk" : "btn out agk", onclick: () => {
       S.showPast = !S.showPast; render(); }}, ic("history"), " Passés"),
-    h("button", {onclick: newEvent}, ic("add"), " Rendez-vous"))];
+    h("button", {class: "agk", onclick: newEvent}, ic("add"), " Rendez-vous"))];
   let last = null;
   // Passés : les plus récents d'abord, à la place des prochains.
   const list = S.showPast ? S.agenda.filter(isPast).reverse()
@@ -1049,8 +1053,8 @@ function viewLists() {
       choices[k] = v;
   }
   out.push(h("div", {class: "row"},
-    h("button", {onclick: () => listEdit(name)}, ic("add"), " Ajouter"),
-    h("button", {class: S.sorting ? "" : "btn out", onclick: () => {
+    h("button", {class: "ok", onclick: () => listEdit(name)}, ic("add"), " Ajouter"),
+    h("button", {class: S.sorting ? "nav2" : "btn out nav2", onclick: () => {
       S.sorting = !S.sorting; render(); }}, ic("swap_vert"), " Ordre")));
   const cats = [...new Set(rows.map(catOf))];
   // Mode « Ordre » : flèches pour monter / descendre lignes et catégories.
@@ -1222,7 +1226,7 @@ function listEdit(name, row) {
     };
     artBox = h("div", {style: {display: "flex", flexDirection: "column",
       gap: "6px"}}, h("div", {class: "row", style: {flexWrap: "nowrap"}},
-      inp, step(-1), qty, step(1)), sugg, h("button", {onclick: add},
+      inp, step(-1), qty, step(1)), sugg, h("button", {class: "ok", onclick: add},
       ic("add"), " Ajouter"), lines);
     // Description = lignes du ticket, plus de saisie à la main.
     fields.description.style.display = "none";
@@ -1259,7 +1263,7 @@ function listEdit(name, row) {
     first), newCat, ...(artBox ? [artBox] : []),
     ...Object.values(fields).slice(1), err,
     h("div", {class: "row"},
-      h("button", {onclick: ok}, ic("check"), " Enregistrer"),
+      h("button", {class: "ok", onclick: ok}, ic("check"), " Enregistrer"),
       h("button", {class: "btn txt", onclick: closeSheet}, "Annuler"),
       row ? h("button", {class: "btn out red", onclick: del},
         "Supprimer") : null)]);
@@ -1297,18 +1301,18 @@ function viewText() {
   if (!S.modes) { api("/api/claudemodes").then(m => { S.modes = m;
     render(); }); return [h("div", {class: "bar"})]; }
   const modes = h("div", {class: "row"}, ...S.modes.map(([label], i) =>
-    h("button", {class: "btn" + (S.mode === i ? "" : " out"),
+    h("button", {class: "btn iak" + (S.mode === i ? "" : " out"),
       onclick: () => { S.mode = i; render(); }}, label)));
   const input = h("textarea", {rows: 5, disabled: S.mode == null,
     placeholder: S.mode == null ? "Choisis un mode" :
       S.modes[S.mode][1]}, S.claudeText || "");
   input.oninput = () => { S.claudeText = input.value; };
   const answer = S.claudeAnswer ? [h("div", {class: "card"},
-    md(S.claudeAnswer)), h("button", {class: "btn out", onclick: () =>
+    md(S.claudeAnswer)), h("button", {class: "btn out share", onclick: () =>
       navigator.clipboard.writeText(S.claudeAnswer).then(() => {
         S.iaStatus = "✓ Copié"; render(); })}, "Copier")] : [];
   return [modes, input,
-    h("button", {style: {width: "100%", height: "48px"},
+    h("button", {class: "iak", style: {width: "100%", height: "48px"},
       disabled: S.busy || S.mode == null, onclick: askClaude}, "Envoyer"),
     S.busy ? h("div", {class: "bar"}) : null,
     h("div", {class: "muted"}, S.iaStatus), ...answer];
@@ -1348,7 +1352,7 @@ function viewImage() {
       S.source.split("/").pop()),
     h("button", {class: "icon", onclick: () => { S.source = null;
       render(); }}, ic("close"))) :
-    h("div", {}, file, h("button", {class: "btn out",
+    h("div", {}, file, h("button", {class: "btn out share",
       onclick: () => file.click()}, ic("attach_file"), " Photo source"));
   const set = k => v => { S[k] = v; render(); };
   const muse = S.model === "muse";
@@ -1363,7 +1367,7 @@ function viewImage() {
     h("label", {class: "switch"}, h("input", {type: "checkbox",
       checked: S.refine && !muse, disabled: muse,
       onchange: e => { S.refine = e.target.checked; }}), "Affiner"),
-    h("button", {style: {width: "100%", height: "48px"}, disabled: S.busy,
+    h("button", {class: "iak", style: {width: "100%", height: "48px"}, disabled: S.busy,
       onclick: generate}, ic("auto_awesome"), " Générer"),
     S.busy ? h("div", {class: "bar"}) : null,
     h("div", {class: "muted"}, S.iaStatus),
@@ -1444,9 +1448,9 @@ function openImage(it) {
     p && p.refined !== p.asked ? h("div", {class: "muted"},
       "Affiné : " + p.refined) : null,
     h("div", {class: "row"},
-      h("button", {onclick: () => { S.source = it.path; top(); }},
+      h("button", {class: "iak", onclick: () => { S.source = it.path; top(); }},
         ic("auto_awesome"), " Modifier avec l'IA"),
-      p ? h("button", {class: "btn out", onclick: () => {
+      p ? h("button", {class: "btn out iak", onclick: () => {
         S.prompt = p.asked; top(); }}, "Reprendre la demande") : null,
       h("button", {class: "btn out red", onclick: () => trash([it.path])},
         "Supprimer"),
@@ -1551,9 +1555,9 @@ function viewHome() {
         ? {display: "grid", gridTemplateColumns: "auto auto"}
         : {flexWrap: "nowrap"}}, ...btns)])([
         smsBtn(r), callBtn(r),
-        r["E-mail"] ? h("button", {class: "btn out",
+        r["E-mail"] ? h("button", {class: "btn out mailk",
           onclick: () => notifyClient(r)}, ic("mail")) : null,
-        h("button", {class: "btn out", title: "Prévenu", onclick: () =>
+        h("button", {class: "btn out ok", title: "Prévenu", onclick: () =>
           setProps(r, {"Prévenir ?": "Prévenu"})}, ic("done"))]
         .filter(Boolean))))));
   // Tâches : onglet Tâches, plus complet (retour user).
@@ -1648,7 +1652,7 @@ function readArticle(it) {
     h("div", {style: {fontSize: "12px", color: newsColor(it.category)}},
       newsMeta(it)), wait, body,
     h("div", {class: "row"},
-      h("a", {class: "btn out", href: it.link, target: "_blank",
+      h("a", {class: "btn out share", href: it.link, target: "_blank",
         rel: "noopener"}, "↗ Ouvrir dans Safari"),
       h("button", {class: "btn txt", onclick: closeSheet}, "Fermer"))],
     true);
@@ -1699,7 +1703,7 @@ function showLogin() {
   field.onkeydown = e => { if (e.key === "Enter") go(); };
   main.replaceChildren(h("div", {id: "login"},
     h("h1", {style: {margin: 0}}, "Hub"), field, err,
-    h("button", {onclick: go}, "Entrer")));
+    h("button", {class: "ok", onclick: go}, "Entrer")));
   field.focus();
 }
 
