@@ -27,7 +27,6 @@ import collections
 import io
 import json
 import math
-import colorsys
 import os
 import unicodedata
 if os.environ.get("HUB_APP"):
@@ -6220,9 +6219,9 @@ def main(page: ft.Page):
                 page.update()
         # En-tête plein et texte foncé, lignes neutres (retour user : le
         # fond teinté terne partout était moche).
-        # En-tête en couleur pleine saturée, texte noir ou blanc selon
-        # le contraste (retour user).
-        head_bg = _liste_head_color(entry)
+        # Saturé à 100 % jugé trop criard (retour user) : couleur pastel
+        # de la palette, texte noir ou blanc selon le contraste.
+        head_bg = _liste_row_color(entry)
         fg = _liste_fg(head_bg)
         label = ft.Text(category.upper(),
                         size=CONSTANTS.TEXT_SM + 5, color=fg,
@@ -6242,15 +6241,6 @@ def main(page: ft.Page):
         return _liste_drop_target(ft.Column([ft.Container(), ft.Draggable(
             group="liste_row", data=("groupe", category), content=title)],
             spacing=2, tight=True), first)
-
-    def _liste_head_color(entry):
-        base = _liste_row_color(entry)
-        if base == GREY:
-            return GREY
-        r, g, b = (int(base[i:i + 2], 16) / 255 for i in (1, 3, 5))
-        h, _l, _s = colorsys.rgb_to_hls(r, g, b)
-        r, g, b = colorsys.hls_to_rgb(h, 0.5, 1.0)
-        return "#%02X%02X%02X" % tuple(round(c * 255) for c in (r, g, b))
 
     def _liste_fg(bg):
         if not bg.startswith("#"):
