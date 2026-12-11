@@ -7480,6 +7480,8 @@ def main(page: ft.Page):
                     + list(liste_list_view.controls))
         if key == "actus":
             return actus_list_view.controls
+        if key == "ia":
+            return _o["ia_cascade"]()
         return _biggest_list(center.content)
 
     def _cascade_hide(controls, limit=40):

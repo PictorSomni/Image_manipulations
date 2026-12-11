@@ -762,4 +762,7 @@ def build(ui):
     return {
         "_ai_generate": _ai_generate,
         "ia_surface": ia_surface,
+        # Cascade : boutons image un par un, puis texte (retour user).
+        "ia_cascade": lambda: [*image_mode_buttons,
+                               *claude_mode_buttons],
     }
