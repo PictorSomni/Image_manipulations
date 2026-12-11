@@ -7380,6 +7380,41 @@ def main(page: ft.Page):
         except Exception:
             pass
 
+    def _biggest_list(ctl, depth=0):
+        """Plus longue liste visible (grille, colonne…) sous ctl."""
+        best = None
+        kids = getattr(ctl, "controls", None)
+        if isinstance(kids, list) and len(kids) > 1:
+            best = kids
+        if depth < 12:
+            for c in (kids if isinstance(kids, list) else []) + [
+                    getattr(ctl, "content", None)]:
+                if c is None or getattr(c, "visible", True) is False:
+                    continue
+                sub = _biggest_list(c, depth + 1)
+                if sub and len(sub) > len(best or []):
+                    best = sub
+        return best
+
+    def _cascade_in(controls):
+        """Les éléments apparaissent un à un en descendant (comme les
+        listes, retour user). Deux mises à jour séparées, sinon Flutter
+        fusionne et rien ne bouge."""
+        # ponytail: 14 premiers seulement, le reste est hors écran.
+        items = [c for c in (controls or [])[:14] if hasattr(c, "offset")]
+        if len(items) < 2:
+            return
+        for c in items:
+            c.animate_opacity = c.animate_offset = None
+            c.opacity, c.offset = 0, ft.Offset(0, -0.15)
+        page.update()
+        time.sleep(0.03)
+        for k, c in enumerate(items):
+            d = ft.Animation(240 + 45 * k, ft.AnimationCurve.EASE_OUT)
+            c.animate_opacity = c.animate_offset = d
+            c.opacity, c.offset = 1, ft.Offset(0, 0)
+        page.update()
+
     def _select_surface(key):
         # Fondu d'entrée : nouvelle surface posée à opacité 0 sans
         # animation, puis remontée à 1 en 200 ms (une seule couche, pas
@@ -7404,6 +7439,10 @@ def main(page: ft.Page):
                     ft.Animation(220, ft.AnimationCurve.EASE_OUT))
                 center.opacity, center.offset = 1, ft.Offset(0, 0)
                 center.update()
+                try:
+                    _cascade_in(_biggest_list(center.content))
+                except Exception:   # animation seulement, jamais bloquant
+                    pass
             threading.Thread(target=_fade_in, daemon=True).start()
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
