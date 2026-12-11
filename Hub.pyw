@@ -9154,6 +9154,38 @@ def main(page: ft.Page):
 
         threading.Thread(target=_work, daemon=True).start()
 
+    def _vectorize_selected(e=None):
+        """SVG en calques (Gemini NB3) pour toute image sélectionnée,
+        pas seulement celles de la galerie IA (retour user). Le SVG est
+        écrit à côté de l'image."""
+        paths = [p for p in selected if os.path.splitext(p)[1].lower()
+                 in CONSTANTS.ROTATABLE_EXTS]
+        if not paths:
+            _log_to_terminal("Sélectionne d'abord une image", YELLOW)
+            return
+
+        def _work():
+            from ai_tools import nb3_tool
+            for i, src in enumerate(paths, 1):
+                _log_to_terminal(f"Image {i} sur {len(paths)}")
+                try:
+                    with open(src, "rb") as f:
+                        results = nb3_tool("svg", f.read())
+                except Exception as exc:
+                    _log_to_terminal(f"[ERREUR] SVG : {exc}", RED)
+                    continue
+                base = os.path.splitext(src)[0]
+                for j, (data, ext) in enumerate(results):
+                    with open(f"{base}{'_' + str(j) if j else ''}{ext}",
+                              "wb") as f:
+                        f.write(data)
+            _log_to_terminal("[OK] Vectorisation terminée", GREEN)
+
+            async def _refresh():
+                _refresh_folder()
+            _run_task(_refresh)
+        _run_bg_action("Vectorisation", _work)
+
     _ACTION_CATEGORIES = [
         ("Fichier", _fichier_icon_actions),
         ("Préparation", [
@@ -9214,6 +9246,8 @@ def main(page: ft.Page):
         ("Retouche", [
             ("Retouche photo", ft.Icons.TUNE, YELLOW,
              lambda e: _launch_tool("Retouche photo.pyw")),
+            ("Vectoriser (SVG)", ft.Icons.POLYLINE_OUTLINED, YELLOW,
+             _vectorize_selected),
         ]),
         ("Montage", [
             ("Montage collage", ft.Icons.GRID_VIEW_OUTLINED, VIOLET,
@@ -9487,7 +9521,8 @@ def main(page: ft.Page):
 
     _SUGGESTIONS = {
         "image": ["Retouche photo", "Redimensionner", "Recadrage manuel",
-                  "Imprimer", "Ajouter à l'IA", "Nettoyer métadonnées",
+                  "Imprimer", "Ajouter à l'IA", "Vectoriser (SVG)",
+                  "Nettoyer métadonnées",
                   "Redimensionner filigrane", "Partager le lien"],
         "images": ["Livret", "Montage collage", "Images en PDF", "Zipper",
                    "Redimensionner", "Renommer séquence", "Imprimer",
