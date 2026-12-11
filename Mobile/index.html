@@ -19,8 +19,8 @@
 /* Couleurs de Hub (CONSTANTS.COLOR_*) */
 :root {
   --dark: #222429; --bg: #373d4a; --card: #2C3038; --grey: #B4BAC6;
-  --blue: #45B8F5; --violet: #B48DFF; --green: #49B76C; --yellow: #FBCD5F;
-  --orange: #FFA071; --red: #F17171; --pink: #F471B7; --text: #f4f5f8;
+  --blue: #5CC8FF; --violet: #C59BFF; --green: #5FD38D; --yellow: #FFE07A;
+  --orange: #FFB088; --red: #FF7F8E; --pink: #FF8AD0; --text: #f4f5f8;
   --r: 9px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -45,8 +45,8 @@ nav button span { display: block; font-size: 24px;
   font-family: "Material Symbols Rounded"; line-height: 1; }
 nav button.on { color: var(--c, var(--blue)); background: #ffffff14; }
 nav button[data-k="home"] { --c: var(--orange); }
-nav button[data-k="tasks"] { --c: #51DBC3; }
-nav button[data-k="agenda"] { --c: #A3C94C; }
+nav button[data-k="tasks"] { --c: #6FF0D8; }
+nav button[data-k="agenda"] { --c: #B5D867; }
 nav button[data-k="lists"] { --c: var(--pink); }
 nav button[data-k="ia"] { --c: var(--yellow); }
 nav button[data-k="news"] { --c: var(--grey); }
@@ -252,9 +252,9 @@ main.enter > * { animation: tabIn .2s ease-out; }
 <div id="toasts"></div>
 <script>
 "use strict";
-const C = {blue: "#45B8F5", violet: "#B48DFF", green: "#49B76C",
-  yellow: "#FBCD5F", orange: "#FFA071", red: "#F17171", pink: "#F471B7",
-  grey: "#9399A6", yg: "#A3C94C", mint: "#51DBC3", bd: "#5E94FF"};
+const C = {blue: "#5CC8FF", violet: "#C59BFF", green: "#5FD38D",
+  yellow: "#FFE07A", orange: "#FFB088", red: "#FF7F8E", pink: "#FF8AD0",
+  grey: "#9399A6", yg: "#B5D867", mint: "#6FF0D8", bd: "#7A9CFF"};
 const ETATS = [["À faire", C.blue], ["En cours / en attente", C.violet],
   ["A commander", C.yellow], ["Commandé", C.orange], ["Terminé", C.green]];
 const FLAGS = [

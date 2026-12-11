@@ -27,6 +27,7 @@ import collections
 import io
 import json
 import math
+import colorsys
 import os
 import unicodedata
 if os.environ.get("HUB_APP"):
@@ -6219,7 +6220,10 @@ def main(page: ft.Page):
                 page.update()
         # En-tête plein et texte foncé, lignes neutres (retour user : le
         # fond teinté terne partout était moche).
-        fg = WHITE if _liste_row_color(entry) == GREY else DARK
+        # En-tête en couleur pleine saturée, texte noir ou blanc selon
+        # le contraste (retour user).
+        head_bg = _liste_head_color(entry)
+        fg = _liste_fg(head_bg)
         label = ft.Text(category.upper(),
                         size=CONSTANTS.TEXT_SM + 5, color=fg,
                         weight=ft.FontWeight.W_600,
@@ -6231,13 +6235,35 @@ def main(page: ft.Page):
                                  alignment=ft.Alignment(0, 0)),
                     ft.Container(width=24)]) if drawer else label,
             alignment=ft.Alignment(0, 0),
-            bgcolor=_liste_row_color(entry), border_radius=6, ink=True,
+            bgcolor=head_bg, border_radius=6, ink=True,
             on_click=_pick if drawer or _liste_is_todo_shaped() else None,
             padding=ft.Padding(10, 8, 10, 8), margin=ft.Margin(0, 10, 0, 2))
         # Glisser un titre déplace tout le groupe (retour user).
         return _liste_drop_target(ft.Column([ft.Container(), ft.Draggable(
             group="liste_row", data=("groupe", category), content=title)],
             spacing=2, tight=True), first)
+
+    def _liste_head_color(entry):
+        base = _liste_row_color(entry)
+        if base == GREY:
+            return GREY
+        r, g, b = (int(base[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        h, _l, _s = colorsys.rgb_to_hls(r, g, b)
+        r, g, b = colorsys.hls_to_rgb(h, 0.5, 1.0)
+        return "#%02X%02X%02X" % tuple(round(c * 255) for c in (r, g, b))
+
+    def _liste_fg(bg):
+        if not bg.startswith("#"):
+            return WHITE
+
+        def lin(c):
+            c /= 255
+            return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+        r, g, b = (lin(int(bg[i:i + 2], 16)) for i in (1, 3, 5))
+        lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        # Contraste WCAG : noir si meilleur que blanc.
+        return "#000000" if (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) \
+            else "#FFFFFF"
 
     def _liste_row_color(entry):
         # Couleur par ordre d'apparition de la catégorie : distinctes
