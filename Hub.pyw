@@ -6471,20 +6471,15 @@ def main(page: ft.Page):
             page.update()
 
         def _drawer_toggle():
-            # Fermeture animée : lignes qui remontent, puis le
-            # tiroir se replie (retour user).
-            if key in _liste_open and key in _liste_boxes:
-                _liste_fold(key)
-                return
-            # Un seul tiroir ouvert : l'autre se replie pendant que
-            # celui-ci s'ouvre, en même temps, sans pause.
+            # ponytail: liste redessinée à chaque clic. Les mises à jour
+            # sur place se perdaient (Flet « frozen ») et bloquaient les
+            # tiroirs (retour user). Un seul tiroir ouvert à la fois.
+            was_open = key in _liste_open
             for k in [k for k in _liste_open if k[0] == key[0]]:
-                _liste_fold(k)
-            if key in _liste_boxes:
-                _liste_unfold(key)
-            else:
+                _liste_open.discard(k)
+            if not was_open:
                 _liste_open.add(key)
-                _liste_render()
+            _liste_render()
         # En-tête plein et texte foncé, lignes neutres (retour user : le
         # fond teinté terne partout était moche).
         # Saturé à 100 % jugé trop criard (retour user) : couleur pastel
