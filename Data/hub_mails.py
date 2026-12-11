@@ -687,7 +687,7 @@ def build(ui):
 
         def _pick(e, i):
             for j, btn in enumerate(buttons):
-                btn.on_click = None
+                btn.on_click = btn.on_hover = None
                 if j == q["answer"]:
                     _tint(btn, CONSTANTS.COLOR_GREEN, 0.25)
                 elif j == i:
@@ -699,18 +699,28 @@ def build(ui):
                         weight=ft.FontWeight.W_500),
                 ft.Text(q.get("explain", ""), color=LIGHT_GREY)]
             page.update()
-        # Style des tuiles : fond ténu + contour saturé, une seule
-        # couleur pour toutes les réponses (retour user).
+        # Boutons neutres gris foncé / gris clair avec contour, fond qui
+        # s'éclaircit au survol comme les lignes du briefing (retour user).
+        neutral = ft.Colors.with_opacity(0.85, LIGHT_GREY)
+
+        def _hover(e):
+            e.control.bgcolor = ft.Colors.with_opacity(
+                0.22 if e.data in (True, "true") else 0.08, WHITE)
+            e.control.update()
+
         buttons = []
         for i, c in enumerate(q["choices"]):
             btn = ft.Container(
-                ft.Text(c, color=yellow, size=13,
+                ft.Text(c, color=neutral, size=13,
                         text_align=ft.TextAlign.CENTER),
                 padding=ft.Padding(10, 6, 10, 6),
                 border_radius=CONSTANTS.BUTTON_RADIUS, ink=True,
                 alignment=ft.Alignment.CENTER,
+                animate=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+                on_hover=_hover,
                 on_click=lambda e, i=i: _pick(e, i))
-            _tint(btn, yellow)
+            _tint(btn, neutral, 0)
+            btn.bgcolor = ft.Colors.with_opacity(0.08, WHITE)
             buttons.append(btn)
         for btn in buttons:
             btn.col = {"xs": 12, "sm": 6}
