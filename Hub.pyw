@@ -6368,6 +6368,8 @@ def main(page: ft.Page):
 
     _liste_anim = {"key": None}
 
+    _liste_boxes, _liste_chevs = {}, {}
+
     def _liste_group_title(category, entry, first, drawer=False):
         key = (_liste_file["path"], category)
 
@@ -6377,6 +6379,18 @@ def main(page: ft.Page):
                 liste_quick_cat_field.data = category
                 liste_quick_cat_field.value = category
             if drawer:
+                box = _liste_boxes.get(key)
+                if key in _liste_open and box is not None:
+                    # Fermeture : le tiroir remonte (taille animée) et
+                    # le chevron revient, puis on redessine (retour user).
+                    _liste_open.discard(key)
+                    box.content.controls.clear()
+                    chev = _liste_chevs.get(key)
+                    if chev is not None:
+                        chev.rotate = ft.Rotate(0)
+                    page.update()
+                    threading.Timer(0.27, _liste_render).start()
+                    return
                 _liste_open.symmetric_difference_update({key})
                 _liste_anim["key"] = key if key in _liste_open else None
                 _liste_anim["turn"] = key
@@ -6404,7 +6418,8 @@ def main(page: ft.Page):
             rotate=ft.Rotate((not is_open if turning else is_open)
                              * math.pi / 2),
             animate_rotation=ft.Animation(
-                400, ft.AnimationCurve.EASE_IN_OUT))
+                300, ft.AnimationCurve.EASE_IN_OUT))
+        _liste_chevs[key] = chevron
         if turning:
             _liste_anim["chev"] = (chevron, is_open)
         title = ft.Container(
@@ -6578,7 +6593,9 @@ def main(page: ft.Page):
             # BLUE : en GREY, l'icône disparaissait sur le fond GREY.
             ft.IconButton(ft.Icons.EDIT_OUTLINED, icon_size=CONSTANTS.ICON_SM,
                          icon_color=BLUE, tooltip="Modifier", on_click=lambda e, i=index: _liste_edit(i)))
-        row_controls.append(ft.VerticalDivider(width=1, color=GREY))
+        # Trait à hauteur fixe : un VerticalDivider s'étire à l'infini
+        # dans le bloc animé du tiroir et la ligne disparaît.
+        row_controls.append(ft.Container(width=1, height=24, bgcolor=GREY))
         row_controls.append(
             ft.IconButton(ft.Icons.DELETE_OUTLINE, icon_size=CONSTANTS.ICON_SM,
                          icon_color=RED, on_click=lambda e, i=index: _liste_delete(i)))
@@ -6711,7 +6728,7 @@ def main(page: ft.Page):
         _run_task(_select_all_liste_search)
 
     liste_search_field = ft.TextField(
-        hint_text="Rechercher dans toutes les colonnes…",
+        hint_text="Rechercher…",
         on_change=lambda e: _liste_set_search(e.control.value),
         on_submit=_liste_clear_search,
         height=45, bgcolor=DARK,
@@ -6776,28 +6793,45 @@ def main(page: ft.Page):
             drawer = not query and len({str(e.get(
                 _LISTE_GROUP_COLUMN, "")).strip() for _, e in rows}) > 1
             fresh = []
+            _liste_boxes.clear()
+            _liste_chevs.clear()
+            box = None
             for i, e in rows:
                 group = str(e.get(_LISTE_GROUP_COLUMN, "")).strip()
+                key = (_liste_file["path"], group)
                 if group and group != last_group:
                     liste_list_view.controls.append(
                         _liste_group_title(group, e, i, drawer))
+                    box = None
+                    if drawer and key in _liste_open:
+                        # Tiroir = un bloc à taille animée : il s'ouvre
+                        # et se ferme d'un seul mouvement fluide, sans
+                        # pousser les catégories ligne par ligne.
+                        box = ft.Container(
+                            ft.Column(spacing=4),
+                            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+                            animate_size=ft.Animation(
+                                250, ft.AnimationCurve.EASE_OUT))
+                        _liste_boxes[key] = box
+                        liste_list_view.controls.append(box)
                 last_group = group
-                if (drawer and group
-                        and (_liste_file["path"], group) not in _liste_open):
+                if drawer and group and key not in _liste_open:
                     continue
                 row = _liste_row(i, e, choices)
-                if (_liste_file["path"], group) == _liste_anim["key"]:
-                    # Tiroir qui s'ouvre : lignes en cascade (retour
-                    # user : animations partout).
+                if key == _liste_anim["key"]:
+                    # Lignes en cascade pendant que le tiroir s'ouvre.
                     row = ft.Container(
                         row, opacity=0, offset=ft.Offset(0, -0.3),
-                        visible=False,
                         animate_opacity=ft.Animation(
-                            260, ft.AnimationCurve.EASE_OUT),
+                            150 + 30 * min(len(fresh), 8),
+                            ft.AnimationCurve.EASE_OUT),
                         animate_offset=ft.Animation(
-                            260, ft.AnimationCurve.EASE_OUT))
+                            150 + 30 * min(len(fresh), 8),
+                            ft.AnimationCurve.EASE_OUT))
                     fresh.append(row)
-                liste_list_view.controls.append(row)
+                    continue
+                (box.content.controls if box is not None
+                 else liste_list_view.controls).append(row)
             liste_list_view.controls.append(_liste_drop_target(
                 ft.Column([ft.Container(), ft.Container(height=40)], spacing=0,
                           tight=True), None))
@@ -6806,24 +6840,28 @@ def main(page: ft.Page):
         chev = _liste_anim.pop("chev", None)
         _liste_anim["turn"] = None
         fresh = locals().get("fresh", []) if _liste_anim["key"] else []
+        chev_key = _liste_anim["key"]
         _liste_anim["key"] = None
         if not (chev or fresh):
             return
 
+        box = _liste_boxes.get(chev_key) if fresh else None
+
         def _play():
-            # Le chevron tourne pendant que les lignes arrivent une à
-            # une, l'espace se remplit au fur et à mesure (retour user).
+            # Deux mises à jour seulement (fluide même sur grosse liste) :
+            # le tiroir grandit d'un coup animé, puis les lignes
+            # apparaissent en cascade (durées étagées).
             time.sleep(0.03)
             if chev:
                 chev[0].rotate = ft.Rotate(chev[1] * math.pi / 2)
-                page.update()
+            if box is not None:
+                box.content.controls.extend(fresh)
+            page.update()
+            time.sleep(0.05)
             for c in fresh:
-                c.visible = True
-                page.update()
-                time.sleep(0.02)
                 c.opacity, c.offset = 1, ft.Offset(0, 0)
+            if fresh:
                 page.update()
-                time.sleep(0.07)
         threading.Thread(target=_play, daemon=True).start()
 
     def _liste_reload(event=None):
@@ -6950,6 +6988,7 @@ def main(page: ft.Page):
     _LISTES_ORDER = CONSTANTS.state_file(".listes_order.json")
     _chips_order = {"keys": _load_json(_LISTES_ORDER, [])}
     liste_chips_row = ft.Row(spacing=6, scroll=ft.ScrollMode.AUTO)
+    liste_list_box = ft.Container(content=liste_list_view, expand=True)
 
     def _liste_chips_keys():
         keys = [o.key for o in liste_mode_dd.options or []]
@@ -6968,8 +7007,18 @@ def main(page: ft.Page):
         page.update()
 
     def _liste_chip_pick(key):
+        # Changement de liste : les lignes repartent d'un cran plus haut
+        # et redescendent en fondu, comme un tiroir (retour user).
+        box = liste_list_box
+        box.animate_opacity = box.animate_offset = None
+        box.opacity, box.offset = 0, ft.Offset(0, -0.04)
+        box.update()
         liste_mode_dd.value = key
         _liste_mode_select(None)
+        anim = ft.Animation(260, ft.AnimationCurve.EASE_OUT)
+        box.animate_opacity = box.animate_offset = anim
+        box.opacity, box.offset = 1, ft.Offset(0, 0)
+        box.update()
 
     def _liste_chips_render():
         labels = {o.key: o.text for o in liste_mode_dd.options or []}
@@ -7124,7 +7173,7 @@ def main(page: ft.Page):
             # réduire à 2 barres l'interface avant la liste elle-même).
             content=ft.Row([
                 _surface_title("Liste", "liste"),
-                liste_search_row,
+                ft.Container(expand=True),
                 liste_path_text,
                 liste_back_to_todo_btn,
                 liste_mode_dd,
@@ -7142,10 +7191,17 @@ def main(page: ft.Page):
             height=TOOLBAR_H, padding=ft.Padding(12, 0, 12, 0),
             alignment=ft.Alignment(-1, 0), bgcolor=BACKGROUND),
         ft.Divider(height=1, color=GREY),
-        ft.Container(liste_chips_row, padding=ft.Padding(8, 10, 8, 2)),
+        # Recherche sur la ligne des onglets, à droite (retour user :
+        # collée au titre, elle s'y fondait).
+        ft.Container(
+            ft.Row([ft.Container(liste_chips_row, expand=3),
+                    ft.Container(liste_search_row, expand=1)],
+                   spacing=12,
+                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            padding=ft.Padding(8, 10, 12, 2)),
         liste_quick_add_row,
         liste_header_row,
-        ft.Container(content=liste_list_view, expand=True),
+        liste_list_box,
     ], expand=True, spacing=0)
     _liste_load()
     _liste_render()
@@ -7249,15 +7305,15 @@ def main(page: ft.Page):
         state["surface"] = key
         center.content = surface_content[key]
         if fade:
-            center.animate_opacity = None
-            center.opacity = 0
+            center.animate_opacity = center.animate_offset = None
+            center.opacity, center.offset = 0, ft.Offset(0, 0.02)
             try:
                 center.update()
             except Exception:   # pas encore monté
                 pass
-            center.animate_opacity = ft.Animation(
+            center.animate_opacity = center.animate_offset = ft.Animation(
                 200, ft.AnimationCurve.EASE_OUT)
-            center.opacity = 1
+            center.opacity, center.offset = 1, ft.Offset(0, 0)
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
             # rafraîchis en fond.
