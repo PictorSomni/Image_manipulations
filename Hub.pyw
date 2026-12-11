@@ -6384,14 +6384,26 @@ def main(page: ft.Page):
                     # Fermeture : le tiroir remonte (taille animée) et
                     # le chevron revient, puis on redessine (retour user).
                     _liste_open.discard(key)
-                    box.content.controls.clear()
+                    rows = box.content.controls
+                    for k, c in enumerate(reversed(rows)):
+                        d = ft.Animation(180 + 40 * min(k, 8),
+                                         ft.AnimationCurve.EASE_IN)
+                        c.animate_opacity = c.animate_offset = d
+                        c.opacity, c.offset = 0, ft.Offset(0, -0.3)
                     chev = _liste_chevs.get(key)
                     if chev is not None:
                         chev.rotate = ft.Rotate(0)
                     page.update()
-                    threading.Timer(0.27, _liste_render).start()
+                    wait = 0.2 + 0.04 * min(len(rows), 8)
+                    threading.Timer(wait, _liste_render).start()
                     return
-                _liste_open.symmetric_difference_update({key})
+                # Un seul tiroir ouvert à la fois (retour user : plus
+                # lisible, pas besoin de défiler).
+                was_open = key in _liste_open
+                _liste_open.difference_update(
+                    {k for k in _liste_open if k[0] == key[0]})
+                if not was_open:
+                    _liste_open.add(key)
                 _liste_anim["key"] = key if key in _liste_open else None
                 _liste_anim["turn"] = key
                 _liste_render()
@@ -6823,10 +6835,10 @@ def main(page: ft.Page):
                     row = ft.Container(
                         row, opacity=0, offset=ft.Offset(0, -0.3),
                         animate_opacity=ft.Animation(
-                            150 + 30 * min(len(fresh), 8),
+                            260 + 60 * min(len(fresh), 10),
                             ft.AnimationCurve.EASE_OUT),
                         animate_offset=ft.Animation(
-                            150 + 30 * min(len(fresh), 8),
+                            260 + 60 * min(len(fresh), 10),
                             ft.AnimationCurve.EASE_OUT))
                     fresh.append(row)
                     continue
@@ -7009,16 +7021,24 @@ def main(page: ft.Page):
     def _liste_chip_pick(key):
         # Changement de liste : les lignes repartent d'un cran plus haut
         # et redescendent en fondu, comme un tiroir (retour user).
+        # Trois temps séparés : sinon Flutter fusionne les mises à jour
+        # et rien ne s'anime (retour user).
         box = liste_list_box
-        box.animate_opacity = box.animate_offset = None
+        anim = ft.Animation(180, ft.AnimationCurve.EASE_IN)
+        box.animate_opacity = box.animate_offset = anim
         box.opacity, box.offset = 0, ft.Offset(0, -0.04)
         box.update()
-        liste_mode_dd.value = key
-        _liste_mode_select(None)
-        anim = ft.Animation(260, ft.AnimationCurve.EASE_OUT)
-        box.animate_opacity = box.animate_offset = anim
-        box.opacity, box.offset = 1, ft.Offset(0, 0)
-        box.update()
+
+        def _swap():
+            time.sleep(0.19)
+            liste_mode_dd.value = key
+            _liste_mode_select(None)
+            time.sleep(0.03)
+            box.animate_opacity = box.animate_offset = ft.Animation(
+                300, ft.AnimationCurve.EASE_OUT)
+            box.opacity, box.offset = 1, ft.Offset(0, 0)
+            box.update()
+        threading.Thread(target=_swap, daemon=True).start()
 
     def _liste_chips_render():
         labels = {o.key: o.text for o in liste_mode_dd.options or []}
