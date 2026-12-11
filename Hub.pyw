@@ -6248,12 +6248,14 @@ def main(page: ft.Page):
             _liste_render()
 
     # Ordre arc-en-ciel : les couleurs se suivent (retour user).
+    # Bleu d'abord (couleur du Hub), voisines bien distinctes, rouge
+    # en dernier : trop agressif en premier (retour user).
     _LISTE_CATEGORY_COLORS = [
-        CONSTANTS.COLOR_RED, CONSTANTS.COLOR_ORANGE, CONSTANTS.COLOR_YELLOW,
-        CONSTANTS.COLOR_YELLOW_GREEN, CONSTANTS.COLOR_GREEN,
-        CONSTANTS.COLOR_MINT, CONSTANTS.COLOR_BLUE,
-        CONSTANTS.COLOR_BLUE_DARK, CONSTANTS.COLOR_VIOLET,
-        CONSTANTS.COLOR_PINK]
+        CONSTANTS.COLOR_BLUE, CONSTANTS.COLOR_YELLOW,
+        CONSTANTS.COLOR_VIOLET, CONSTANTS.COLOR_MINT,
+        CONSTANTS.COLOR_ORANGE, CONSTANTS.COLOR_BLUE_DARK,
+        CONSTANTS.COLOR_YELLOW_GREEN, CONSTANTS.COLOR_PINK,
+        CONSTANTS.COLOR_GREEN, CONSTANTS.COLOR_RED]
 
 
     # Tiroirs de catégories ouverts, par (fichier, catégorie) : fermés
