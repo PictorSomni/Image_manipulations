@@ -6369,9 +6369,6 @@ def main(page: ft.Page):
     _liste_anim = {"key": None}
 
     _liste_boxes, _liste_chevs = {}, {}
-    # ponytail: hauteur de ligne estimée pour animer le tiroir ; libérée
-    # après l'ouverture, à mesurer si les lignes changent de taille.
-    _LISTE_ROW_H = 46
 
     def _liste_fold(key):
         """Replie un tiroir en animant ; renvoie la durée totale."""
@@ -6392,15 +6389,10 @@ def main(page: ft.Page):
 
         def _shrink():
             time.sleep(fade)
-            box.animate = None
-            box.height = _LISTE_ROW_H * len(rows)
-            page.update()
-            time.sleep(0.03)
-            box.animate = ft.Animation(260, ft.AnimationCurve.EASE_IN_OUT)
-            box.height = 0
+            box.content.controls.clear()
             page.update()
         threading.Thread(target=_shrink, daemon=True).start()
-        return fade + 0.3
+        return fade + 0.36
 
     def _liste_group_title(category, entry, first, drawer=False):
         key = (_liste_file["path"], category)
@@ -6844,8 +6836,8 @@ def main(page: ft.Page):
                         box = ft.Container(
                             ft.Column(spacing=4),
                             clip_behavior=ft.ClipBehavior.HARD_EDGE,
-                            height=0 if key == _liste_anim["key"]
-                            else None)
+                            animate_size=ft.Animation(
+                                320, ft.AnimationCurve.EASE_OUT))
                         _liste_boxes[key] = box
                         liste_list_view.controls.append(box)
                 last_group = group
@@ -6891,19 +6883,17 @@ def main(page: ft.Page):
             if box is not None:
                 # L'espace s'ouvre d'abord, les lignes arrivent ensuite
                 # (retour user). Hauteur estimée puis libérée.
+                # Écart réel avec le rendu du tiroir vide, sinon Flutter
+                # fusionne et la taille saute sans s'animer.
+                time.sleep(0.12)
                 box.content.controls.extend(fresh)
-                box.animate = ft.Animation(280, ft.AnimationCurve.EASE_OUT)
-                box.height = _LISTE_ROW_H * len(fresh)
             page.update()
-            time.sleep(0.28 if box is not None else 0.05)
+            time.sleep(0.3 if box is not None else 0.05)
             for c in fresh:
                 c.opacity, c.offset = 1, ft.Offset(0, 0)
             if fresh:
                 page.update()
-            if box is not None:
-                time.sleep(0.9)
-                box.animate, box.height = None, None
-                page.update()
+
         threading.Thread(target=_play, daemon=True).start()
 
     def _liste_reload(event=None):

@@ -729,7 +729,7 @@ def build(ui):
     def _briefing_controls(b, refill):
         if isinstance(b, Exception):
             return [ft.Text(f"Pi injoignable : {b}", color=RED)]
-        cards, top = [], []
+        cards, top, extra = [], [], []
         if b["pi"]:
             cards.append(_card("Pi", RED, [ft.Text(p, color=WHITE)
                                            for p in b["pi"]]))
@@ -741,7 +741,7 @@ def build(ui):
                 ft.Text(f"Pluie {wx.get('rain', '–')} % · vent "
                         f"{wx['wind']} km/h", color=LIGHT_GREY)]))
         if b.get("quiz"):
-            top.append(_quiz_card(b["quiz"]))
+            extra.append(_quiz_card(b["quiz"]))
         for title, body in _sections(b["text"]):
             if "mail" in title.lower():  # déjà dans la carte Mails
                 continue
@@ -754,7 +754,7 @@ def build(ui):
                 extension_set=ft.MarkdownExtensionSet.GITHUB_WEB)]))
         if "kanban_rows" in hooks:
             cards += _task_cards(refill, b)
-        extra = _extra_cards(b)
+        extra += _extra_cards(b)
         if not cards and not top and not extra:
             cards.append(_card("Briefing", accent, [ft.Text(
                 "Pas encore de briefing.", color=LIGHT_GREY)]))
@@ -769,10 +769,6 @@ def build(ui):
         # structure et équilibre (retour user), puis la maçonnerie.
         for c in top:
             c.col = {"xs": 12, "md": 12 // len(top)}
-        # Saviez-tu : long, sur sa propre ligne pleine largeur.
-        for c in extra:
-            c.col = 12
-        top += extra
         ctl = [ft.ResponsiveRow(
             top, spacing=12, run_spacing=12,
             vertical_alignment=ft.CrossAxisAlignment.START)] if top else []
@@ -782,6 +778,12 @@ def build(ui):
             col={"xs": 12, "md": 6}) for col in cols],
             spacing=12, run_spacing=12,
             vertical_alignment=ft.CrossAxisAlignment.START)]
+        # Détente en bas (question, saviez-tu) : le Hub sert d'abord à
+        # travailler (retour user), on lit ça quand on a 5 minutes.
+        for c in extra:
+            c.col = 12
+        if extra:
+            ctl.append(ft.ResponsiveRow(extra, spacing=12, run_spacing=12))
         if b["at"]:
             when = datetime.datetime.fromtimestamp(b["at"])
             label = when.strftime("Briefing du %d/%m à %H:%M")
