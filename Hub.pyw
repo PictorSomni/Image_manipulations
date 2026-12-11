@@ -6057,19 +6057,22 @@ def main(page: ft.Page):
         entry.update(values)
         if _LISTE_DONE_COLUMN in columns:
             entry[_LISTE_DONE_COLUMN] = "False"
-        entry[_LISTE_GROUP_COLUMN] = _liste_category_value(
-            liste_quick_cat_field)
+        has_cat = _LISTE_GROUP_COLUMN in columns
+        if has_cat:
+            entry[_LISTE_GROUP_COLUMN] = _liste_category_value(
+                liste_quick_cat_field)
         _liste_autofill(entry, True)
         category = entry.get(_LISTE_GROUP_COLUMN, "")
-        if not category:
+        if has_cat and not category:
             liste_quick_cat_field.error_text = "Requise"
             page.update()
             return
         # Catégorie en premier ; ne pas laisser le "" par défaut de
         # `entry` l'écraser (retour user : 2e tâche hors catégorie).
-        entry = {_LISTE_GROUP_COLUMN: category,
-                 **{k: v for k, v in entry.items()
-                    if k != _LISTE_GROUP_COLUMN}}
+        if has_cat:
+            entry = {_LISTE_GROUP_COLUMN: category,
+                     **{k: v for k, v in entry.items()
+                        if k != _LISTE_GROUP_COLUMN}}
         _liste_group_insert(entry)
         _liste_save()
         for f in fields.values():
@@ -6172,8 +6175,12 @@ def main(page: ft.Page):
                            on_click=_liste_quick_add)],  # retour user
             spacing=6)
         # Caisse : catégorie = jour, remplie toute seule (retour user).
-        liste_quick_cat_field.visible = os.path.basename(
-            _liste_file["path"] or "").lstrip(".") != "liste-caisse.json"
+        # Liste sans colonne catégorie (Cours photo) : ni champ ni
+        # obligation (retour user).
+        liste_quick_cat_field.visible = (
+            _LISTE_GROUP_COLUMN in _liste_columns()
+            and os.path.basename(_liste_file["path"] or "").lstrip(".")
+            != "liste-caisse.json")
         if os.path.basename(_liste_file["path"] or "").lstrip(".") == (
                 "liste-caisse.json") and _caisse_articles:
             liste_quick_add_row.content = ft.Column([
@@ -7205,6 +7212,9 @@ def main(page: ft.Page):
         prev_pinned = _terminal_autohide["pinned"]
         _terminal_autohide["pinned"] = True
         _log_to_terminal(f"▶ Lancement de {display_name}...", BLUE, clear=True)
+        # Toast qui reste le temps de l'outil : chaque ligne de sortie
+        # (« Image 1/2 »…) le met à jour au lieu d'empiler (retour user).
+        _run_task(toasts.busy_start, f"{display_name}…")
         action_progress_bar.visible = True
         page.update()
 
@@ -7247,6 +7257,7 @@ def main(page: ft.Page):
                 async def _stop_bar():
                     # Lancement raté : la barre tournait à l'infini (audit).
                     action_progress_bar.visible = False
+                    await toasts.busy_end()
                     page.update()
                 _run_task(_stop_bar)
                 return
@@ -7372,9 +7383,7 @@ def main(page: ft.Page):
                 await _tool_refresh(path, names, origin_tab_id)
                 action_progress_bar.visible = False
                 terminal_stop_button.visible = False
-                if ok:
-                    _show_terminal_and_schedule_hide(
-                        CONSTANTS.HUB_TERMINAL_TOOL_CLOSE_DELAY)
+                await toasts.busy_end()   # toasts seulement, plus de terminal
                 page.update()
             _run_task(_finish)
 
@@ -9793,8 +9802,10 @@ def main(page: ft.Page):
             page.update()
             # Messages en toasts (retour user) ; le terminal garde
             # l'historique et ne s'ouvre plus tout seul.
-            if not terminal_panel.visible:
-                await toasts.show(message, color)
+            # Lignes de décor (#####, ====, ───) : pas de toast.
+            shown = message.strip("#=─━═-*_~ \t")
+            if shown and not terminal_panel.visible:
+                await toasts.show(shown, color)
 
         try:
             _run_task(_do)
