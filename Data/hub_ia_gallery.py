@@ -667,12 +667,14 @@ def build(ui):
     ai_input_field.hint_text = "Choisis un mode à gauche"
     ai_input_field.disabled = ai_send_button.disabled = True
     ai_send_button.icon_color = GREY
+    tool_wraps = [ft.Container(b) for b in (
+        ai_retouch_button, ai_nb3_button, ai_copy_folder_button,
+        ai_prompt_button, ai_copy_prompt_button, ai_delete_button)]
     image_side = ft.Column(
         [*image_wraps,
          ft.Container(ft.Divider(height=1, color=GREY), width=190,
                       padding=ft.Padding(0, 6, 0, 6)),
-         ai_retouch_button, ai_nb3_button, ai_copy_folder_button,
-         ai_prompt_button, ai_copy_prompt_button, ai_delete_button],
+         *tool_wraps],
         spacing=6, scroll=ft.ScrollMode.AUTO)
 
     def _bar(*controls):
@@ -766,5 +768,6 @@ def build(ui):
         "_ai_generate": _ai_generate,
         "ia_surface": ia_surface,
         # Cascade : boutons image un par un, puis texte (retour user).
-        "ia_cascade": lambda: [*image_wraps, *claude_wraps],
+        "ia_cascade": lambda: [*image_wraps, *tool_wraps,
+                               *claude_wraps],
     }

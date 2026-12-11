@@ -7475,7 +7475,7 @@ def main(page: ft.Page):
             return ia_cascade()
         return _biggest_list(center.content)
 
-    def _cascade_hide(controls, limit=40):
+    def _cascade_hide(controls, limit=40, start=None):
         """1re moitié : éléments cachés au-dessus de leur place, SANS
         mise à jour (l'appelant la fait, en même temps que le reste,
         sinon on voit tout puis tout disparaît — retour user)."""
@@ -7492,15 +7492,18 @@ def main(page: ft.Page):
             # Pas de None : Flet perdait alors la 2e mise à jour et la
             # liste restait invisible.
             c.animate_opacity = c.animate_offset = instant
-            c.opacity, c.offset = 0, ft.Offset(0, -0.15)
+            c.opacity, c.offset = 0, start or ft.Offset(0, -0.15)
         return items
 
-    def _cascade_show(items, delay=0.05):
+    def _cascade_show(items, delay=0.05, slow=1.0):
         """2e moitié, dans un thread : apparition étagée. L'opacité
         monte avec le mouvement (EASE_IN), pas avant (retour user)."""
         time.sleep(delay)
         for k, c in enumerate(items):
-            ms = CONSTANTS.cascade_ms(k)
+            # Lent (IA) : pas de plafond au 10e, sinon la fin de la
+            # colonne arrive d'un bloc (retour user).
+            ms = (CONSTANTS.cascade_ms(k) if slow == 1.0
+                  else int(380 + 60 * k))
             c.animate_opacity = ft.Animation(ms,
                                              ft.AnimationCurve.EASE_IN)
             c.animate_offset = ft.Animation(ms,
@@ -7539,7 +7542,11 @@ def main(page: ft.Page):
         center.content = surface_content[key]
         if fade:
             try:
-                items = _cascade_hide(_cascade_target(key))
+                # IA : boutons étroits, glissement latéral plus ample
+                # et plus lent pour qu'il se voie (retour user).
+                ia = key == "ia"
+                items = _cascade_hide(_cascade_target(key), start=(
+                    ft.Offset(-0.35, 0) if ia else None))
             except Exception:   # animation seulement, jamais bloquant
                 items = []
             center.animate_opacity = center.animate_offset = (
@@ -7559,7 +7566,7 @@ def main(page: ft.Page):
                 center.animate_opacity = center.animate_offset = (
                     ft.Animation(220, ft.AnimationCurve.EASE_OUT))
                 center.opacity, center.offset = 1, ft.Offset(0, 0)
-                _cascade_show(items, 0)
+                _cascade_show(items, 0, 1.6 if key == "ia" else 1.0)
             threading.Thread(target=_fade_in, daemon=True).start()
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
@@ -12196,7 +12203,17 @@ print("[délai dépassé]")
             # (os.path.isdir + scandir réseau AVANT le premier paint).
             # La coquille s'affiche d'abord, le dossier se remplit juste
             # derrière.
-            await asyncio.sleep(0.05)
+            # Voile d'abord, le temps que la fenêtre s'agrandisse ; le
+            # dossier se charge ensuite puis apparaît en cascade (retour
+            # user : rien ne doit bouger pendant l'agrandissement).
+            ui_helpers.set_busy_veil(files_veil, True)
+            page.update()
+            await asyncio.sleep(0.9 if CONSTANTS.MAXIMIZED else 0.05)
+            await _first_load()
+            if state["surface"] == "files":
+                _cascade_in(_cascade_target("files"))
+
+        async def _first_load():
             saved_folders, saved_active = _startup_tabs, _startup_tabs_active
             # isdir() sur un partage injoignable (Pi éteint, hors réseau)
             # bloquait toute l'interface jusqu'au timeout de l'OS, parfois
