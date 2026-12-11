@@ -5635,6 +5635,7 @@ def main(page: ft.Page):
     _o = hub_ia_gallery.build(SimpleNamespace(**{**globals(), **locals()}, late__launch_tool=lambda *a, **k: _launch_tool(*a, **k), late__log_to_terminal=lambda *a, **k: _log_to_terminal(*a, **k)))
     _ai_generate = _o["_ai_generate"]
     ia_surface = _o["ia_surface"]
+    ia_cascade = _o["ia_cascade"]
 
     # ═════════════════════════════════════════════════════════════════════
     #  Surface Liste / Mode commande — tableau de commande :
@@ -7481,7 +7482,7 @@ def main(page: ft.Page):
         if key == "actus":
             return actus_list_view.controls
         if key == "ia":
-            return _o["ia_cascade"]()
+            return ia_cascade()
         return _biggest_list(center.content)
 
     def _cascade_hide(controls, limit=40):
