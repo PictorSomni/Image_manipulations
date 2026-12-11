@@ -43,7 +43,9 @@ nav button { flex: 1; background: none; border: 0; color: var(--grey);
   line-height: 1; vertical-align: -0.2em; font-weight: normal; }
 nav button span { display: block; font-size: 24px;
   font-family: "Material Symbols Rounded"; line-height: 1; }
-nav button.on { color: var(--c, var(--blue)); background: #ffffff14; }
+nav button.on { color: var(--c, var(--blue)); background: #ffffff14;
+  box-shadow: inset 0 3px 0 var(--c, var(--blue)); }
+nav button { transition: color .2s, background .2s, box-shadow .2s; }
 nav button[data-k="home"] { --c: var(--orange); }
 nav button[data-k="tasks"] { --c: #6FF0D8; }
 nav button[data-k="agenda"] { --c: #B5D867; }
@@ -226,8 +228,11 @@ button.pressed, [role="button"].pressed, .chipbtn.pressed {
 @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } }
 @keyframes toastOut { to { opacity: 0; transform: translateY(12px); } }
 /* Onglets, feuille, squelettes */
-main.enter > * { animation: tabIn .2s ease-out; }
-@keyframes tabIn { from { opacity: 0; transform: translateY(6px); } }
+/* Cascade comme Hub : chaque bloc arrive à son tour. */
+main.enter > *, main.enter .card > * { animation: tabIn .42s
+  cubic-bezier(.2,.8,.2,1) backwards;
+  animation-delay: calc(min(var(--i, 0), 14) * 45ms); }
+@keyframes tabIn { from { opacity: 0; transform: translateY(-14px); } }
 #veil { transition: opacity .2s ease-out; }
 #veil.fade { opacity: 0; }
 #sheet.open { animation: sheetIn .25s cubic-bezier(.2,.8,.2,1); }
@@ -442,6 +447,9 @@ function tab(id) {
   render();
   main.classList.remove("enter"); void main.offsetWidth;
   main.classList.add("enter");
+  let i = 0;
+  for (const el of main.querySelectorAll(":scope > *, .card > *"))
+    el.style.setProperty("--i", i++);
   clearTimeout(tab.t);
   tab.t = setTimeout(() => main.classList.remove("enter"), 250);
 }
