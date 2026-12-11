@@ -9494,17 +9494,16 @@ def main(page: ft.Page):
     def _suggestion_category():
         by_name = {t[0]: t for _, tools in _ACTION_CATEGORIES
                    for t in tools if t}
-        names = [n for n in _SUGGESTIONS[_selection_kind()] if n in by_name]
+        # Pas de doublon avec Fichier, juste au-dessus (retour user).
+        in_fichier = {t[0] for t in _fichier_icon_actions if t}
+        names = [n for n in _SUGGESTIONS[_selection_kind()]
+                 if n in by_name and n not in in_fichier]
         names.sort(key=lambda n: -_action_usage.get(n, 0))
-        # Icônes seules sur une ligne, nom en infobulle (retour user).
-        chips = [ft.IconButton(
-            by_name[n][1], icon_color=by_name[n][2], tooltip=n,
-            on_click=_count_action(n, by_name[n][3]))
-            for n in names[:6]]
+        # Mêmes icônes que Fichier (retour user).
+        tools = [(n, by_name[n][1], by_name[n][2],
+                  _count_action(n, by_name[n][3])) for n in names[:6]]
         return _category_block(_category_header("Suggestions", MINT),
-                               ft.Row(chips, spacing=8,
-                                      alignment=ft.MainAxisAlignment.CENTER),
-                               MINT)
+                               _icon_row(tools), MINT)
 
     def _actions_all():
         # Fichier toujours tout en haut (retour user).
