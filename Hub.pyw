@@ -437,6 +437,39 @@ for _cls in (ft.IconButton, ft.Button, ft.FilledButton, ft.TextButton,
     _with_press_pulse(_cls)
 
 
+def _seg_contrast(cls=ft.CupertinoSlidingSegmentedButton):
+    """Segment choisi : texte foncé en gras sur la pastille claire,
+    partout (retour user : blanc sur bleu clair illisible)."""
+    def before_update(self):
+        for i, c in enumerate(self.controls or []):
+            if isinstance(c, ft.Text):
+                sel = i == self.selected_index
+                c.color = (CONSTANTS.COLOR_DARK if sel
+                           else CONSTANTS.COLOR_WHITE)
+                c.weight = ft.FontWeight.W_700 if sel else None
+    cls.before_update = before_update
+    init = cls.__init__
+
+    def _init(self, *args, **kwargs):
+        user = kwargs.get("on_change")
+
+        if asyncio.iscoroutinefunction(user):
+            async def _on_change(e):
+                await user(e)
+                e.control.update()
+        else:
+            def _on_change(e):
+                if user:
+                    user(e)
+                e.control.update()
+        kwargs["on_change"] = _on_change
+        init(self, *args, **kwargs)
+    cls.__init__ = _init
+
+
+_seg_contrast()
+
+
 def _text_field_init(self, *args, **kwargs):
     on_focus, on_blur = kwargs.pop("on_focus", None), kwargs.pop(
         "on_blur", None)
