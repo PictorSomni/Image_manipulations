@@ -610,14 +610,15 @@ def load_weather():
     today = datetime.date.today().isoformat()
     cached = _read_json(WEATHER_CACHE, {})
     # Icône ASCII = nom Material (les anciens caches avaient un emoji).
-    if cached.get("date") == today and cached.get("icon", "").isascii():
+    if cached.get("date") == today and cached.get("icon", "").isascii() \
+            and "next" in cached:
         return cached
     lat, lon = WEATHER_AT
     url = ("https://api.open-meteo.com/v1/forecast?"
            f"latitude={lat}&longitude={lon}&timezone=Europe%2FBrussels"
-           "&forecast_days=1&daily=weather_code,temperature_2m_max,"
+           "&forecast_days=4&daily=weather_code,temperature_2m_max,"
            "temperature_2m_min,precipitation_probability_max,"
-           "wind_speed_10m_max")
+           "wind_speed_10m_max,sunrise,sunset,uv_index_max")
     with urllib.request.urlopen(url, timeout=10) as r:
         d = json.load(r)["daily"]
     icon, label = WMO.get(d["weather_code"][0], ("thermostat", ""))
@@ -625,7 +626,16 @@ def load_weather():
             "max": round(d["temperature_2m_max"][0]),
             "min": round(d["temperature_2m_min"][0]),
             "rain": d["precipitation_probability_max"][0],
-            "wind": round(d["wind_speed_10m_max"][0])}
+            "wind": round(d["wind_speed_10m_max"][0]),
+            "sunrise": d["sunrise"][0][-5:], "sunset": d["sunset"][0][-5:],
+            "uv": round(d["uv_index_max"][0] or 0),
+            # Trois jours suivants : bande d'icônes dans le briefing.
+            "next": [{"day": d["time"][i],
+                      "icon": WMO.get(d["weather_code"][i],
+                                      ("thermostat", ""))[0],
+                      "max": round(d["temperature_2m_max"][i]),
+                      "min": round(d["temperature_2m_min"][i])}
+                     for i in range(1, len(d["time"]))]}
     _write_json(WEATHER_CACHE, data)
     return data
 

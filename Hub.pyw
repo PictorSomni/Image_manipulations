@@ -9906,7 +9906,7 @@ def main(page: ft.Page):
                   "Imprimer", "Ajouter à l'IA", "Vectoriser (SVG)",
                   "Nettoyer métadonnées",
                   "Redimensionner filigrane", "Partager le lien"],
-        "images": ["Retouche photo", "Recadrage manuel", "Livret", "Montage collage", "Images en PDF", "Zipper",
+        "images": ["Retouche photo", "Recadrage manuel", "Montage collage", "Images en PDF", "Zipper",
                    "Redimensionner", "Renommer séquence", "Imprimer",
                    "Comparaison"],
         "pdf": ["PDF ou Word vers IDML", "Imprimer", "Envoyer par mail",
@@ -9950,6 +9950,9 @@ def main(page: ft.Page):
                    for t in tools if t}
         # Pas de doublon avec Fichier, juste au-dessus (retour user).
         in_fichier = {t[0] for t in _fichier_icon_actions if t}
+        # Ni Préparation, déjà visible sans défiler (retour user).
+        in_fichier |= {t[0] for label, tools in _ACTION_CATEGORIES
+                       if label == "Préparation" for t in tools if t}
         # Utilisées ces 3 dernières heures d'abord (le projet en cours),
         # puis les classiques du type de sélection (retour user : le
         # compteur global donnait des suggestions au hasard).

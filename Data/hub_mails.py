@@ -602,6 +602,72 @@ def build(ui):
             out.append((title or "Briefing", "\n".join(lines)))
         return out
 
+    # Symbole Material (Pi) → icône Flet.
+    wx_icons = {"sunny": ft.Icons.WB_SUNNY,
+                "partly_cloudy_day": ft.Icons.WB_CLOUDY_OUTLINED,
+                "cloud": ft.Icons.CLOUD, "foggy": ft.Icons.FOGGY,
+                "rainy_light": ft.Icons.GRAIN, "rainy": ft.Icons.UMBRELLA,
+                "rainy_heavy": ft.Icons.THUNDERSTORM_OUTLINED,
+                "weather_mix": ft.Icons.AC_UNIT,
+                "weather_snowy": ft.Icons.AC_UNIT,
+                "ac_unit": ft.Icons.AC_UNIT,
+                "weather_hail": ft.Icons.AC_UNIT,
+                "thunderstorm": ft.Icons.THUNDERSTORM}
+    wx_days = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+
+    def _wx_icon(name, size):
+        # Soleil jaune, nuages gris clair, pluie bleue, neige blanche.
+        name = name or ""
+        color = (CONSTANTS.COLOR_YELLOW if "sunny" in name
+                 else CONSTANTS.COLOR_BLUE_LIGHT if "rain" in name
+                 or "thunder" in name
+                 else WHITE if "snow" in name or "ac_" in name
+                 else LIGHT_GREY)
+        return ft.Icon(wx_icons.get(name, ft.Icons.THERMOSTAT),
+                       size=size, color=color)
+
+    def _wx_stat(icon, text, color):
+        return ft.Row([ft.Icon(icon, size=18, color=color),
+                       ft.Text(text, color=WHITE)], spacing=6, tight=True)
+
+    def _weather_card(wx):
+        """Grosse icône + températures, détails en pastilles, et les
+        trois jours suivants (retour user : carte trop vide)."""
+        today = ft.Row([
+            _wx_icon(wx.get("icon"), 56),
+            ft.Column([
+                ft.Text(f"{wx['max']}°", size=34, color=WHITE,
+                        weight=ft.FontWeight.W_600),
+                ft.Text(f"min {wx['min']}° · {wx['label']}",
+                        color=LIGHT_GREY)], spacing=0, tight=True)],
+            spacing=14, tight=True)
+        stats = ft.Row([
+            _wx_stat(ft.Icons.WATER_DROP, f"{wx.get('rain', '–')} %",
+                     CONSTANTS.COLOR_BLUE_LIGHT),
+            _wx_stat(ft.Icons.AIR, f"{wx['wind']} km/h",
+                     CONSTANTS.COLOR_MINT),
+            _wx_stat(ft.Icons.WB_TWILIGHT, wx.get("sunrise", "–"),
+                     CONSTANTS.COLOR_YELLOW),
+            _wx_stat(ft.Icons.NIGHTLIGHT_ROUND, wx.get("sunset", "–"),
+                     ui.VIOLET),
+            _wx_stat(ft.Icons.LIGHT_MODE, f"UV {wx.get('uv', '–')}",
+                     CONSTANTS.COLOR_PINK)], wrap=True, spacing=18)
+        days = []
+        for n in wx.get("next", []):
+            wd = datetime.date.fromisoformat(n["day"]).weekday()
+            days.append(ft.Container(ft.Column([
+                ft.Text(wx_days[wd], color=LIGHT_GREY, size=12),
+                _wx_icon(n["icon"], 26),
+                ft.Text(f"{n['max']}° {n['min']}°", color=WHITE,
+                        size=12)], spacing=2, tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                bgcolor=ft.Colors.with_opacity(0.12, WHITE),
+                border_radius=10, padding=ft.Padding(12, 6, 12, 6)))
+        return _card("Météo · Leuze", BLUE, [ft.Row(
+            [today, ft.Row(days, spacing=8, tight=True)],
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            wrap=True, run_spacing=10), stats])
+
     def _quiz_card(q):
         """Question du jour du quiz : un choix révèle réponse et anecdote."""
         yellow = CONSTANTS.COLOR_VIOLET
@@ -624,22 +690,36 @@ def build(ui):
         buttons = [ft.Button(c, color=WHITE, bgcolor=GREY,
                              on_click=lambda e, i=i: _pick(e, i))
                    for i, c in enumerate(q["choices"])]
-        return _card("Question du jour", yellow, [
-            ft.Text(q["q"], color=WHITE, size=CONSTANTS.TEXT_LG),
-            ft.Row(buttons, wrap=True, spacing=8, run_spacing=8),
-            result])
+        for btn in buttons:
+            btn.col = {"xs": 12, "sm": 6}
+        # Énoncé à gauche, réponses à droite : toute la largeur sert
+        # (retour user).
+        return _card("Question du jour", yellow, [ft.ResponsiveRow([
+            ft.Column([ft.Text(q["q"], color=WHITE,
+                               size=CONSTANTS.TEXT_LG), result],
+                      spacing=8, col={"xs": 12, "md": 5}),
+            ft.ResponsiveRow(buttons, spacing=8, run_spacing=8,
+                             col={"xs": 12, "md": 7})],
+            spacing=16, run_spacing=10,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER)])
 
     def _extra_cards(b):
         """Anecdotes du jour tirées des actus (onglet Actus à part)."""
         cards = []
-        if b.get("digest"):
-            cards.append(_card("Le saviez-tu ?", CONSTANTS.COLOR_MINT, [ft.Container(
-                ft.Markdown(d["md"],
-                            extension_set=ft.MarkdownExtensionSet.GITHUB_WEB),
-                ink=True, border_radius=8, padding=ft.Padding(6, 4, 6, 4),
-                on_click=lambda e, u=d["link"]: u and hooks.get(
-                    "open_news", webbrowser.open)(u))
-                for d in b["digest"]]))
+        digest = b.get("digest") or []
+        # Deux cartes côte à côte de deux anecdotes (retour user).
+        half = (len(digest) + 1) // 2
+        for part in (digest[:half], digest[half:]):
+            if part:
+                cards.append(_card(
+                    "Le saviez-tu ?", CONSTANTS.COLOR_MINT, [ft.Container(
+                        ft.Markdown(d["md"], extension_set=ft.
+                                    MarkdownExtensionSet.GITHUB_WEB),
+                        ink=True, border_radius=8,
+                        padding=ft.Padding(6, 4, 6, 4),
+                        on_click=lambda e, u=d["link"]: u and hooks.get(
+                            "open_news", webbrowser.open)(u))
+                        for d in part]))
         return cards
 
     def _task_cards(refill, b):
@@ -735,11 +815,7 @@ def build(ui):
                                            for p in b["pi"]]))
         wx = b.get("weather")
         if wx:
-            top.append(_card("Météo · Leuze", BLUE, [
-                ft.Text(f"{wx['max']}° / {wx['min']}° · {wx['label']}",
-                        color=WHITE, size=CONSTANTS.TEXT_LG),
-                ft.Text(f"Pluie {wx.get('rain', '–')} % · vent "
-                        f"{wx['wind']} km/h", color=LIGHT_GREY)]))
+            top.append(_weather_card(wx))
         if b.get("quiz"):
             extra.append(_quiz_card(b["quiz"]))
         for title, body in _sections(b["text"]):
@@ -780,8 +856,8 @@ def build(ui):
             vertical_alignment=ft.CrossAxisAlignment.START)]
         # Détente en bas (question, saviez-tu) : le Hub sert d'abord à
         # travailler (retour user), on lit ça quand on a 5 minutes.
-        for c in extra:
-            c.col = 12
+        if extra and b.get("quiz"):
+            extra[0].col = 12   # la question, pleine largeur
         if extra:
             ctl.append(ft.ResponsiveRow(extra, spacing=12, run_spacing=12))
         if b["at"]:
