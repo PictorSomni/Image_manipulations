@@ -1194,7 +1194,7 @@ function viewLists() {
     const key = name + "\u0000" + cat, open = !drawers || S.openCats[key];
     // Fond teinté foncé + trait plein, comme le Hub (retour user).
     const c = LIST_COLORS[i % LIST_COLORS.length];
-    out.push(h("div", {class: "cat", style: {
+    out.push(h("div", {class: "cat", style: {"--k": c,
       background: `color-mix(in srgb, ${c} 18%, transparent)`,
       borderBottom: `3px solid ${c}`, borderRadius: "6px 6px 0 0",
       color: c, display: "flex",
@@ -2114,7 +2114,14 @@ html.cine .item, html.cine .event, html.cine .slot { font-size: 16px; }
 html.cine .pane > h4, html.cine .cat, html.cine .btn.out,
 html.cine .btn.txt, html.cine .md a, html.cine .glass h3 a {
   color: color-mix(in srgb, var(--k, var(--blue)) 75%, #fff); }
-html.cine .cat { filter: brightness(1.25); }
+/* Catégories sobres, comme le Briefing : tuile neutre, couleur en trait */
+html.cine .cat { filter: none; border-bottom: 0 !important;
+  background: color-mix(in srgb, var(--k) 10%, rgba(34, 40, 52, .82))
+    !important;
+  border-left: 3px solid var(--k) !important;
+  color: color-mix(in srgb, var(--k) 55%, #fff) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 30%, transparent),
+    0 8px 22px rgba(0, 0, 0, .35) !important; }
 /* Boutons, repris de Claude Pi : inactifs = verre sombre + liseré/halo
    de leur couleur ; actifs/pleins = teinte foncée de --k, texte blanc. */
 html.cine :not(nav) > button:not(.icon):not(.chip):not(.txt):not(.close),
@@ -2201,7 +2208,7 @@ html.cine .badge[style*="--k"] { background: rgba(20, 24, 32, .7) !important;
 html.cine .cat > b { background: rgba(20, 24, 32, .7) !important;
   color: inherit !important; border: 1px solid currentColor;
   border-radius: 999px !important; min-width: 22px; text-align: center;
-  box-shadow: 0 0 8px color-mix(in srgb, currentColor 35%, transparent); }
+  box-shadow: none; }
 html.cine .drawer { box-shadow: inset 0 0 0 1px var(--k, #45C3FF),
   0 6px 16px -8px var(--k, #45C3FF); border-left: 3px solid var(--k, #45C3FF); }
 html.cine .seg button.on {
