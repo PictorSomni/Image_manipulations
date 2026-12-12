@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" class="cine">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1915,14 +1915,8 @@ function showLogin() {
   }, {passive: true});
 })();
 </script>
-<!-- Thème Cinéma : SF holographique, bascule mémorisée. -->
+<!-- Thème Cinéma : SF holographique, toujours actif. -->
 <style id="cine-css">
-#cineBtn { position: fixed; z-index: 60; right: 10px;
-  top: calc(4px + env(safe-area-inset-top)); width: 30px; height: 26px;
-  padding: 0; border-radius: 13px; background: #2e3a4d99; color: #3FA9FF;
-  box-shadow: inset 0 0 0 1px #3FA9FF88; font: 400 15px system-ui; }
-html.cine #cineBtn { background: #3FA9FF; color: #06121f;
-  box-shadow: 0 0 14px #3FA9FFaa; }
 html.cine body { font-weight: 350;
   background: radial-gradient(120% 80% at 50% 0%, #3a4a61 0%, #2e3a4d 50%,
     #1c2130 100%) fixed; }
@@ -2017,10 +2011,7 @@ html.cine .badge { border-radius: 999px;
 </style>
 <script>
 (() => {
-  const root = document.documentElement, KEY = "cine";
-  const btn = document.createElement("button");
-  btn.id = "cineBtn"; btn.innerHTML = "&#10022;";
-  document.body.appendChild(btn);
+  const root = document.documentElement;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Démarrage : les panneaux se matérialisent l'un après l'autre.
   function boot() {
@@ -2056,14 +2047,8 @@ html.cine .badge { border-radius: 999px;
       n.querySelectorAll(SEL).forEach(roll);
     }
   }).observe(document.body, {childList: true, subtree: true});
-  function set(on, first) {
-    root.classList.toggle("cine", on);
-    localStorage.setItem(KEY, on ? "1" : "0");
-    if (on && !first) boot();
-    if (on) document.querySelectorAll(SEL).forEach(roll);
-  }
-  btn.onclick = () => set(!root.classList.contains("cine"));
-  if (localStorage.getItem(KEY) === "1") { set(true, true); boot(); }
+  document.querySelectorAll(SEL).forEach(roll);
+  boot();
 })();
 </script>
 <style id="cine-hub">
