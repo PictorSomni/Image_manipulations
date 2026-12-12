@@ -1663,12 +1663,26 @@ function viewHome() {
       ` ${w.wind} km/h`))));
   // Briefing complet
   const b = S.briefing;
-  if (b && b.text) out.push(glass(`Briefing · ${dayLabel(localIso(
-    new Date(b.at * 1000)))} ${hm(b.at)}`, null, null,
-    // Sections « Mails » (carte Mails) et « Échéances » (onglet Tâches).
-    deEmoji(md(b.text.replace(
-      /^## [^\n]*(mail|chéance)[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gim,
-      "")))));
+  // Une tuile colorée par section, mêmes couleurs que Hub. Sections
+  // « Mails » (carte Mails) et « Échéances » (onglet Tâches) retirées.
+  if (b && b.text) {
+    out.push(h("div", {class: "muted"}, `Briefing · ${dayLabel(localIso(
+      new Date(b.at * 1000)))} ${hm(b.at)}`));
+    const COLS = [["chéance", C.pink], ["mail", C.blue],
+      ["tâche", C.violet], ["liste", C.pink], ["agenda", C.green],
+      ["rappel", C.yellow], ["info", C.bd]];
+    for (const sec of b.text.split(/^(?=## )/m)) {
+      const m = sec.match(/^## ([^\n]*)\n?([\s\S]*)$/);
+      if (!m) { if (sec.trim()) out.push(deEmoji(md(sec))); continue; }
+      const t = m[1].toLowerCase();
+      if (/mail|chéance/.test(t) || !m[2].trim()) continue;
+      const col = (COLS.find(([k]) => t.includes(k)) || [0, C.mint])[1];
+      out.push(deEmoji(h("div", {class: "card", style: {
+        background: alpha(col, .12), border: `1px solid ${alpha(col, .45)}`}},
+        h("b", {style: {color: col, fontSize: "1.1em"}}, m[1]),
+        md(m[2]))));
+    }
+  }
   // Mails qui attendent une réponse : rédaction à la demande, envoi validé.
   const mails = (S.briefing && S.briefing.mails) || [];
   out.push(glass(mails.length ? `Mails · ${mails.length}` : "Mails",
