@@ -563,14 +563,14 @@ function viewTasks() {
     const rows = S.tasks.filter(r => (r.Etat || "À faire") === etat);
     const open = S.open === etat;
     out.push(h("div", {class: "drawer", style: {background:
-      alpha(color, .85)}, onclick: () => {
+      alpha(color, .85), borderColor: color}, onclick: () => {
         S.open = open ? null : etat; render(); }},
       h("b", {}, `${etat}  (${rows.length})`), ic(open ? "expand_less" : "expand_more")));
     if (open) out.push(...(rows.length ? rows.map(r => taskCard(r)) :
       [h("div", {class: "muted"}, "Rien ici")]));
   }
   out.push(h("div", {class: "drawer", style: {background:
-    alpha(C.grey, .85)}, onclick: showTrash}, h("b", {}, ic("delete"), " Corbeille")));
+    alpha(C.grey, .85), borderColor: C.grey}, onclick: showTrash}, h("b", {}, ic("delete"), " Corbeille")));
   return out;
 }
 
@@ -1903,39 +1903,36 @@ function showLogin() {
 <style id="cine-css">
 #cineBtn { position: fixed; z-index: 60; right: 10px;
   top: calc(4px + env(safe-area-inset-top)); width: 30px; height: 26px;
-  padding: 0; border-radius: 13px; background: #0b1a2c99; color: #7FF3FF;
-  box-shadow: inset 0 0 0 1px #7FF3FF88; font: 400 15px system-ui; }
-html.cine #cineBtn { background: #7FF3FF; color: #06121f;
-  box-shadow: 0 0 14px #7FF3FFaa; }
+  padding: 0; border-radius: 13px; background: #1c243099; color: #9ADDE6;
+  box-shadow: inset 0 0 0 1px #9ADDE688; font: 400 15px system-ui; }
+html.cine #cineBtn { background: #9ADDE6; color: #06121f;
+  box-shadow: 0 0 14px #9ADDE6aa; }
 html.cine body { font-weight: 350;
-  background: radial-gradient(120% 80% at 50% 0%, #1a4c7a 0%, #0d2440 50%,
-    #08162a 100%) fixed; }
+  background: radial-gradient(120% 80% at 50% 0%, #2a3442 0%, #1c2430 50%,
+    #121820 100%) fixed; }
 /* Contours courbes + particules, statiques */
 html.cine body::before { content: ""; position: fixed; inset: 0;
-  pointer-events: none; z-index: 0; opacity: .55;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%237FF3FF' stroke-opacity='.10'%3E%3Cpath d='M-20 620 C120 540 260 700 420 600'/%3E%3Cpath d='M-20 660 C140 580 250 740 420 650'/%3E%3Cpath d='M-20 700 C150 630 240 780 420 700'/%3E%3Cpath d='M-20 160 C100 100 300 240 420 140' stroke-opacity='.07'/%3E%3C/g%3E%3Cg fill='%23A9F7FF' fill-opacity='.35'%3E%3Ccircle cx='40' cy='90' r='1'/%3E%3Ccircle cx='320' cy='60' r='1.3'/%3E%3Ccircle cx='210' cy='300' r='.8'/%3E%3Ccircle cx='360' cy='420' r='1'/%3E%3Ccircle cx='80' cy='480' r='1.2'/%3E%3Ccircle cx='260' cy='560' r='.9'/%3E%3Ccircle cx='150' cy='740' r='1'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat;
-  animation: cineDrift 24s ease-in-out infinite alternate; }
-@keyframes cineDrift { to { transform: translateY(-14px); opacity: .8; } }
+  pointer-events: none; z-index: 0; opacity: .4;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%239ADDE6' stroke-opacity='.10'%3E%3Cpath d='M-20 620 C120 540 260 700 420 600'/%3E%3Cpath d='M-20 660 C140 580 250 740 420 650'/%3E%3Cpath d='M-20 700 C150 630 240 780 420 700'/%3E%3Cpath d='M-20 160 C100 100 300 240 420 140' stroke-opacity='.07'/%3E%3C/g%3E%3Cg fill='%23C4E6EC' fill-opacity='.35'%3E%3Ccircle cx='40' cy='90' r='1'/%3E%3Ccircle cx='320' cy='60' r='1.3'/%3E%3Ccircle cx='210' cy='300' r='.8'/%3E%3Ccircle cx='360' cy='420' r='1'/%3E%3Ccircle cx='80' cy='480' r='1.2'/%3E%3Ccircle cx='260' cy='560' r='.9'/%3E%3Ccircle cx='150' cy='740' r='1'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
 html.cine main { background: transparent; position: relative; z-index: 1; }
 html.cine header, html.cine nav, html.cine footer {
   position: relative; z-index: 2;
-  background: rgba(12, 32, 58, .45); backdrop-filter: blur(16px);
+  background: rgba(30, 38, 50, .45); backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .18),
-    0 8px 30px rgba(0, 10, 25, .5); }
+  box-shadow: inset 0 0 0 1px rgba(154, 221, 230, .18),
+    0 8px 30px rgba(0, 0, 0, .4); }
 html.cine header { margin: 6px 8px 0; border-radius: 10px; }
 html.cine nav, html.cine footer { margin: 0 8px 6px; border-radius: 10px; }
 html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
-  background: rgba(14, 38, 66, .5); border-radius: 10px;
+  background: rgba(44, 54, 68, .45); border-radius: 10px;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .16),
-    0 10px 28px rgba(0, 8, 20, .45);
+  box-shadow: inset 0 0 0 1px rgba(154, 221, 230, .16),
+    0 10px 28px rgba(0, 0, 0, .35);
   animation: cineMat .6s cubic-bezier(.2,.8,.2,1) both; }
-html.cine .user { background: rgba(127, 243, 255, .14); }
-@keyframes cineMat { from { opacity: 0; transform: translateY(10px);
-  filter: blur(6px); } }
+html.cine .user { background: rgba(154, 221, 230, .14); }
+@keyframes cineMat { from { opacity: 0; transform: translateY(10px); } }
 html.cine button[class*="k-"], html.cine .btn.out {
-  background: rgba(10, 28, 50, .45);
+  background: rgba(30, 38, 50, .4);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 70%, transparent),
     0 0 12px color-mix(in srgb, var(--k) 25%, transparent); }
 html.cine button[class*="k-"].on,
@@ -1945,17 +1942,37 @@ html.cine button[class*="k-"].go { background: var(--k); color: #06121f;
 html.cine #drawer { border-radius: 10px; border-bottom: 0;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%,
     transparent); }
+/* Encart « Claude travaille » en verre */
+html.cine #busy { margin: 0 8px 6px; border-radius: 10px;
+  color: #E6F1F3; background: rgba(44, 54, 68, .45);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgba(154, 221, 230, .16),
+    0 10px 28px rgba(0, 0, 0, .35); }
+html.cine #busy .bar { background: rgba(154, 221, 230, .12); }
+html.cine #busy .bar i { background: #9ADDE6;
+  box-shadow: 0 0 10px #9ADDE6; }
+html.cine .dots b { background: #9ADDE6; box-shadow: 0 0 6px #9ADDE6; }
+/* Le fil passe SOUS les barres pour que leur flou se voie */
+html.cine main { margin: -44px 0; padding-top: 56px;
+  padding-bottom: 56px; }
+html.cine header, html.cine footer, html.cine nav {
+  background: rgba(30, 38, 50, .4); }
+/* Taches de lumière : donnent quelque chose à flouter */
+html.cine body::after { content: ""; position: fixed; inset: -10%;
+  pointer-events: none; z-index: 0;
+  background: radial-gradient(30% 25% at 20% 30%, #4fb6c230, transparent),
+    radial-gradient(28% 22% at 80% 70%, #8a7ccc26, transparent); }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
-html.cine h1 { font-size: 24px; color: #CFFBFF;
-  text-shadow: 0 0 16px rgba(127, 243, 255, .45); }
+html.cine h1 { font-size: 24px; color: #E6F1F3;
+  text-shadow: 0 0 16px rgba(154, 221, 230, .45); }
 /* Anneau de donnée autour des badges */
 html.cine .badge { border-radius: 999px;
-  box-shadow: 0 0 0 2px rgba(6, 18, 31, .9),
-    0 0 0 3px rgba(127, 243, 255, .55), 0 0 10px rgba(127, 243, 255, .35); }
-html.cine nav button.on { background: rgba(127, 243, 255, .08);
-  box-shadow: inset 0 -2px 0 var(--c, #7FF3FF),
-    0 6px 14px -6px var(--c, #7FF3FF); border-radius: 10px; }
+  box-shadow: 0 0 0 2px rgba(18, 24, 32, .9),
+    0 0 0 3px rgba(154, 221, 230, .55), 0 0 10px rgba(154, 221, 230, .35); }
+html.cine nav button.on { background: rgba(154, 221, 230, .08);
+  box-shadow: inset 0 -2px 0 var(--c, #9ADDE6),
+    0 6px 14px -6px var(--c, #9ADDE6); border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   html.cine *, html.cine body::before { animation: none !important; } }
 </style>
@@ -1985,7 +2002,7 @@ html.cine nav button.on { background: rgba(127, 243, 255, .08);
     el.dataset.rolled = 1;
     const end = +m[2], t0 = performance.now();
     const step = t => {
-      const k = Math.min(1, (t - t0) / 700);
+      const k = Math.max(0, Math.min(1, (t - t0) / 700));
       el.textContent = m[1] + Math.round(end * (1 - (1 - k) ** 3)) + m[3];
       if (k < 1) requestAnimationFrame(step);
     };
@@ -2010,5 +2027,48 @@ html.cine nav button.on { background: rgba(127, 243, 255, .08);
   if (localStorage.getItem(KEY) === "1") { set(true, true); boot(); }
 })();
 </script>
+<style id="cine-hub">
+/* Hub mobile : toutes les vues passent en verre via les variables. */
+html.cine { --dark: rgba(18, 24, 32, .55); --card: rgba(44, 54, 68, .45);
+  --bg: transparent; --r: 10px; }
+html.cine .item, html.cine .event, html.cine .pane, html.cine .slot,
+html.cine .glass, html.cine .box, html.cine .toast, html.cine .seg,
+html.cine .drawer, html.cine .cat, html.cine .grid div {
+  background: rgba(44, 54, 68, .45) !important; border-radius: 10px !important;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgba(154, 221, 230, .16),
+    0 8px 22px rgba(0, 0, 0, .3); }
+html.cine .pane { border-top: 0; }
+html.cine .pane > h4 { font-weight: 400; }
+/* Couleur de section = liseré fin, plus de fond plein */
+html.cine .drawer { color: var(--text); font-weight: 500;
+  border: 1px solid; border-left-width: 3px; }
+html.cine .cat { border-bottom-width: 1px !important;
+  text-transform: none; font-weight: 500; }
+html.cine .toast { border-left-width: 3px; }
+html.cine input, html.cine textarea, html.cine select {
+  background: rgba(18, 24, 32, .5); border-color: rgba(154, 221, 230, .2);
+  border-radius: 10px; }
+html.cine input:focus, html.cine textarea:focus { outline: 0;
+  border-color: #9ADDE6; box-shadow: 0 0 0 3px rgba(154, 221, 230, .15); }
+html.cine .chip { border-color: rgba(154, 221, 230, .3);
+  background: rgba(30, 38, 50, .4); }
+html.cine .btn.txt, html.cine .icon { background: none; }
+html.cine .glass h3 { text-transform: none; letter-spacing: 0;
+  font-size: 13px; font-weight: 400; }
+html.cine #sheet { background: rgba(28, 36, 48, .72);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  box-shadow: inset 0 0 0 1px rgba(154, 221, 230, .18); }
+html.cine #sheet.full { background: rgba(18, 24, 32, .85); }
+html.cine #sheet .grip { background: transparent; }
+html.cine .clip::after { background: linear-gradient(transparent,
+  #1c2430); }
+html.cine .skel { background: linear-gradient(90deg, rgba(255,255,255,.04)
+  25%, rgba(255,255,255,.1) 50%, rgba(255,255,255,.04) 75%);
+  background-size: 200% 100%; }
+html.cine body { padding-top: calc(32px + env(safe-area-inset-top)); }
+html.cine main { margin: -50px 0 -90px; padding-top: 62px;
+  padding-bottom: 100px; }
+</style>
 </body>
 </html>
