@@ -446,15 +446,19 @@ const FUN = ["Calcul de la réponse à la grande question… 42 ?",
 let funI = Math.random() * FUN.length | 0, funT = 0;
 function funText(t) {
   const m = /\(([^)]*)\)/.exec(t);
-  const stats = (m ? m[1] : "").split("·").map(x => x.trim())
-    .filter(x => x && !/esc|interrupt/i.test(x)).join(" · ");
+  const st = (m ? m[1] : "").split("·").map(x => x.trim());
   if (Date.now() - funT > 9000) { funI = (funI + 1) % FUN.length;
     funT = Date.now(); }
-  return FUN[funI] + (stats ? "  " + stats : "");
+  return [st.find(x => /token/i.test(x)) || "", FUN[funI],
+          st.find(x => /^\d+[smh]/.test(x)) || ""];
 }
 function busy(t) {
   const b = $("busy"), log = $("log");
-  if (t) b.querySelector("span").textContent = funText(t);
+  if (t) { const sp = b.querySelector("span");
+    if (sp.children.length !== 3)
+      sp.replaceChildren(...[0, 1, 2].map(() =>
+        document.createElement("small")));
+    funText(t).forEach((x, i) => { sp.children[i].textContent = x; }); }
   if (b.classList.contains("hide") === !t) return;
   // Le fil suit le bas pendant que l'encart se déplie / se replie.
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
@@ -763,6 +767,15 @@ html.cine #busy:not(.hide) { box-shadow: inset 0 0 0 1px #4DBBFF,
   transition: opacity .3s ease, translate .3s ease,
     visibility 0s linear .3s; }
 #busy.hide::before, #busy.hide .dots b { animation: none; }
+/* Tokens à gauche, phrase au centre, secondes à droite : rien ne bouge */
+#busy span { display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: center; gap: 10px; }
+#busy span small { font-size: 12px; opacity: .8; white-space: nowrap;
+  font-variant-numeric: tabular-nums; }
+#busy span small:nth-child(2) { font-size: inherit; opacity: 1;
+  white-space: normal; text-align: center; }
+#busy span small:last-child { text-align: right; }
+#busy span small:first-child { text-align: left; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
