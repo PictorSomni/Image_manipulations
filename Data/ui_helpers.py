@@ -547,19 +547,17 @@ def seg_cells(labels, width=None):
 
 
 def seg_paint(btn, cells, colors):
-    """Case active : fond sombre teinté, bord et lueur de sa couleur,
-    texte clair en gras ; les autres restent en blanc simple."""
+    """Case active : fond plein teinté moyen-sombre, texte blanc
+    semi-gras ; les autres transparentes, texte gris clair."""
     btn.thumb_color = "#00000000"
     for i, c in enumerate(cells):
-        col = colors[i]
         on = i == btn.selected_index
-        c.bgcolor = mix(col, "#0b1220", 0.30) if on else None
-        c.border = ft.Border.all(1, col) if on else None
-        c.shadow = ([ft.BoxShadow(
-            blur_radius=16, color=ft.Colors.with_opacity(0.6, col))]
-            if on else None)
-        c.content.color = mix(col, "#FFFFFF", 0.45) if on else "#FFFFFF"
-        c.content.weight = ft.FontWeight.BOLD if on else None
+        c.bgcolor = mix(colors[i], "#1a1e26", 0.55) if on else None
+        c.border = None
+        c.shadow = None
+        c.border_radius = 8
+        c.content.color = "#FFFFFF" if on else "#C8CDD6"
+        c.content.weight = ft.FontWeight.W_600 if on else None
 
 
 # Volets type fiche : fonctions qui ferment le leur et renvoient True
@@ -605,17 +603,15 @@ def cine_glass(content=None, accent=None, blur=True, **kwargs):
 
 
 def cine_button_style(color, primary=False):
-    """Bouton Cinéma : sombre bordé de sa couleur ; primaire = teinte
-    foncée de sa couleur, texte clair teinté en gras et halo."""
-    side = ft.BorderSide(1, color)
-    shape = ft.RoundedRectangleBorder(radius=CINE_RADIUS)
-    text = ft.TextStyle(weight=ft.FontWeight.W_600)
+    """Bouton de dialogue : fond plein teinté, sans bord ni ombre ;
+    primaire = teinte plus soutenue, texte blanc."""
     if primary:
-        return ft.ButtonStyle(
-            bgcolor=mix(color, "#0b1220", 0.30),
-            color=mix(color, "#FFFFFF", 0.45), side=side, shape=shape,
-            text_style=ft.TextStyle(weight=ft.FontWeight.BOLD),
-            shadow_color=ft.Colors.with_opacity(0.6, color), elevation=4)
+        bg, fg = mix(color, "#1a1e26", 0.55), "#FFFFFF"
+    else:
+        bg, fg = mix(color, "#1a1e26", 0.22), mix(color, "#FFFFFF", 0.55)
     return ft.ButtonStyle(
-        bgcolor=CINE_BTN_BG, color=mix(color, "#FFFFFF", 0.55),
-        side=side, shape=shape, text_style=text, elevation=0)
+        bgcolor={ft.ControlState.HOVERED: mix("#FFFFFF", bg, 0.10),
+                 ft.ControlState.DEFAULT: bg},
+        color=fg, shape=ft.RoundedRectangleBorder(radius=CINE_RADIUS),
+        text_style=ft.TextStyle(weight=ft.FontWeight.W_600),
+        side=ft.BorderSide(0, "#00000000"), elevation=0)

@@ -474,7 +474,7 @@ def build(ui):
         ], tight=True, spacing=0)
         tel_field = _field("Téléphone", ev["tel"] if ev else "")
         mail_field = _field("E-mail", ev["mail"] if ev else "")
-        texts = [ft.Text(n, size=11) for n, *_ in AGENDA_SOURCES]
+        texts = ui_helpers.seg_cells([n for n, *_ in AGENDA_SOURCES], 560)
         # "Options" propres à chaque base (État, objets, remarques…),
         # construites depuis le schéma Notion : getters prop -> valeur.
         extras_col = ft.Column(spacing=8, tight=True)
@@ -487,12 +487,11 @@ def build(ui):
                 else len(AGENDA_ORDER)))
             names = (["—"] if allow_empty else []) + [n for n, _ in options]
             colors = {n: NOTION_COLORS.get(c, GREY) for n, c in options}
-            seg_texts = [ft.Text(n, size=11) for n in names]
+            seg_texts = ui_helpers.seg_cells(names, 560)
+            seg_cols = [colors.get(n, GREY) for n in names]
 
             def _style():
-                for k, t in enumerate(seg_texts):
-                    t.color = DARK if k == sg.selected_index else WHITE
-                sg.thumb_color = colors.get(names[sg.selected_index], GREY)
+                ui_helpers.seg_paint(sg, seg_texts, seg_cols)
 
             def _chg(e):
                 _style()
@@ -572,9 +571,8 @@ def build(ui):
         notes_orig = {"value": ""}
 
         def _restyle():
-            for k, t in enumerate(texts):
-                t.color = DARK if k == seg.selected_index else WHITE
-            seg.thumb_color = AGENDA_SOURCES[seg.selected_index][2]
+            ui_helpers.seg_paint(seg, texts,
+                                 [src[2] for src in AGENDA_SOURCES])
 
         def _seg_change(e):
             _restyle()
