@@ -1183,7 +1183,8 @@ def main(page: ft.Page):
             visual = ft.Image(src=thumb, width=size, height=size, fit=fit,
                               border_radius=ft.BorderRadius.all(4))
         else:
-            visual = ft.Container(bgcolor=GREY, width=size, height=size,
+            visual = ft.Container(content=_shimmer(), width=size,
+                                  height=size, bgcolor=GREY,
                                   border_radius=ft.BorderRadius.all(4))
             pending[path] = visual
         list_visual_refs.append((visual, None))
@@ -1433,6 +1434,13 @@ def main(page: ft.Page):
             border=ft.Border.all(2, BLUE) if is_sel else ft.Border.all(1, GREY),
             border_radius=8)
 
+    def _shimmer():
+        """Reflet en attendant la vignette (retour user ; Flet ≥ 1.1,
+        planté en 1.0)."""
+        return ft.Shimmer(content=ft.Container(bgcolor=GREY, expand=True),
+                          base_color=GREY, highlight_color="#7A84A0",
+                          period=1200)
+
     def _grid_card(path, pending):
         is_sel = path in selected
         thumb = thumb_mem.get(path)
@@ -1442,7 +1450,8 @@ def main(page: ft.Page):
                            fit=ft.BoxFit.CONTAIN if fit_contain else ft.BoxFit.COVER,
                            expand=True, border_radius=ft.BorderRadius.all(6))
         else:
-            img = ft.Container(bgcolor=GREY, expand=True,
+            img = ft.Container(content=_shimmer(), bgcolor=GREY,
+                               expand=True,
                                border_radius=ft.BorderRadius.all(6))
             pending[path] = img
         # Zone image cliquable = ouvre la visionneuse ; case à cocher séparée
