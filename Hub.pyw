@@ -7256,7 +7256,7 @@ def main(page: ft.Page):
             on = key == current
             chip = ft.Container(
                 ft.Text(labels[key], size=CONSTANTS.TEXT_SM,
-                        color=(ui_helpers.mix(color, "#FFFFFF", 0.6) if on
+                        color=(ui_helpers.mix(color, "#FFFFFF", 0.45) if on
                                else color),
                         weight=ft.FontWeight.W_700 if on else None),
                 padding=ft.Padding(12, 6, 12, 6), border_radius=10,
@@ -7266,7 +7266,8 @@ def main(page: ft.Page):
                                      .with_opacity(0.35, color))
                         if on else None),
                 # Actif : teinte plus soutenue, sans contour (retour user).
-                bgcolor=ft.Colors.with_opacity(0.34 if on else 0.10, color),
+                bgcolor=(ui_helpers.mix(color, "#1a1e26", 0.25) if on
+                         else ft.Colors.with_opacity(0.10, color)),
                 ink=True, on_click=lambda e, k=key: _liste_chip_pick(k),
                 animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
             chips.append(ft.DragTarget(
