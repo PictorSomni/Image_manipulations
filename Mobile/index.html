@@ -579,14 +579,15 @@ function viewTasks() {
     const rows = S.tasks.filter(r => (r.Etat || "À faire") === etat);
     const open = S.open === etat;
     out.push(h("div", {class: "drawer", style: {background:
-      alpha(color, .85), borderColor: color}, onclick: () => {
+      alpha(color, .85), borderColor: color, "--k": color},
+      onclick: () => {
         S.open = open ? null : etat; render(); }},
       h("b", {}, `${etat}  (${rows.length})`), ic(open ? "expand_less" : "expand_more")));
     if (open) out.push(...(rows.length ? rows.map(r => taskCard(r)) :
       [h("div", {class: "muted"}, "Rien ici")]));
   }
   out.push(h("div", {class: "drawer", style: {background:
-    alpha(C.grey, .85), borderColor: C.grey}, onclick: showTrash}, h("b", {}, ic("delete"), " Corbeille")));
+    alpha(C.grey, .85), borderColor: C.grey, "--k": C.grey}, onclick: showTrash}, h("b", {}, ic("delete"), " Corbeille")));
   return out;
 }
 
@@ -2124,8 +2125,12 @@ html.cine .tile { backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px); }
 html.cine ::placeholder { color: #A8B2C0; }
 /* Tiroirs : comme « Outils » de Claude Pi */
-html.cine .drawer { background: rgba(16, 40, 72, .8) !important;
-  color: #8FD4FF; }
+html.cine .drawer {
+  background: color-mix(in srgb, var(--k, #4DBBFF) 30%, #0b1220)
+    !important;
+  color: color-mix(in srgb, var(--k, #8FD4FF) 45%, #fff);
+  box-shadow: inset 0 0 0 1px var(--k, #4DBBFF),
+    0 0 12px color-mix(in srgb, var(--k, #4DBBFF) 30%, transparent); }
 /* Saisie au contour clair */
 html.cine input, html.cine textarea, html.cine select {
   background: rgba(28, 33, 48, .55); border: 1px solid rgba(214, 236, 255, .28); }
