@@ -45,6 +45,9 @@ button[class*="k-"], button.warn { color: var(--k);
 .k-blue { --k: #5CC8FF; } .k-bd { --k: #7A9CFF; } .k-vio { --k: #C59BFF; }
 .k-green { --k: #5FD38D; } .k-mint { --k: #6FF0D8; } .k-yel { --k: #FFE07A; }
 .k-red { --k: #FF7F8E; } .k-mag { --k: #EB94FF; }
+/* Bouton activé : fond plein de sa couleur, sinon simple contour */
+button[class*="k-"] { transition: background .25s, color .25s; }
+button[class*="k-"].on { background: var(--k); color: #1a1c20; }
 textarea, input { font: inherit; color: var(--text); background: var(--dark);
   border: 1px solid #ffffff22; border-radius: var(--r); padding: 10px;
   box-sizing: border-box; width: 100%; }
@@ -178,7 +181,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
   <button class="k-red" onclick="key('stop')"><span class="ms">stop</span> Stop</button>
   <button class="k-yel" onclick="grill()"><span class="ms">lightbulb</span> Brainstorming</button>
   <button id="tts" class="k-vio" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
-  <button class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
+  <button id="notifBtn" class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
   <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
   <button class="k-blue" onclick="screen()"><span class="ms">monitor</span> Écran</button>
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
@@ -511,6 +514,12 @@ async function notifs() {
       "l'écran d'accueil.");
   try {
     const reg = await navigator.serviceWorker.register("/sw.js");
+    const old = await reg.pushManager.getSubscription();
+    if (old) {  // 2e appui : on coupe (le Pi oublie l'abonnement mort)
+      await old.unsubscribe();
+      $("notifBtn").classList.remove("on");
+      return add("tool", "Notifications coupées sur cet appareil.");
+    }
     if (await Notification.requestPermission() !== "granted")
       return add("tool", "Notifications refusées dans les réglages.");
     const key = (await call("/vapid")).key;
@@ -519,9 +528,15 @@ async function notifs() {
     const sub = await reg.pushManager.subscribe({userVisibleOnly: true,
       applicationServerKey: raw});
     await call("/subscribe", sub.toJSON());
+    $("notifBtn").classList.add("on");
     add("tool", "Notifications activées sur cet appareil.");
   } catch (e) { add("tool", "Notifications : " + e.message); }
 }
+// État du bouton au chargement
+if (window.isSecureContext && "serviceWorker" in navigator)
+  navigator.serviceWorker.getRegistration("/sw.js").then(r =>
+    r && r.pushManager.getSubscription()).then(s =>
+    $("notifBtn").classList.toggle("on", !!s)).catch(() => {});
 
 // « ! commande » = exécutée dans le terminal du Pi par Claude Code.
 function shell() {
