@@ -639,6 +639,16 @@ html.cine button[class*="k-"].go { background: var(--k); color: #06121f;
 html.cine #drawer { border-radius: 10px; border-bottom: 0;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%,
     transparent); }
+/* Encart « Claude travaille » en verre */
+html.cine #busy { margin: 0 8px 6px; border-radius: 10px;
+  color: #CFFBFF; background: rgba(14, 38, 66, .5);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .16),
+    0 10px 28px rgba(0, 8, 20, .45); }
+html.cine #busy .bar { background: rgba(127, 243, 255, .12); }
+html.cine #busy .bar i { background: #7FF3FF;
+  box-shadow: 0 0 10px #7FF3FF; }
+html.cine .dots b { background: #7FF3FF; box-shadow: 0 0 6px #7FF3FF; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #CFFBFF;
