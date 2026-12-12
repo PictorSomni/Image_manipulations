@@ -689,9 +689,9 @@ html.cine #busy { margin: 0 8px 6px; border-radius: 10px;
   box-shadow: inset 0 0 0 1px rgba(77, 187, 255, .16),
     0 10px 28px rgba(0, 0, 0, .35); }
 html.cine #busy .bar { background: rgba(77, 187, 255, .12); }
-html.cine #busy .bar i { background: #3CE6FF;
-  box-shadow: 0 0 10px #3CE6FF; }
-html.cine .dots b { background: #3CE6FF; box-shadow: 0 0 6px #3CE6FF; }
+html.cine #busy .bar i { background: #45C3FF;
+  box-shadow: 0 0 10px #45C3FF; }
+html.cine .dots b { background: #45C3FF; box-shadow: 0 0 6px #45C3FF; }
 /* Le fil passe SOUS les barres pour que leur flou se voie */
 html.cine main { margin: -44px 0; padding-top: 56px;
   padding-bottom: 56px; }
@@ -712,13 +712,13 @@ html.cine body::before { display: none; }
 html.cine textarea, html.cine input { background: rgba(28, 33, 48, .55);
   border: 1px solid rgba(214, 236, 255, .28); }
 html.cine textarea:focus, html.cine input:focus { outline: none;
-  border-color: #3CE6FF; box-shadow: 0 0 20px 0 #3CE6FF; }
+  border-color: #45C3FF; box-shadow: 0 0 20px 0 #45C3FF; }
 /* Envoyer : halo vert */
 html.cine button.go { box-shadow: 0 0 16px -2px #5FD38D,
   inset 0 0 0 1px #ffffff55; }
 /* Une seule couleur vive : Outils, points d'attente, messages */
-html.cine #drawer { color: #9FF0FF; background: rgba(16, 40, 72, .8);
-  box-shadow: inset 0 0 0 1px #3CE6FF, 0 0 22px -2px #3CE6FF; }
+html.cine #drawer { color: #9FDDFF; background: rgba(16, 40, 72, .8);
+  box-shadow: inset 0 0 0 1px #45C3FF, 0 0 22px -2px #45C3FF; }
 html.cine .m:not(.user) { box-shadow: inset 0 0 0 1px
   rgba(77, 187, 255, .4), 0 10px 28px rgba(0, 8, 20, .45); }
 /* Même fond gris pour tous ; liseré + halo + trait : turquoise = Claude,
@@ -735,14 +735,14 @@ html.cine button.warn { --k: #FF7F8E; }
 html.cine header { background: rgba(32, 35, 42, .5);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 0 0 1px #3CE6FF, 0 0 26px 0 #3CE6FFaa,
-    inset 0 -18px 30px -24px #3CE6FF55, 0 12px 32px rgba(0, 6, 16, .6); }
+  box-shadow: inset 0 0 0 1px #45C3FF, 0 0 26px 0 #45C3FFaa,
+    inset 0 -18px 30px -24px #45C3FF55, 0 12px 32px rgba(0, 6, 16, .6); }
 html.cine header { padding-bottom: 14px; }
 /* Points d'attente centrés et plus grands, texte discret dessous */
 #busy .dots { flex-basis: 100%; justify-content: center; gap: 8px; }
 #busy .dots b { width: 11px; height: 11px; }
 #busy span { flex-basis: 100%; text-align: center; font-size: 15px;
-  font-weight: 500; color: #BFF6FF; white-space: normal; }
+  font-weight: 500; color: #C2E9FF; white-space: normal; }
 html.cine #busy span { color: #BFE6FF;
   text-shadow: 0 0 10px rgba(77, 187, 255, .6); }
 /* Onde radar depuis les points, sur toute la largeur de l'encart */
@@ -751,8 +751,8 @@ html.cine #busy span { color: #BFE6FF;
   width: 100%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
   border: 2px solid var(--blue); translate: -50% -50%;
   animation: radar 2s cubic-bezier(.2,.6,.3,1) infinite; }
-html.cine #busy::before { border-color: #3CE6FF;
-  box-shadow: 0 0 16px #3CE6FF, inset 0 0 16px #3CE6FF55; }
+html.cine #busy::before { border-color: #45C3FF;
+  box-shadow: 0 0 16px #45C3FF, inset 0 0 16px #45C3FF55; }
 @keyframes radar { from { scale: 0; opacity: .9; }
   to { scale: 1; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -769,8 +769,8 @@ html.cine #busy::before { border-color: #3CE6FF;
 #busy.hide { max-height: 0; min-height: 0 !important; padding-top: 0 !important;
   padding-bottom: 0 !important; margin-top: 0 !important;
   margin-bottom: 0 !important; visibility: visible !important; }
-html.cine #busy:not(.hide) { box-shadow: inset 0 0 0 1px #3CE6FF,
-  0 0 28px -2px #3CE6FFaa, 0 0 60px -10px #3CE6FF66; }
+html.cine #busy:not(.hide) { box-shadow: inset 0 0 0 1px #45C3FF,
+  0 0 28px -2px #45C3FFaa, 0 0 60px -10px #45C3FF66; }
 #busy { transition: opacity .3s ease, translate .3s ease,
   visibility 0s linear 0s; }
 #busy.hide { display: flex !important; opacity: 0; translate: 0 8px;
@@ -796,8 +796,8 @@ html.cine .badge { border-radius: 999px;
   box-shadow: 0 0 0 2px rgba(34, 36, 41, .9),
     0 0 0 3px rgba(77, 187, 255, .55), 0 0 10px rgba(77, 187, 255, .35); }
 html.cine nav button.on { background: rgba(77, 187, 255, .08);
-  box-shadow: inset 0 -2px 0 var(--c, #3CE6FF),
-    0 6px 14px -6px var(--c, #3CE6FF); border-radius: 10px; }
+  box-shadow: inset 0 -2px 0 var(--c, #45C3FF),
+    0 6px 14px -6px var(--c, #45C3FF); border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   html.cine *, html.cine body::before { animation: none !important; } }
 </style>
