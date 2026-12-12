@@ -448,7 +448,7 @@ function funText(t) {
   const m = /\(([^)]*)\)/.exec(t);
   const stats = (m ? m[1] : "").split("·").map(x => x.trim())
     .filter(x => x && !/esc|interrupt/i.test(x)).join(" · ");
-  if (Date.now() - funT > 5000) { funI = (funI + 1) % FUN.length;
+  if (Date.now() - funT > 9000) { funI = (funI + 1) % FUN.length;
     funT = Date.now(); }
   return FUN[funI] + (stats ? "  " + stats : "");
 }
