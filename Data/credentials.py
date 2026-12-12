@@ -15,7 +15,10 @@ import json
 import os
 import sys
 
-import keyring
+try:
+    import keyring
+except ImportError:   # inutile sous Linux (fichier)
+    keyring = None
 
 _SERVICE_PREFIX = "ImageManipulations"
 
@@ -30,8 +33,22 @@ _SERVICE_PREFIX = "ImageManipulations"
 _CHUNK_SIZE = 1000
 
 
+# Linux : pas de trousseau (gnome-keyring verrouillé bloquait le
+# démarrage de Hub sur le Pi) — même fichier que les secrets Hub.
+_FILE_STORE = sys.platform.startswith("linux")
+
+
+def _cred_key(service, username):
+    return f"cred:{service}:{username}"
+
+
 def set_credential(service, username, password):
     """Enregistre/écrase un identifiant dans le coffre de l'OS."""
+    if _FILE_STORE:
+        data = load_secrets()
+        data[_cred_key(service, username)] = password
+        _write_secrets(data)
+        return
     key = f"{_SERVICE_PREFIX}:{service}"
     chunks = [password[i:i + _CHUNK_SIZE]
               for i in range(0, len(password), _CHUNK_SIZE)] or [""]
@@ -42,6 +59,8 @@ def set_credential(service, username, password):
 
 def get_credential(service, username):
     """Retourne le mot de passe stocké, ou None s'il n'existe pas."""
+    if _FILE_STORE:
+        return load_secrets().get(_cred_key(service, username))
     key = f"{_SERVICE_PREFIX}:{service}"
     count_raw = keyring.get_password(key, f"{username}__count")
     if count_raw is None:
@@ -53,6 +72,11 @@ def get_credential(service, username):
 
 def delete_credential(service, username):
     """Supprime un identifiant du coffre de l'OS (no-op s'il n'existe pas)."""
+    if _FILE_STORE:
+        data = load_secrets()
+        if data.pop(_cred_key(service, username), None) is not None:
+            _write_secrets(data)
+        return
     key = f"{_SERVICE_PREFIX}:{service}"
     count_raw = keyring.get_password(key, f"{username}__count")
     names = [username]
@@ -148,9 +172,16 @@ def existing_secrets():
 
 
 def save_secrets(values):
+    data = {k: v.strip() for k, v in values.items() if v and v.strip()}
+    # Les identifiants stockés (cred:…) ne sont pas dans la fenêtre.
+    data.update({k: v for k, v in load_secrets().items()
+                 if k.startswith("cred:")})
+    _write_secrets(data)
+
+
+def _write_secrets(data):
     path = _secrets_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    data = {k: v.strip() for k, v in values.items() if v and v.strip()}
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)

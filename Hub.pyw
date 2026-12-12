@@ -1674,25 +1674,45 @@ def main(page: ft.Page):
             # restent en tête, comme dans tout explorateur de fichiers.
             img_set = set(imgs)
             files = _merge_files_sorted(imgs, other)
+            pending = {}
             if state["view"] == "list":
-                pending = {}
-                files_list.controls.extend(
-                    _with_ctx_menu(_dir_tile(p), p) for p in dirs)
-                files_list.controls.extend(
-                    _with_ctx_menu(
-                        _img_tile(p, pending) if p in img_set else _file_tile(p), p)
-                    for p in files)
-                files_list.controls.append(_bg_filler())
-                _start_thumb_loader(pending)
+                target, mk_dir = files_list, _dir_tile
+                mk_file = (lambda p: _img_tile(p, pending) if p in img_set
+                           else _file_tile(p))
             else:
-                pending = {}
-                files_grid.controls.extend(
-                    _with_ctx_menu(_dir_card(p), p) for p in dirs)
-                files_grid.controls.extend(
-                    _with_ctx_menu(
-                        _grid_card(p, pending) if p in img_set else _file_card(p), p)
-                    for p in files)
-                files_grid.controls.append(_bg_filler())
+                target, mk_dir = files_grid, _dir_card
+                mk_file = (lambda p: _grid_card(p, pending) if p in img_set
+                           else _file_card(p))
+            jobs = ([(mk_dir, p) for p in dirs]
+                    + [(mk_file, p) for p in files])
+            # Gros dossier : les 60 premiers tout de suite, le reste par
+            # paquets ensuite (retour user : rien ne s'affichait avant
+            # que tout soit construit).
+            # ponytail: paquets fixes de 120, à ajuster si saccadé.
+            head, rest = jobs[:60], jobs[60:]
+            target.controls.extend(_with_ctx_menu(f(p), p) for f, p in head)
+            filler = _bg_filler()
+            target.controls.append(filler)
+            if rest:
+                gen = state["render_gen"]
+
+                def _more():
+                    for i in range(0, len(rest), 120):
+                        time.sleep(0.05)
+                        if state["render_gen"] != gen:
+                            return
+                        batch = [_with_ctx_menu(f(p), p)
+                                 for f, p in rest[i:i + 120]]
+                        if state["render_gen"] != gen:
+                            return
+                        target.controls[-1:-1] = batch
+                        try:
+                            target.update()
+                        except Exception:
+                            return
+                    _start_thumb_loader(pending)
+                threading.Thread(target=_more, daemon=True).start()
+            else:
                 _start_thumb_loader(pending)
         files_body.content = files_list if state["view"] == "list" else files_grid
         _update_view_seg()
