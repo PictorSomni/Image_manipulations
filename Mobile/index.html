@@ -1979,8 +1979,8 @@ html.cine header, html.cine footer, html.cine nav {
 /* Lampe bleue en haut, reflet violet en bas, adoucis (verre poli) */
 html.cine body::after { content: ""; position: fixed; inset: -15%;
   pointer-events: none; z-index: 0; filter: blur(60px);
-  background: radial-gradient(110% 78% at 50% 10%, #4F8BFF70, transparent),
-    radial-gradient(75% 25% at 50% 92%, #B08CFF55, transparent); }
+  background: radial-gradient(ellipse 42% 85% at 50% 5%, #4F8BFF78, transparent),
+    radial-gradient(ellipse 40% 26% at 50% 95%, #B08CFF5c, transparent); }
 /* Pas de points aléatoires : la couleur vient des boutons */
 html.cine body::before { display: none; }
 /* Dock : chaque bouton teinté de sa couleur, l'actif rayonne */
