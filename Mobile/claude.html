@@ -597,10 +597,10 @@ if (session) show(true);
 <style id="cine-css">
 #cineBtn { position: fixed; z-index: 60; right: 10px;
   top: calc(4px + env(safe-area-inset-top)); width: 30px; height: 26px;
-  padding: 0; border-radius: 13px; background: #25365099; color: #7FF3FF;
-  box-shadow: inset 0 0 0 1px #7FF3FF88; font: 400 15px system-ui; }
-html.cine #cineBtn { background: #7FF3FF; color: #06121f;
-  box-shadow: 0 0 14px #7FF3FFaa; }
+  padding: 0; border-radius: 13px; background: #25365099; color: #3FA9FF;
+  box-shadow: inset 0 0 0 1px #3FA9FF88; font: 400 15px system-ui; }
+html.cine #cineBtn { background: #3FA9FF; color: #06121f;
+  box-shadow: 0 0 14px #3FA9FFaa; }
 html.cine body { font-weight: 350;
   background: radial-gradient(120% 80% at 50% 0%, #2f4866 0%, #253650 50%,
     #161d2a 100%) fixed; }
@@ -613,17 +613,17 @@ html.cine header, html.cine nav, html.cine footer {
   position: relative; z-index: 2;
   background: rgba(34, 36, 41, .45); backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .18),
+  box-shadow: inset 0 0 0 1px rgba(63, 169, 255, .18),
     0 8px 30px rgba(0, 0, 0, .4); }
 html.cine header { margin: 6px 8px 0; border-radius: 10px; }
 html.cine nav, html.cine footer { margin: 0 8px 6px; border-radius: 10px; }
 html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
   background: rgba(44, 48, 56, .45); border-radius: 10px;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .16),
+  box-shadow: inset 0 0 0 1px rgba(63, 169, 255, .16),
     0 10px 28px rgba(0, 0, 0, .35);
   animation: cineMat .6s cubic-bezier(.2,.8,.2,1) both; }
-html.cine .user { background: rgba(127, 243, 255, .14); }
+html.cine .user { background: rgba(63, 169, 255, .14); }
 @keyframes cineMat { from { opacity: 0; transform: translateY(10px); } }
 html.cine button[class*="k-"], html.cine .btn.out {
   background: rgba(34, 36, 41, .4);
@@ -640,12 +640,12 @@ html.cine #drawer { border-radius: 10px; border-bottom: 0;
 html.cine #busy { margin: 0 8px 6px; border-radius: 10px;
   color: #E6F1F3; background: rgba(44, 48, 56, .45);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .16),
+  box-shadow: inset 0 0 0 1px rgba(63, 169, 255, .16),
     0 10px 28px rgba(0, 0, 0, .35); }
-html.cine #busy .bar { background: rgba(127, 243, 255, .12); }
-html.cine #busy .bar i { background: #7FF3FF;
-  box-shadow: 0 0 10px #7FF3FF; }
-html.cine .dots b { background: #7FF3FF; box-shadow: 0 0 6px #7FF3FF; }
+html.cine #busy .bar { background: rgba(63, 169, 255, .12); }
+html.cine #busy .bar i { background: #3FA9FF;
+  box-shadow: 0 0 10px #3FA9FF; }
+html.cine .dots b { background: #3FA9FF; box-shadow: 0 0 6px #3FA9FF; }
 /* Le fil passe SOUS les barres pour que leur flou se voie */
 html.cine main { margin: -44px 0; padding-top: 56px;
   padding-bottom: 56px; }
@@ -654,21 +654,21 @@ html.cine header, html.cine footer, html.cine nav {
 /* Taches de lumière : donnent quelque chose à flouter */
 html.cine body::after { content: ""; position: fixed; inset: -10%;
   pointer-events: none; z-index: 0;
-  background: radial-gradient(30% 25% at 20% 30%, #7FF3FF2e, transparent),
+  background: radial-gradient(30% 25% at 20% 30%, #3FA9FF2e, transparent),
     radial-gradient(28% 22% at 80% 70%, #a98bff33, transparent); }
 /* Pas de points aléatoires : la couleur vient des boutons */
 html.cine body::before { display: none; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
-  text-shadow: 0 0 16px rgba(127, 243, 255, .45); }
+  text-shadow: 0 0 16px rgba(63, 169, 255, .45); }
 /* Anneau de donnée autour des badges */
 html.cine .badge { border-radius: 999px;
   box-shadow: 0 0 0 2px rgba(34, 36, 41, .9),
-    0 0 0 3px rgba(127, 243, 255, .55), 0 0 10px rgba(127, 243, 255, .35); }
-html.cine nav button.on { background: rgba(127, 243, 255, .08);
-  box-shadow: inset 0 -2px 0 var(--c, #7FF3FF),
-    0 6px 14px -6px var(--c, #7FF3FF); border-radius: 10px; }
+    0 0 0 3px rgba(63, 169, 255, .55), 0 0 10px rgba(63, 169, 255, .35); }
+html.cine nav button.on { background: rgba(63, 169, 255, .08);
+  box-shadow: inset 0 -2px 0 var(--c, #3FA9FF),
+    0 6px 14px -6px var(--c, #3FA9FF); border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   html.cine *, html.cine body::before { animation: none !important; } }
 </style>
