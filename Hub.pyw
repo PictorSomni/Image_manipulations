@@ -3283,6 +3283,8 @@ def main(page: ft.Page):
             res = exc
         _navigate_done(path, res)
 
+    _cascade_ready = [False]
+
     def _navigate_done(path, res):
         ui_helpers.set_busy_veil(files_veil, False)
         if isinstance(res, OSError):
@@ -3302,6 +3304,16 @@ def main(page: ft.Page):
         _update_sel_count()
         _render()
         _render_folder_tabs()
+        # Changement d'onglet dossier : les fichiers arrivent en cascade
+        # au lieu de clignoter (retour user). Pas au 1er chargement : le
+        # démarrage fait déjà boutons puis fichiers.
+        if _cascade_ready[0] and state.get("surface") == "files":
+            try:
+                _cascade_in(list((files_grid if files_grid.visible
+                                  else files_list).controls))
+            except Exception:   # animation seulement
+                pass
+        _cascade_ready[0] = True
         _run_task(_focus_files_grid)
 
     async def _focus_files_grid():
@@ -7502,10 +7514,23 @@ def main(page: ft.Page):
             c.opacity, c.offset = 0, start or ft.Offset(0, -0.15)
         return items
 
-    def _cascade_show(items, delay=0.05, slow=1.0):
+    def _cascade_show(items, delay=0.05, slow=1.0, head=0):
         """2e moitié, dans un thread : apparition étagée. L'opacité
-        monte avec le mouvement (EASE_IN), pas avant (retour user)."""
+        monte avec le mouvement (EASE_IN), pas avant (retour user).
+        head : les n premiers (boutons) d'abord, très vite, puis le
+        reste (fichiers) — retour user."""
         time.sleep(delay)
+        if head:
+            for k, c in enumerate(items[:head]):
+                c.animate_opacity = c.animate_offset = ft.Animation(
+                    120 + 15 * k, ft.AnimationCurve.EASE_OUT)
+                c.opacity, c.offset = 1, ft.Offset(0, 0)
+            try:
+                page.update()
+            except Exception:
+                pass
+            time.sleep(0.25)
+            items = items[head:]
         for k, c in enumerate(items):
             # Lent (IA) : pas de plafond au 10e, sinon la fin de la
             # colonne arrive d'un bloc (retour user).
@@ -7521,13 +7546,16 @@ def main(page: ft.Page):
         except Exception:
             pass
 
-    def _cascade_in(controls, start=None):
+    def _files_head():
+        return len(tools_nav_row.controls) + len(launcher_row.controls)
+
+    def _cascade_in(controls, start=None, head=0):
         """Cache puis fait apparaître (contenu arrivé après coup)."""
         items = _cascade_hide(controls, start=start)
         page.update()
         # Contrôles tout neufs : Flutter doit les avoir montés, sinon la
         # 2e mise à jour est perdue et ils restent invisibles.
-        threading.Thread(target=_cascade_show, args=(items, 0.3),
+        threading.Thread(target=_cascade_show, args=(items, 0.3, 1.0, head),
                          daemon=True).start()
 
     _mails["cascade"] = _cascade_in
@@ -7573,7 +7601,8 @@ def main(page: ft.Page):
                 center.animate_opacity = center.animate_offset = (
                     ft.Animation(220, ft.AnimationCurve.EASE_OUT))
                 center.opacity, center.offset = 1, ft.Offset(0, 0)
-                _cascade_show(items, 0, 1.6 if key == "ia" else 1.0)
+                _cascade_show(items, 0, 1.6 if key == "ia" else 1.0,
+                              _files_head() if key == "files" else 0)
             threading.Thread(target=_fade_in, daemon=True).start()
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
@@ -12243,7 +12272,8 @@ print("[délai dépassé]")
             await asyncio.sleep(0.9 if CONSTANTS.MAXIMIZED else 0.05)
             await _first_load()
             if state["surface"] == "files":
-                _cascade_in(_cascade_target("files"))
+                _cascade_in(_cascade_target("files"),
+                            head=_files_head())
 
         async def _first_load():
             saved_folders, saved_active = _startup_tabs, _startup_tabs_active
