@@ -547,16 +547,20 @@ def seg_cells(labels, width=None):
 
 
 def seg_paint(btn, cells, colors):
-    """Case active : fond plein teinté moyen-sombre, texte blanc
-    semi-gras ; les autres transparentes, texte gris clair."""
+    """Case active : fond sombre teinté, liseré léger, petit halo, texte
+    presque blanc teinté ; les autres transparentes, texte gris clair."""
     btn.thumb_color = "#00000000"
     for i, c in enumerate(cells):
         on = i == btn.selected_index
-        c.bgcolor = mix(colors[i], "#1a1e26", 0.55) if on else None
-        c.border = None
-        c.shadow = None
+        k = colors[i]
+        c.bgcolor = mix(k, "#1a1e26", 0.25) if on else None
+        c.border = (ft.Border.all(1, ft.Colors.with_opacity(0.6, k))
+                    if on else None)
+        c.shadow = (ft.BoxShadow(blur_radius=10,
+                                 color=ft.Colors.with_opacity(0.35, k))
+                    if on else None)
         c.border_radius = 8
-        c.content.color = "#FFFFFF" if on else "#C8CDD6"
+        c.content.color = mix(k, "#FFFFFF", 0.45) if on else "#C8CDD6"
         c.content.weight = ft.FontWeight.W_600 if on else None
 
 
@@ -603,15 +607,15 @@ def cine_glass(content=None, accent=None, blur=True, **kwargs):
 
 
 def cine_button_style(color, primary=False):
-    """Bouton de dialogue : fond plein teinté, sans bord ni ombre ;
-    primaire = teinte plus soutenue, texte blanc."""
-    if primary:
-        bg, fg = mix(color, "#1a1e26", 0.55), "#FFFFFF"
-    else:
-        bg, fg = mix(color, "#1a1e26", 0.22), mix(color, "#FFFFFF", 0.55)
+    """Bouton de dialogue, même recette que les cases actives."""
+    # Recette « actif discret » : fond sombre teinté, texte presque
+    # blanc teinté, liseré léger, petit halo (primaire un peu plus teinté).
+    bg = mix(color, "#1a1e26", 0.35 if primary else 0.2)
+    fg = mix(color, "#FFFFFF", 0.45)
     return ft.ButtonStyle(
         bgcolor={ft.ControlState.HOVERED: mix("#FFFFFF", bg, 0.10),
                  ft.ControlState.DEFAULT: bg},
         color=fg, shape=ft.RoundedRectangleBorder(radius=CINE_RADIUS),
         text_style=ft.TextStyle(weight=ft.FontWeight.W_600),
-        side=ft.BorderSide(0, "#00000000"), elevation=0)
+        side=ft.BorderSide(1, ft.Colors.with_opacity(0.6, color)),
+        elevation=3, shadow_color=ft.Colors.with_opacity(0.5, color))
