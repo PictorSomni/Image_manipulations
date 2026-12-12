@@ -6593,7 +6593,8 @@ def main(page: ft.Page):
         # Pastel plein jugé criard (retour user) : fond teinté foncé +
         # trait plein en bas, texte dans la couleur, comme les onglets.
         fg = _liste_row_color(entry)
-        head_bg = ft.Colors.with_opacity(0.18, fg)
+        head_bg = (ui_helpers.mix(fg, "#1a1e26", 0.2) if fg.startswith("#")
+                   else ft.Colors.with_opacity(0.18, fg))
         label = ft.Text(category.upper(),
                         size=CONSTANTS.TEXT_SM + 5, color=fg,
                         weight=ft.FontWeight.W_600,

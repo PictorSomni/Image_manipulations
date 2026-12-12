@@ -585,8 +585,8 @@ def build(ui):
             bgcolor=ui_helpers.mix(color, "#1a1e26", 0.14),
             border=ft.Border.all(1, ft.Colors.with_opacity(0.5, color)),
             shadow=ft.BoxShadow(
-                blur_radius=12, spread_radius=0,
-                color=ft.Colors.with_opacity(0.15, color)),
+                blur_radius=16, spread_radius=0,
+                color=ft.Colors.with_opacity(0.25, color)),
             border_radius=CONSTANTS.BUTTON_RADIUS,
             padding=ft.Padding(20, 16, 20, 18),
             col={"xs": 12, "md": 6})
