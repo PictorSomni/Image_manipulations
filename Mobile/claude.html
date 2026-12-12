@@ -658,6 +658,14 @@ html.cine body::after { content: ""; position: fixed; inset: -10%;
     radial-gradient(28% 22% at 80% 70%, #a98bff33, transparent); }
 /* Pas de points aléatoires : la couleur vient des boutons */
 html.cine body::before { display: none; }
+/* Zone de saisie : contour clair et fin, s'allume au focus */
+html.cine textarea, html.cine input { background: rgba(28, 33, 48, .55);
+  border: 1px solid rgba(214, 236, 255, .28); }
+html.cine textarea:focus, html.cine input:focus { outline: none;
+  border-color: #3FA9FF; box-shadow: 0 0 12px -2px #3FA9FF; }
+/* Envoyer : halo vert */
+html.cine button.go { box-shadow: 0 0 16px -2px #5FD38D,
+  inset 0 0 0 1px #ffffff55; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
