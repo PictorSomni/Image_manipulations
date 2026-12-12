@@ -308,6 +308,10 @@ def build(ui):
                         # l'animation d'entrée (retour user).
                         page.update()
                         return
+                # Voilé pendant le rendu, la cascade le dévoile : pas de
+                # flash du contenu avant l'animation (retour user).
+                if actus_state.get("cascade"):
+                    actus_list_view.opacity = 0
                 _actus_render()
                 actus_state.get("cascade", lambda: None)()
 

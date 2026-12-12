@@ -3302,17 +3302,23 @@ def main(page: ft.Page):
         content["imgs"] = sorted(imgs, key=lambda p: os.path.basename(p).lower())
         content["other"] = sorted(other, key=lambda p: os.path.basename(p).lower())
         _update_sel_count()
+        anim = _cascade_ready[0] and state.get("surface") == "files"
+        if anim:   # voile pendant le rendu, levé par la cascade
+            files_body.animate_opacity = ft.Animation(0)
+            files_body.opacity = 0
         _render()
         _render_folder_tabs()
         # Changement d'onglet dossier : les fichiers arrivent en cascade
         # au lieu de clignoter (retour user). Pas au 1er chargement : le
         # démarrage fait déjà boutons puis fichiers.
-        if _cascade_ready[0] and state.get("surface") == "files":
+        if anim:
             try:
                 _cascade_in(list((files_grid if files_grid.visible
-                                  else files_list).controls))
+                                  else files_list).controls),
+                            unveil=[files_body])
             except Exception:   # animation seulement
-                pass
+                files_body.opacity = 1
+                page.update()
         _cascade_ready[0] = True
         _run_task(_focus_files_grid)
 
@@ -7506,7 +7512,7 @@ def main(page: ft.Page):
                 c = getattr(c, "content", None)
             if c is not None:
                 items.append(c)
-        instant = ft.Animation(1)
+        instant = ft.Animation(0)
         for c in items:
             # Pas de None : Flet perdait alors la 2e mise à jour et la
             # liste restait invisible.
@@ -7549,21 +7555,33 @@ def main(page: ft.Page):
     def _files_head():
         return len(tools_nav_row.controls) + len(launcher_row.controls)
 
-    def _cascade_in(controls, start=None, head=0):
-        """Cache puis fait apparaître (contenu arrivé après coup)."""
+    def _cascade_in(controls, start=None, head=0, unveil=None):
+        """Cache puis fait apparaître (contenu arrivé après coup).
+        unveil : conteneurs voilés pendant le rendu, remis à 1 dans la
+        même mise à jour que le masquage — sinon flash (retour user)."""
         items = _cascade_hide(controls, start=start)
+        for v in (unveil or []):
+            v.animate_opacity = ft.Animation(0)
+            v.opacity = 1
         page.update()
         # Contrôles tout neufs : Flutter doit les avoir montés, sinon la
         # 2e mise à jour est perdue et ils restent invisibles.
         threading.Thread(target=_cascade_show, args=(items, 0.3, 1.0, head),
                          daemon=True).start()
 
+    def _unveil(v):
+        if v.opacity == 0:
+            v.opacity = 1
+            page.update()
+
     _mails["cascade"] = _cascade_in
     _mails["flat"] = _flat
     _mails["shown"] = lambda: state.get("surface") == "briefing"
     actus_state["cascade"] = lambda: (
         state.get("surface") == "actus"
-        and _cascade_in(actus_list_view.controls))
+        and _cascade_in(actus_list_view.controls,
+                        unveil=[actus_list_view])
+        or _unveil(actus_list_view))
     agenda_state["cascade"] = lambda: (
         _cascade_in(_cascade_target("agenda"))
         if state.get("surface") == "agenda" else page.update())
@@ -7585,7 +7603,7 @@ def main(page: ft.Page):
             except Exception:   # animation seulement, jamais bloquant
                 items = []
             center.animate_opacity = center.animate_offset = (
-                ft.Animation(1))
+                ft.Animation(0))
             center.opacity, center.offset = 0, ft.Offset(0, 0.02)
             try:
                 center.update()
@@ -11364,16 +11382,21 @@ def main(page: ft.Page):
     def _panel_anim(toggle, e, panel):
         """Panneaux du bas : fondu + glissement à l'ouverture, puis les
         lignes en cascade (retour user)."""
-        toggle(e)
+        # Caché AVANT l'ouverture, sinon le panneau s'affiche, disparaît
+        # puis revient (retour user). Depuis le bas : boutons en bas.
+        items = []
         if not panel.visible:
-            return
-        try:
-            inner = getattr(panel, "content", None)
-            rows = list(getattr(inner, "controls", None) or [])
-            # Depuis le bas : les boutons sont en bas (retour user).
-            _cascade_in([panel, *rows[1:]], ft.Offset(0, 0.15))
-        except Exception:   # animation seulement
-            pass
+            try:
+                inner = getattr(panel, "content", None)
+                rows = list(getattr(inner, "controls", None) or [])
+                items = _cascade_hide([panel, *rows[1:]],
+                                      start=ft.Offset(0, 0.15))
+            except Exception:   # animation seulement
+                items = []
+        toggle(e)
+        if panel.visible and items:
+            threading.Thread(target=_cascade_show, args=(items, 0.05),
+                             daemon=True).start()
 
     notes_toggle_btn, _notes_btn_sync = _dock_btn(
         "Notes", ft.Icons.EDIT_NOTE_OUTLINED, VIOLET,

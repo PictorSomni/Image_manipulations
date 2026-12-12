@@ -931,14 +931,16 @@ def build(ui):
             _idle_fill()
         first = len(briefing_view.controls) <= 1   # « Chargement… »
         briefing_view.controls = _briefing_controls(b, _briefing_fill)
-        page.update()
         # 1er chargement : les tuiles arrivent en cascade une fois les
-        # données là (retour user : avant, tout apparaissait d'un bloc).
+        # données là. Pas de page.update() avant : la cascade cache puis
+        # montre, sinon le contenu flashe une fraction de seconde.
         if first and hooks.get("shown", lambda: False)():
             try:
                 hooks["cascade"](hooks["flat"](briefing_view.controls))
+                return
             except Exception:   # animation seulement
                 pass
+        page.update()
 
     def briefing_refresh(event=None):
         if not briefing_view.controls:
