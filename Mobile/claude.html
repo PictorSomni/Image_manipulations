@@ -645,7 +645,7 @@ if (session) show(true);
 <style id="cine-css">
 html.cine body { font-weight: 350;
   /* Test : fond uni (ex-dégradé #3a4a61 → #2e3a4d → #1c2130). */
-  background: #1c2230; }
+  background: #0d1118; }
 /* Contours courbes + particules, statiques */
 html.cine body::before { content: ""; position: fixed; inset: 0;
   pointer-events: none; z-index: 0; opacity: .4;
@@ -660,7 +660,7 @@ html.cine header, html.cine nav, html.cine footer {
 html.cine header { margin: 6px 8px 0; border-radius: 10px; }
 html.cine nav, html.cine footer { margin: 0 8px 6px; border-radius: 10px; }
 html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
-  background: rgba(22, 25, 32, .62); border-radius: 10px;
+  background: rgba(34, 40, 52, .82); border-radius: 10px;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   box-shadow: inset 0 0 0 1px rgba(77, 187, 255, .16),
     0 10px 28px rgba(0, 0, 0, .35);
@@ -684,7 +684,7 @@ html.cine #drawer { border-radius: 10px; border-bottom: 0;
     transparent); }
 /* Encart « Claude travaille » en verre */
 html.cine #busy { margin: 0 8px 6px; border-radius: 10px;
-  color: #E6F1F3; background: rgba(22, 25, 32, .62);
+  color: #E6F1F3; background: rgba(34, 40, 52, .82);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   box-shadow: inset 0 0 0 1px rgba(77, 187, 255, .16),
     0 10px 28px rgba(0, 0, 0, .35); }
@@ -704,8 +704,8 @@ html.cine body::after { content: ""; position: fixed; inset: -10%;
     radial-gradient(28% 22% at 80% 70%, #a98bff33, transparent); }
 /* Lampe bleue en haut au centre, reflet violet en bas au centre */
 html.cine body::after { inset: -15%; filter: blur(60px);
-  background: radial-gradient(ellipse 42% 85% at 50% 5%, #5A95FF90, transparent),
-    radial-gradient(ellipse 40% 26% at 50% 95%, #B08CFF5c, transparent); }
+  background: radial-gradient(ellipse 42% 85% at 50% 5%, #3F6FD040, transparent),
+    radial-gradient(ellipse 40% 26% at 50% 95%, #B08CFF30, transparent); }
 /* Pas de points aléatoires : la couleur vient des boutons */
 html.cine body::before { display: none; }
 /* Zone de saisie : contour clair et fin, s'allume au focus */
@@ -723,12 +723,14 @@ html.cine .m:not(.user) { box-shadow: inset 0 0 0 1px
   rgba(77, 187, 255, .4), 0 10px 28px rgba(0, 8, 20, .45); }
 /* Même fond gris pour tous ; liseré + halo + trait : turquoise = Claude,
    violet = Charles */
-html.cine .m.user { background: rgba(22, 25, 32, .62);
+html.cine .m.user { background: rgba(34, 40, 52, .82);
   border-right-color: #C49BFF;
   box-shadow: inset 0 0 0 1px rgba(196, 155, 255, .55),
+    inset 0 0 34px -12px rgba(196, 155, 255, .5),
     0 0 14px -2px rgba(196, 155, 255, .5), 0 10px 28px rgba(0, 8, 20, .45); }
 html.cine .m.text { border-left: 2px solid #45C3FFAA;
   box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .45),
+    inset 0 0 34px -12px rgba(69, 195, 255, .5),
     0 0 14px -2px rgba(69, 195, 255, .45), 0 10px 28px rgba(0, 8, 20, .45); }
 html.cine button.warn { --k: #FF7F8E; }
 html.cine .m.tool { border-left: 0; color: #9FDDFF; }

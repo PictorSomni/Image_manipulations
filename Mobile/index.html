@@ -2068,10 +2068,13 @@ html.cine { --dark: rgba(16, 20, 29, .72); --card: rgba(20, 25, 36, .72);
 html.cine .item, html.cine .event, html.cine .pane, html.cine .slot,
 html.cine .glass, html.cine .box, html.cine .toast, html.cine .seg,
 html.cine .drawer, html.cine .cat, html.cine .grid div, html.cine .card {
-  background: rgba(22, 25, 32, .62) !important; border-radius: 10px !important;
+  background: rgba(34, 40, 52, .82) !important; border-radius: 10px !important;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .16),
-    0 8px 22px rgba(0, 0, 0, .3); }
+  box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--k, #45C3FF) 40%, transparent),
+    inset 0 0 34px -12px color-mix(in srgb, var(--k, #45C3FF) 45%, transparent),
+    0 0 14px -4px color-mix(in srgb, var(--k, #45C3FF) 30%, transparent),
+    0 8px 22px rgba(0, 0, 0, .4); }
 html.cine .pane { border-top: 0; }
 html.cine .pane > h4 { font-weight: 400; }
 /* Couleur de section = liseré fin, plus de fond plein */
