@@ -688,6 +688,18 @@ html.cine header { padding-bottom: 14px; }
 #busy span { flex-basis: 100%; text-align: center; font-size: 12px;
   opacity: .75; }
 #busy .bar { display: none; } /* essai : points seuls */
+/* Onde radar depuis les points, sur toute la largeur de l'encart */
+#busy { position: relative; min-height: 44px; }
+#busy::before { content: ""; position: absolute; left: 50%; top: 50%;
+  width: 100%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--blue); translate: -50% -50%;
+  animation: radar 2s cubic-bezier(.2,.6,.3,1) infinite; }
+html.cine #busy::before { border-color: #4DBBFF;
+  box-shadow: 0 0 16px #4DBBFF, inset 0 0 16px #4DBBFF55; }
+@keyframes radar { from { scale: 0; opacity: .9; }
+  to { scale: 1; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #busy::before { animation: none; display: none; } }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
