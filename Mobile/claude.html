@@ -666,10 +666,7 @@ html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
     0 10px 28px rgba(0, 0, 0, .35);
   animation: cineMat .6s cubic-bezier(.2,.8,.2,1) both; }
 /* Bleu = Claude, violet = Charles */
-html.cine .user { background: rgba(176, 140, 255, .16); }
-html.cine .m.user { border-right-color: #B08CFF; }
-html.cine .m.text { border-left-color: #4DD8FF;
-  box-shadow: -4px 0 10px -6px #4DD8FF; }
+
 @keyframes cineMat { from { opacity: 0; transform: translateY(10px); } }
 html.cine button[class*="k-"], html.cine .btn.out, html.cine button.warn {
   background: rgba(14, 22, 38, .82); font-weight: 600;
@@ -724,6 +721,15 @@ html.cine #drawer { color: #8FD4FF; background: rgba(16, 40, 72, .8);
   box-shadow: inset 0 0 0 1px #4DBBFF, 0 0 14px -4px #4DBBFF; }
 html.cine .m:not(.user) { box-shadow: inset 0 0 0 1px
   rgba(77, 187, 255, .4), 0 10px 28px rgba(0, 8, 20, .45); }
+/* Même fond gris pour tous ; liseré + halo + trait : turquoise = Claude,
+   violet = Charles */
+html.cine .m.user { background: rgba(44, 48, 56, .45);
+  border-right-color: #B08CFF;
+  box-shadow: inset 0 0 0 1px rgba(176, 140, 255, .45),
+    0 0 14px -2px rgba(176, 140, 255, .45), 0 10px 28px rgba(0, 8, 20, .45); }
+html.cine .m.text { border-left-color: #4DD8FF;
+  box-shadow: inset 0 0 0 1px rgba(77, 216, 255, .45),
+    0 0 14px -2px rgba(77, 216, 255, .45), 0 10px 28px rgba(0, 8, 20, .45); }
 html.cine button.warn { --k: #FF7F8E; }
 /* Barre du haut : bloc qui se détache du fil */
 html.cine header { background: rgba(18, 24, 38, .55);
