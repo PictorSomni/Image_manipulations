@@ -687,7 +687,6 @@ html.cine header { padding-bottom: 14px; }
 #busy .dots b { width: 11px; height: 11px; }
 #busy span { flex-basis: 100%; text-align: center; font-size: 12px;
   opacity: .75; }
-#busy .bar { display: none; } /* essai : points seuls */
 /* Onde radar depuis les points, sur toute la largeur de l'encart */
 #busy { position: relative; min-height: 44px; }
 #busy::before { content: ""; position: absolute; left: 50%; top: 50%;
@@ -700,22 +699,6 @@ html.cine #busy::before { border-color: #4DBBFF;
   to { scale: 1; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   #busy::before { animation: none; display: none; } }
-/* Encart d'attente : pastille centrée, détachée du fil */
-#busy, html.cine #busy { width: min(560px, calc(100% - 32px));
-  padding: 20px 16px 12px; min-height: 76px;
-  margin: -84px auto 8px; border-radius: 10px; box-sizing: border-box;
-  position: relative; z-index: 3; }
-/* ponytail: l'encart flotte sur le bas du fil (hauteur nette ~0), donc
-   rien ne saute quand il disparaît ; le fil garde la place en bas. */
-main, html.cine main { padding-bottom: 110px; }
-/* Encart d'attente : fondu + légère montée à l'apparition/disparition */
-#busy { transition: opacity .3s ease, translate .3s ease,
-  visibility 0s linear 0s; }
-#busy.hide { display: flex !important; opacity: 0; translate: 0 8px;
-  visibility: hidden; pointer-events: none;
-  transition: opacity .3s ease, translate .3s ease,
-    visibility 0s linear .3s; }
-#busy.hide::before, #busy.hide .dots b { animation: none; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
