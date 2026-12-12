@@ -458,6 +458,8 @@ def build(ui):
         def _cancel(event):
             dlg.open = False
             page.update()
+            if trash:   # retour à la corbeille, recherche conservée
+                ui_helpers.show_dialog(page, trash[1])
 
         def _delete(event):
             # Corbeille Notion (récupérable 30 jours) : pas de
@@ -1246,10 +1248,16 @@ def build(ui):
                                       on_click=lambda e, t=t: _forget(t)),
                     ]),
                     padding=8, border_radius=8, bgcolor=BACKGROUND,
-                    on_click=lambda e, t=t: _kanban_open_details(
-                        dict(t["row"]), trash=(t, dlg)))
+                    on_click=lambda e, t=t: _open_from_trash(t))
                 for t in trash
                 if not q or q in json.dumps(t, ensure_ascii=False).lower()]
+
+        def _open_from_trash(t):
+            # Corbeille fermée le temps de lire la tâche, sinon le
+            # panneau reste derrière le flou (retour user).
+            dlg.open = False
+            page.update()
+            _kanban_open_details(dict(t["row"]), trash=(t, dlg))
 
         def _forget(t):
             trash.remove(t)

@@ -3265,7 +3265,7 @@ def main(page: ft.Page):
         try:
             # Dossier normal : rendu synchrone comme avant. NAS/SD lente :
             # Hub ne se fige plus (audit), on finit quand le scan revient.
-            res = fut.result(timeout=0.3)
+            res = fut.result(timeout=0.15)
         except concurrent.futures.TimeoutError:
             ui_helpers.set_busy_veil(files_veil, True)
             page.update()
@@ -11380,23 +11380,11 @@ def main(page: ft.Page):
         _terminal_btn_sync(active)
 
     def _panel_anim(toggle, e, panel):
-        """Panneaux du bas : fondu + glissement à l'ouverture, puis les
-        lignes en cascade (retour user)."""
-        # Caché AVANT l'ouverture, sinon le panneau s'affiche, disparaît
-        # puis revient (retour user). Depuis le bas : boutons en bas.
-        items = []
-        if not panel.visible:
-            try:
-                inner = getattr(panel, "content", None)
-                rows = list(getattr(inner, "controls", None) or [])
-                items = _cascade_hide([panel, *rows[1:]],
-                                      start=ft.Offset(0, 0.15))
-            except Exception:   # animation seulement
-                items = []
+        """Panneaux du bas : ouverture instantanée.
+        ponytail: pas de cascade — Flet perdait l'apparition et le
+        panneau restait vide plusieurs secondes (retour user). Retenter
+        si une version de Flet corrige les mises à jour post-montage."""
         toggle(e)
-        if panel.visible and items:
-            threading.Thread(target=_cascade_show, args=(items, 0.05),
-                             daemon=True).start()
 
     notes_toggle_btn, _notes_btn_sync = _dock_btn(
         "Notes", ft.Icons.EDIT_NOTE_OUTLINED, VIOLET,
