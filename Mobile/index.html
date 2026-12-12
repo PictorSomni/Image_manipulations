@@ -1927,7 +1927,7 @@ function showLogin() {
 <!-- Thème Cinéma : SF holographique, toujours actif. -->
 <style id="cine-css">
 html.cine body { font-weight: 350;
-  background: #1c2230; }
+  background: #0d1118; }
 /* Contours courbes + particules, statiques */
 html.cine body::before { content: ""; position: fixed; inset: 0;
   pointer-events: none; z-index: 0; opacity: .4;
@@ -1979,18 +1979,19 @@ html.cine header, html.cine footer, html.cine nav {
 /* Lampe bleue en haut, reflet violet en bas, adoucis (verre poli) */
 html.cine body::after { content: ""; position: fixed; inset: -15%;
   pointer-events: none; z-index: 0; filter: blur(60px);
-  background: radial-gradient(ellipse 42% 85% at 50% 5%, #5A95FF90, transparent),
-    radial-gradient(ellipse 40% 26% at 50% 95%, #B08CFF5c, transparent); }
+  background: radial-gradient(ellipse 42% 85% at 50% 5%, #3F6FD040, transparent),
+    radial-gradient(ellipse 40% 26% at 50% 95%, #B08CFF30, transparent); }
 /* Pas de points aléatoires : la couleur vient des boutons */
 html.cine body::before { display: none; }
 /* Dock : chaque bouton teinté de sa couleur, l'actif rayonne */
-html.cine nav button { color: color-mix(in srgb, var(--c) 70%, #fff); }
-html.cine nav button span { filter: drop-shadow(0 0 6px
-  color-mix(in srgb, var(--c) 45%, transparent)); }
-html.cine nav button.on { color: var(--c);
-  background: radial-gradient(80% 90% at 50% 100%,
-    color-mix(in srgb, var(--c) 30%, transparent), transparent);
-  box-shadow: inset 0 -2px 0 var(--c), 0 0 18px -4px var(--c); }
+html.cine nav button { color: color-mix(in srgb, var(--c) 35%, #8a919e);
+  opacity: .7; }
+html.cine nav button span { filter: none; }
+html.cine nav button.on { opacity: 1; border-radius: 10px;
+  color: color-mix(in srgb, var(--c) 45%, #fff);
+  background: color-mix(in srgb, var(--c) 25%, #1a1e26);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent),
+    0 0 12px color-mix(in srgb, var(--c) 35%, transparent); }
 html.cine nav button.on span { filter: drop-shadow(0 0 10px var(--c)); }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
