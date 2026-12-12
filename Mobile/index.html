@@ -1899,92 +1899,80 @@ function showLogin() {
   }, {passive: true});
 })();
 </script>
-<!-- Thème Cinéma : interface de film de SF, bascule mémorisée. -->
+<!-- Thème Cinéma : SF holographique, bascule mémorisée. -->
 <style id="cine-css">
 #cineBtn { position: fixed; z-index: 60; right: 10px;
-  top: calc(4px + env(safe-area-inset-top)); width: 34px; height: 26px;
-  padding: 0; border-radius: 6px; background: none; color: #6FF0D8;
-  box-shadow: inset 0 0 0 1.5px #6FF0D8; font: 600 11px ui-monospace,
-  Menlo, monospace; letter-spacing: .08em; }
-html.cine #cineBtn { background: #6FF0D8; color: #1a1c20; }
-html.cine body { background-color: #12151b;
-  background-image:
-    linear-gradient(#6FF0D80d 1px, transparent 1px),
-    linear-gradient(90deg, #6FF0D80d 1px, transparent 1px);
-  background-size: 28px 28px; }
-html.cine main { background: #181c24cc; }
+  top: calc(4px + env(safe-area-inset-top)); width: 30px; height: 26px;
+  padding: 0; border-radius: 13px; background: #0b1a2c99; color: #7FF3FF;
+  box-shadow: inset 0 0 0 1px #7FF3FF88; font: 400 15px system-ui; }
+html.cine #cineBtn { background: #7FF3FF; color: #06121f;
+  box-shadow: 0 0 14px #7FF3FFaa; }
+html.cine body { font-weight: 350;
+  background: radial-gradient(120% 80% at 50% 0%, #10345a 0%, #071628 45%,
+    #030a14 100%) fixed; }
+/* Contours courbes + particules, statiques */
+html.cine body::before { content: ""; position: fixed; inset: 0;
+  pointer-events: none; z-index: 0; opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%237FF3FF' stroke-opacity='.10'%3E%3Cpath d='M-20 620 C120 540 260 700 420 600'/%3E%3Cpath d='M-20 660 C140 580 250 740 420 650'/%3E%3Cpath d='M-20 700 C150 630 240 780 420 700'/%3E%3Cpath d='M-20 160 C100 100 300 240 420 140' stroke-opacity='.07'/%3E%3C/g%3E%3Cg fill='%23A9F7FF' fill-opacity='.35'%3E%3Ccircle cx='40' cy='90' r='1'/%3E%3Ccircle cx='320' cy='60' r='1.3'/%3E%3Ccircle cx='210' cy='300' r='.8'/%3E%3Ccircle cx='360' cy='420' r='1'/%3E%3Ccircle cx='80' cy='480' r='1.2'/%3E%3Ccircle cx='260' cy='560' r='.9'/%3E%3Ccircle cx='150' cy='740' r='1'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat;
+  animation: cineDrift 24s ease-in-out infinite alternate; }
+@keyframes cineDrift { to { transform: translateY(-14px); opacity: .8; } }
+html.cine main { background: transparent; position: relative; z-index: 1; }
 html.cine header, html.cine nav, html.cine footer {
-  background: #0e1116; border-color: #6FF0D833;
-  box-shadow: 0 0 0 1px #6FF0D822, 0 0 18px #6FF0D814; }
+  position: relative; z-index: 2;
+  background: rgba(12, 32, 58, .45); backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .18),
+    0 8px 30px rgba(0, 10, 25, .5); }
+html.cine header { margin: 6px 8px 0; border-radius: 22px; }
+html.cine nav, html.cine footer { margin: 0 8px 6px; border-radius: 22px; }
+html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
+  background: rgba(14, 38, 66, .5); border-radius: 20px;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .16),
+    0 10px 28px rgba(0, 8, 20, .45);
+  animation: cineMat .6s cubic-bezier(.2,.8,.2,1) both; }
+html.cine .user { background: rgba(127, 243, 255, .14); }
+@keyframes cineMat { from { opacity: 0; transform: translateY(10px);
+  filter: blur(6px); } }
 html.cine button[class*="k-"], html.cine .btn.out {
-  box-shadow: inset 0 0 0 1.5px var(--k), 0 0 10px
-  color-mix(in srgb, var(--k) 45%, transparent); }
-html.cine button[class*="k-"].on {
-  box-shadow: 0 0 16px color-mix(in srgb, var(--k) 70%, transparent); }
-html.cine .card, html.cine .m.text, html.cine .m {
-  position: relative; border-radius: 4px;
-  box-shadow: inset 0 0 0 1px #6FF0D826; }
-/* Coins de cadre HUD */
-html.cine .card::before, html.cine .m.text::before {
-  content: ""; position: absolute; inset: -1px; pointer-events: none;
-  border-radius: 4px;
-  background:
-    linear-gradient(#6FF0D8,#6FF0D8) top left / 12px 2px,
-    linear-gradient(#6FF0D8,#6FF0D8) top left / 2px 12px,
-    linear-gradient(#6FF0D8,#6FF0D8) bottom right / 12px 2px,
-    linear-gradient(#6FF0D8,#6FF0D8) bottom right / 2px 12px;
-  background-repeat: no-repeat; opacity: .8; }
-html.cine h1, html.cine h2, html.cine h3, html.cine nav button,
-html.cine .badge, html.cine #ctx, html.cine label {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  text-transform: uppercase; letter-spacing: .12em; }
-html.cine h1 { color: #6FF0D8; text-shadow: 0 0 12px #6FF0D880; }
-html.cine #sheet, html.cine .ask, html.cine dialog {
-  animation: cineIn .35s cubic-bezier(.2,.8,.2,1); }
-@keyframes cineIn { from { opacity: 0; transform: translateY(14px)
-  scale(.98); } }
-/* Démarrage */
-#cineBoot { position: fixed; inset: 0; z-index: 99; background: #0b0d12;
-  display: grid; place-items: center; pointer-events: none;
-  font: 600 13px ui-monospace, Menlo, monospace; letter-spacing: .3em;
-  color: #6FF0D8; animation: cineOut .4s 1.1s forwards; }
-#cineBoot i { display: block; height: 2px; width: 60vw; margin-top: 14px;
-  background: #6FF0D8; box-shadow: 0 0 14px #6FF0D8;
-  transform-origin: left; animation: cineBar 1s ease-out forwards; }
-#cineBoot b { display: block; text-align: center;
-  animation: cineIn .5s ease-out; }
-@keyframes cineBar { from { transform: scaleX(0); } }
-@keyframes cineOut { to { opacity: 0; visibility: hidden; } }
-/* Balayage lumineux unique (transform seulement) */
-html.cine body::after { content: ""; position: fixed; left: 0; right: 0;
-  top: 0; height: 120px; pointer-events: none; z-index: 50;
-  background: linear-gradient(transparent, #6FF0D80a, transparent);
-  animation: cineScan 7s linear infinite; }
-@keyframes cineScan { from { transform: translateY(-120px); }
-  to { transform: translateY(100vh); } }
+  background: rgba(10, 28, 50, .45);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 70%, transparent),
+    0 0 12px color-mix(in srgb, var(--k) 25%, transparent); }
+html.cine button[class*="k-"].on { background: var(--k); color: #06121f;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--k) 60%, transparent); }
+html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
+  letter-spacing: .02em; }
+html.cine h1 { font-size: 24px; color: #CFFBFF;
+  text-shadow: 0 0 16px rgba(127, 243, 255, .45); }
+/* Anneau de donnée autour des badges */
+html.cine .badge { border-radius: 999px;
+  box-shadow: 0 0 0 2px rgba(6, 18, 31, .9),
+    0 0 0 3px rgba(127, 243, 255, .55), 0 0 10px rgba(127, 243, 255, .35); }
+html.cine nav button.on { background: rgba(127, 243, 255, .08);
+  box-shadow: inset 0 -2px 0 var(--c, #7FF3FF),
+    0 6px 14px -6px var(--c, #7FF3FF); border-radius: 16px; }
 @media (prefers-reduced-motion: reduce) {
-  html.cine body::after, #cineBoot, #cineBoot i, html.cine * {
-    animation: none !important; }
-  #cineBoot { display: none; } }
+  html.cine *, html.cine body::before { animation: none !important; } }
 </style>
 <script>
 (() => {
-  const root = document.documentElement;
-  const KEY = "cine";
+  const root = document.documentElement, KEY = "cine";
   const btn = document.createElement("button");
-  btn.id = "cineBtn"; btn.textContent = "SF";
+  btn.id = "cineBtn"; btn.innerHTML = "&#10022;";
   document.body.appendChild(btn);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Démarrage : les panneaux se matérialisent l'un après l'autre.
   function boot() {
     if (reduce) return;
-    const b = document.createElement("div");
-    b.id = "cineBoot";
-    b.innerHTML = "<div><b>" + document.title.toUpperCase() +
-      " · EN LIGNE</b><i></i></div>";
-    document.body.appendChild(b);
-    setTimeout(() => b.remove(), 1600);
+    document.querySelectorAll("header, main, nav, footer").forEach(
+      (el, i) => el.animate([
+        {opacity: 0, transform: "translateY(16px) scale(.98)",
+         filter: "blur(10px)"},
+        {opacity: 1, transform: "none", filter: "blur(0)"}],
+        {duration: 700, delay: 120 + i * 160,
+         easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards"}));
   }
-  // Chiffres qui défilent jusqu'à leur valeur (éléments 100 % numériques).
+  // Chiffres qui défilent jusqu'à leur valeur.
   function roll(el) {
     if (reduce || el.dataset.rolled) return;
     const m = /^(\D{0,3})(\d{1,6})(\D{0,4})$/.exec(el.textContent.trim());
@@ -1999,15 +1987,14 @@ html.cine body::after { content: ""; position: fixed; left: 0; right: 0;
     requestAnimationFrame(step);
   }
   const SEL = ".badge, .count, h2 b, h3 b, #ctxt b, .num";
-  const obs = new MutationObserver(ms => {
+  new MutationObserver(ms => {
     if (!root.classList.contains("cine")) return;
     for (const m of ms) for (const n of m.addedNodes) {
       if (n.nodeType !== 1) continue;
       if (n.matches(SEL)) roll(n);
       n.querySelectorAll(SEL).forEach(roll);
     }
-  });
-  obs.observe(document.body, {childList: true, subtree: true});
+  }).observe(document.body, {childList: true, subtree: true});
   function set(on, first) {
     root.classList.toggle("cine", on);
     localStorage.setItem(KEY, on ? "1" : "0");
