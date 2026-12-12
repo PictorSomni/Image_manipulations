@@ -2037,12 +2037,12 @@ html.cine .badge { border-radius: 999px;
 </script>
 <style id="cine-hub">
 /* Hub mobile : toutes les vues passent en verre via les variables. */
-html.cine { --dark: rgba(34, 36, 41, .55); --card: rgba(44, 48, 56, .45);
-  --bg: transparent; --r: 10px; }
+html.cine { --dark: rgba(16, 20, 29, .72); --card: rgba(20, 25, 36, .72);
+  --bg: transparent; --r: 10px; --grey: #C8D0DC; --text: #F7F9FC; }
 html.cine .item, html.cine .event, html.cine .pane, html.cine .slot,
 html.cine .glass, html.cine .box, html.cine .toast, html.cine .seg,
-html.cine .drawer, html.cine .cat, html.cine .grid div {
-  background: rgba(44, 48, 56, .45) !important; border-radius: 10px !important;
+html.cine .drawer, html.cine .cat, html.cine .grid div, html.cine .card {
+  background: rgba(20, 25, 36, .72) !important; border-radius: 10px !important;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   box-shadow: inset 0 0 0 1px rgba(63, 169, 255, .16),
     0 8px 22px rgba(0, 0, 0, .3); }
@@ -2064,7 +2064,7 @@ html.cine .chip { border-color: rgba(63, 169, 255, .3);
 html.cine .btn.txt, html.cine .icon { background: none; }
 html.cine .glass h3 { text-transform: none; letter-spacing: 0;
   font-size: 13px; font-weight: 400; }
-html.cine #sheet { background: rgba(28, 36, 48, .72);
+html.cine #sheet { background: rgba(20, 25, 36, .88);
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   box-shadow: inset 0 0 0 1px rgba(63, 169, 255, .18); }
 html.cine #sheet.full { background: rgba(34, 36, 41, .85); }
@@ -2074,6 +2074,38 @@ html.cine .clip::after { background: linear-gradient(transparent,
 html.cine .skel { background: linear-gradient(90deg, rgba(255,255,255,.04)
   25%, rgba(255,255,255,.1) 50%, rgba(255,255,255,.04) 75%);
   background-size: 200% 100%; }
+/* Lisibilité : texte plus grand, gris clair, couleurs de section
+   éclaircies sur verre (AA). */
+html.cine body { font-size: 16px; }
+html.cine .muted, html.cine .slot .hr { font-size: 14px; }
+html.cine .label, html.cine .status, html.cine .badge,
+html.cine .chipbtn { font-size: 13px; }
+html.cine .glass h3 { font-size: 14px; color: var(--grey); }
+html.cine .item, html.cine .event, html.cine .slot { font-size: 16px; }
+html.cine .pane > h4, html.cine .cat, html.cine .btn.out,
+html.cine .btn.txt, html.cine .md a, html.cine .glass h3 a {
+  color: color-mix(in srgb, var(--k, var(--blue)) 75%, #fff); }
+html.cine .cat { filter: brightness(1.25); }
+/* Boutons : pleins = halo + texte foncé ; contours = verre + halo. */
+html.cine :not(nav) > button:not(.icon):not(.chip):not(.txt):not(.tile):not(.close):not(.out),
+html.cine .btn:not(.out):not(.txt) {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--k, var(--blue)) 45%,
+    transparent); color: #0d1118; }
+html.cine .seg button { box-shadow: none;
+  color: var(--grey); }
+html.cine .seg button.on { color: #0d1118;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--k, var(--blue)) 45%,
+    transparent); }
+html.cine .tile, html.cine .btn.out {
+  background: rgba(20, 25, 36, .6);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--k) 75%, transparent);
+  color: color-mix(in srgb, var(--k, var(--blue)) 75%, #fff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--k, var(--blue)) 25%,
+    transparent); }
+html.cine ::placeholder { color: #A8B2C0; }
+html.cine .tile.on { background: var(--k); color: #0d1118;
+  box-shadow: 0 0 20px color-mix(in srgb, var(--k) 60%, transparent); }
 html.cine body { padding-top: calc(32px + env(safe-area-inset-top)); }
 html.cine main { margin: -50px 0 -90px; padding-top: 62px;
   padding-bottom: 100px; }
