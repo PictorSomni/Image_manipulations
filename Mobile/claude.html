@@ -630,8 +630,10 @@ html.cine button[class*="k-"], html.cine .btn.out {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 70%, transparent),
     0 0 12px color-mix(in srgb, var(--k) 25%, transparent); }
 html.cine button[class*="k-"].on,
-html.cine button[class*="k-"].go { background: var(--k); color: #06121f;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--k) 60%, transparent); }
+html.cine button[class*="k-"].go {
+  background: color-mix(in srgb, var(--k) 45%, #0b1220); color: #fff;
+  box-shadow: inset 0 0 0 1px var(--k),
+    0 0 18px color-mix(in srgb, var(--k) 70%, transparent); }
 /* Arrondi ~5 % : reste un rectangle (retour user) */
 html.cine #drawer { border-radius: 10px; border-bottom: 0;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%,
@@ -667,7 +669,7 @@ html.cine textarea:focus, html.cine input:focus { outline: none;
 html.cine button.go { box-shadow: 0 0 16px -2px #5FD38D,
   inset 0 0 0 1px #ffffff55; }
 /* Une seule couleur vive : Outils, points d'attente, messages */
-html.cine #drawer { color: #4DBBFF; background: rgba(77, 187, 255, .2);
+html.cine #drawer { color: #8FD4FF; background: rgba(16, 40, 72, .8);
   box-shadow: inset 0 0 0 1px #4DBBFF, 0 0 14px -4px #4DBBFF; }
 html.cine .m:not(.user) { box-shadow: inset 0 0 0 1px
   rgba(77, 187, 255, .4), 0 10px 28px rgba(0, 8, 20, .45); }
