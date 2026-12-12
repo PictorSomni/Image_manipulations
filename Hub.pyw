@@ -7256,7 +7256,7 @@ def main(page: ft.Page):
             on = key == current
             chip = ft.Container(
                 ft.Text(labels[key], size=CONSTANTS.TEXT_SM,
-                        color=(ui_helpers.mix(color, "#FFFFFF", 0.8) if on
+                        color=(ui_helpers.mix(color, "#FFFFFF", 0.6) if on
                                else color),
                         weight=ft.FontWeight.W_700 if on else None),
                 padding=ft.Padding(12, 6, 12, 6), border_radius=10,
