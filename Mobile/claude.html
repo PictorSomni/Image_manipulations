@@ -420,9 +420,42 @@ async function act(name, label) {
 // Claude au travail : barre animée + sa ligne d'activité (« Réflexion… »).
 // Juste après un envoi, « Envoi… » couvre le temps que Claude démarre.
 let sent = 0;
+// Phrases d'attente pour le fun ; le compteur (temps, tokens) est gardé.
+const FUN = ["Calcul de la réponse à la grande question… 42 ?",
+  "Je télécharge des connaissances, façon Matrix…",
+  "Que la Force soit avec ce raisonnement…",
+  "Passage à la vitesse lumière…",
+  "Je consulte le conseil des Jedi…",
+  "Recalibrage du convecteur temporel…",
+  "Je cherche l'anneau unique… ah non, la réponse.",
+  "Mise en orbite autour de Pandora…",
+  "Je dégaine mon tournevis sonique…",
+  "Interrogation de l'ordinateur de bord…",
+  "Activation du mode Sherlock…",
+  "Je demande conseil à Yoda…",
+  "Chargement des réacteurs à 1,21 gigowatts…",
+  "Je réveille HAL… en douceur…",
+  "Rassemblement des pierres d'infinité…",
+  "Je tire la pilule rouge…",
+  "Traduction du langage Na'vi en cours…",
+  "J'appelle l'Enterprise, ils ont la réponse…",
+  "Analyse façon Tony Stark…",
+  "Le Hobbit est en route, patience…",
+  "Je fais tourner la toupie, rêve ou réalité ?",
+  "Retour vers le futur de ta réponse…"];
+let funI = Math.random() * FUN.length | 0, funT = 0;
+function funText(t) {
+  const m = /\(([^)]*)\)/.exec(t);
+  if (!m) return t;  // « Envoi… » etc. restent tels quels
+  const stats = m[1].split("·").map(x => x.trim())
+    .filter(x => x && !/esc|interrupt/i.test(x)).join(" · ");
+  if (Date.now() - funT > 5000) { funI = (funI + 1) % FUN.length;
+    funT = Date.now(); }
+  return FUN[funI] + (stats ? "  " + stats : "");
+}
 function busy(t) {
   const b = $("busy"), log = $("log");
-  if (t) b.querySelector("span").textContent = t;
+  if (t) b.querySelector("span").textContent = funText(t);
   if (b.classList.contains("hide") === !t) return;
   // Le fil suit le bas pendant que l'encart se déplie / se replie.
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
