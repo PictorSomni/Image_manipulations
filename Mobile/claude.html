@@ -625,7 +625,7 @@ html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
   animation: cineMat .6s cubic-bezier(.2,.8,.2,1) both; }
 html.cine .user { background: rgba(77, 187, 255, .14); }
 @keyframes cineMat { from { opacity: 0; transform: translateY(10px); } }
-html.cine button[class*="k-"], html.cine .btn.out {
+html.cine button[class*="k-"], html.cine .btn.out, html.cine button.warn {
   background: rgba(14, 22, 38, .82); font-weight: 600;
   color: color-mix(in srgb, var(--k) 55%, #fff);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 70%, transparent),
@@ -674,6 +674,7 @@ html.cine #drawer { color: #8FD4FF; background: rgba(16, 40, 72, .8);
   box-shadow: inset 0 0 0 1px #4DBBFF, 0 0 14px -4px #4DBBFF; }
 html.cine .m:not(.user) { box-shadow: inset 0 0 0 1px
   rgba(77, 187, 255, .4), 0 10px 28px rgba(0, 8, 20, .45); }
+html.cine button.warn { --k: #FF7F8E; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
