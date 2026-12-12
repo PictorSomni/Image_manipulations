@@ -508,3 +508,68 @@ def show_dialog(page, dlg):
     page.overlay.append(dlg)
     dlg.open = True
     page.update()
+
+
+# ── Thème Cinéma (repris de Mobile/claude.html, html.cine) ───────────────
+CINE_ACCENT = "#4DBBFF"   # bleu électrique (jamais #7FF3FF : vire au vert)
+CINE_TEXT = "#F7F9FC"
+CINE_TEXT_2 = "#C8D0DC"
+CINE_RADIUS = 10
+CINE_GLASS = "#8C121826"  # rgba(18, 24, 38, .55)
+CINE_BTN_BG = "#D10E1626"  # rgba(14, 22, 38, .82)
+
+
+def mix(c1, c2, t):
+    """Mélange deux couleurs #RRGGBB : t = part de c1 (0..1)."""
+    a = [int(c1.lstrip("#")[-6:][i:i + 2], 16) for i in (0, 2, 4)]
+    b = [int(c2.lstrip("#")[-6:][i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(x * t + y * (1 - t)):02X}"
+                         for x, y in zip(a, b))
+
+
+def cine_backdrop(content):
+    """Fond dégradé vertical statique + 2 halos flous, sous `content`."""
+    def blob(color, **pos):
+        return ft.Container(width=520, height=520, border_radius=260,
+                            gradient=ft.RadialGradient(
+                                colors=[color, "#00000000"]), **pos)
+    return ft.Stack([
+        ft.Container(left=0, top=0, right=0, bottom=0,
+                     gradient=ft.LinearGradient(
+                         begin=ft.Alignment(0, -1), end=ft.Alignment(0, 1),
+                         colors=["#3a4a61", "#2e3a4d", "#1c2130"])),
+        blob("#2E7FF3FF", left=-160, top=-120),
+        blob("#33A98BFF", right=-180, bottom=-160),
+        ft.Container(content, left=0, top=0, right=0, bottom=0),
+    ], expand=True)
+
+
+def cine_glass(content=None, accent=None, blur=True, **kwargs):
+    """Panneau verre : fond sombre translucide, bord fin, lueur douce.
+    blur=False pour les grandes zones qui défilent (perf sur le Pi)."""
+    kwargs.setdefault("border_radius", CINE_RADIUS)
+    kwargs.setdefault("bgcolor", CINE_GLASS)
+    if accent:
+        kwargs.setdefault("border", ft.Border.all(1, accent))
+        kwargs.setdefault("shadow", ft.BoxShadow(
+            blur_radius=18, spread_radius=0,
+            color=ft.Colors.with_opacity(0.35, accent)))
+    if blur:
+        kwargs.setdefault("blur", 16)
+    return ft.Container(content, **kwargs)
+
+
+def cine_button_style(color, primary=False):
+    """Bouton Cinéma : sombre bordé de sa couleur ; primaire = teinte
+    foncée de sa couleur, texte blanc et halo."""
+    side = ft.BorderSide(1, color)
+    shape = ft.RoundedRectangleBorder(radius=CINE_RADIUS)
+    text = ft.TextStyle(weight=ft.FontWeight.W_600)
+    if primary:
+        return ft.ButtonStyle(
+            bgcolor=mix(color, "#0b1220", 0.45), color=CINE_TEXT,
+            side=side, shape=shape, text_style=text,
+            shadow_color=color, elevation=6)
+    return ft.ButtonStyle(
+        bgcolor=CINE_BTN_BG, color=mix(color, "#FFFFFF", 0.55),
+        side=side, shape=shape, text_style=text, elevation=0)
