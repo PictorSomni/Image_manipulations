@@ -709,7 +709,7 @@ def main(page: ft.Page):
         text_button_theme=ft.TextButtonTheme(style=_btn_style),
         filled_button_theme=ft.FilledButtonTheme(style=_btn_style),
         segmented_button_theme=ft.SegmentedButtonTheme(style=_btn_style))
-    page.bgcolor    = "#1c2130"
+    page.bgcolor    = BACKGROUND
     page.padding    = 0
     page.window.title_bar_hidden         = True
     page.window.title_bar_buttons_hidden = True
@@ -5630,7 +5630,7 @@ def main(page: ft.Page):
             touch_actions_line,
         ], spacing=10),
         padding=ft.Padding(12, 12, 12, 8),
-        bgcolor=ui_helpers.CINE_GLASS,
+        bgcolor=BACKGROUND,
     )
 
     # Barre d'onglets (dossiers ouverts) — motif Container cliquable + ink,
@@ -5639,7 +5639,7 @@ def main(page: ft.Page):
     folder_tabs_row = ft.Row([], spacing=4, scroll=ft.ScrollMode.AUTO)
     folder_tabs_bar = ft.Container(
         content=folder_tabs_row, padding=ft.Padding(12, 6, 12, 0),
-        bgcolor=ui_helpers.CINE_GLASS)
+        bgcolor=BACKGROUND)
     _render_folder_tabs()
 
     # Souris sur l'onglet Fichiers : Ctrl+C/V/X/A pour lui, même si un
@@ -7422,9 +7422,8 @@ def main(page: ft.Page):
         k: ft.Column([ft.Container(height=6, bgcolor=SURFACE_ACCENT[k]), v],
                      expand=True, spacing=0)
         for k, v in surface_content.items()}
-    # Verre léger sans flou : grandes grilles qui défilent (perf Pi).
     center = ft.Container(content=surface_content["files"], expand=True,
-                          bgcolor="#59121826")
+                          bgcolor=DARK)
 
     # ═════════════════════════════════════════════════════════════════════
     #  Rail gauche — onglets verticaux pleine hauteur (icône + texte vertical),
@@ -7767,7 +7766,7 @@ def main(page: ft.Page):
                                      bgcolor=ft.Colors.with_opacity(0.2, WHITE))]
                        if i else []) + [_rail_tab(*s_)]],
             spacing=0, expand=True),
-        width=60, bgcolor=ui_helpers.CINE_GLASS,
+        width=60, bgcolor=GREY,
     )
 
     # ═════════════════════════════════════════════════════════════════════
@@ -11469,7 +11468,7 @@ def main(page: ft.Page):
             ),
         ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
         height=CONSTANTS.HUB_STATUSBAR_HEIGHT,
-        padding=ft.Padding(12, 0, 12, 0), bgcolor=ui_helpers.CINE_GLASS,
+        padding=ft.Padding(12, 0, 12, 0), bgcolor=GREY,
     )
 
     # ═════════════════════════════════════════════════════════════════════
@@ -11979,6 +11978,7 @@ print("[délai dépassé]")
     titlebar = ui_helpers.cine_glass(
         accent=ui_helpers.CINE_ACCENT,
         margin=ft.Margin(6, 6, 6, 2),
+        bgcolor=BACKGROUND, blur=False,
         height=STRIP_HEIGHT,
         padding=ft.Padding(0, 0, 8, 0),
         content=ft.WindowDragArea(
@@ -12238,11 +12238,10 @@ print("[délai dépassé]")
 
     page.on_keyboard_event = _on_global_key
 
-    # Thème Cinéma : dégradé statique sous tout, barre du haut en verre.
-    page.add(ui_helpers.cine_backdrop(ft.Column([
+    page.add(ft.Column([
         titlebar,
         body,
-    ], expand=True, spacing=0)))
+    ], expand=True, spacing=0))
     _apply_titlebar_width()   # état initial : pas d'attente du 1er resize
 
     def _auto_update():
