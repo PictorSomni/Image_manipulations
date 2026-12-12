@@ -593,5 +593,124 @@ if (session) show(true);
   }, {passive: true});
 })();
 </script>
+<!-- Thème Cinéma : interface de film de SF, bascule mémorisée. -->
+<style id="cine-css">
+#cineBtn { position: fixed; z-index: 60; right: 10px;
+  top: calc(4px + env(safe-area-inset-top)); width: 34px; height: 26px;
+  padding: 0; border-radius: 6px; background: none; color: #6FF0D8;
+  box-shadow: inset 0 0 0 1.5px #6FF0D8; font: 600 11px ui-monospace,
+  Menlo, monospace; letter-spacing: .08em; }
+html.cine #cineBtn { background: #6FF0D8; color: #1a1c20; }
+html.cine body { background-color: #12151b;
+  background-image:
+    linear-gradient(#6FF0D80d 1px, transparent 1px),
+    linear-gradient(90deg, #6FF0D80d 1px, transparent 1px);
+  background-size: 28px 28px; }
+html.cine main { background: #181c24cc; }
+html.cine header, html.cine nav, html.cine footer {
+  background: #0e1116; border-color: #6FF0D833;
+  box-shadow: 0 0 0 1px #6FF0D822, 0 0 18px #6FF0D814; }
+html.cine button[class*="k-"], html.cine .btn.out {
+  box-shadow: inset 0 0 0 1.5px var(--k), 0 0 10px
+  color-mix(in srgb, var(--k) 45%, transparent); }
+html.cine button[class*="k-"].on {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--k) 70%, transparent); }
+html.cine .card, html.cine .m.text, html.cine .m {
+  position: relative; border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #6FF0D826; }
+/* Coins de cadre HUD */
+html.cine .card::before, html.cine .m.text::before {
+  content: ""; position: absolute; inset: -1px; pointer-events: none;
+  border-radius: 4px;
+  background:
+    linear-gradient(#6FF0D8,#6FF0D8) top left / 12px 2px,
+    linear-gradient(#6FF0D8,#6FF0D8) top left / 2px 12px,
+    linear-gradient(#6FF0D8,#6FF0D8) bottom right / 12px 2px,
+    linear-gradient(#6FF0D8,#6FF0D8) bottom right / 2px 12px;
+  background-repeat: no-repeat; opacity: .8; }
+html.cine h1, html.cine h2, html.cine h3, html.cine nav button,
+html.cine .badge, html.cine #ctx, html.cine label {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  text-transform: uppercase; letter-spacing: .12em; }
+html.cine h1 { color: #6FF0D8; text-shadow: 0 0 12px #6FF0D880; }
+html.cine #sheet, html.cine .ask, html.cine dialog {
+  animation: cineIn .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes cineIn { from { opacity: 0; transform: translateY(14px)
+  scale(.98); } }
+/* Démarrage */
+#cineBoot { position: fixed; inset: 0; z-index: 99; background: #0b0d12;
+  display: grid; place-items: center; pointer-events: none;
+  font: 600 13px ui-monospace, Menlo, monospace; letter-spacing: .3em;
+  color: #6FF0D8; animation: cineOut .4s 1.1s forwards; }
+#cineBoot i { display: block; height: 2px; width: 60vw; margin-top: 14px;
+  background: #6FF0D8; box-shadow: 0 0 14px #6FF0D8;
+  transform-origin: left; animation: cineBar 1s ease-out forwards; }
+#cineBoot b { display: block; text-align: center;
+  animation: cineIn .5s ease-out; }
+@keyframes cineBar { from { transform: scaleX(0); } }
+@keyframes cineOut { to { opacity: 0; visibility: hidden; } }
+/* Balayage lumineux unique (transform seulement) */
+html.cine body::after { content: ""; position: fixed; left: 0; right: 0;
+  top: 0; height: 120px; pointer-events: none; z-index: 50;
+  background: linear-gradient(transparent, #6FF0D80a, transparent);
+  animation: cineScan 7s linear infinite; }
+@keyframes cineScan { from { transform: translateY(-120px); }
+  to { transform: translateY(100vh); } }
+@media (prefers-reduced-motion: reduce) {
+  html.cine body::after, #cineBoot, #cineBoot i, html.cine * {
+    animation: none !important; }
+  #cineBoot { display: none; } }
+</style>
+<script>
+(() => {
+  const root = document.documentElement;
+  const KEY = "cine";
+  const btn = document.createElement("button");
+  btn.id = "cineBtn"; btn.textContent = "SF";
+  document.body.appendChild(btn);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function boot() {
+    if (reduce) return;
+    const b = document.createElement("div");
+    b.id = "cineBoot";
+    b.innerHTML = "<div><b>" + document.title.toUpperCase() +
+      " · EN LIGNE</b><i></i></div>";
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 1600);
+  }
+  // Chiffres qui défilent jusqu'à leur valeur (éléments 100 % numériques).
+  function roll(el) {
+    if (reduce || el.dataset.rolled) return;
+    const m = /^(\D{0,3})(\d{1,6})(\D{0,4})$/.exec(el.textContent.trim());
+    if (!m || el.children.length) return;
+    el.dataset.rolled = 1;
+    const end = +m[2], t0 = performance.now();
+    const step = t => {
+      const k = Math.min(1, (t - t0) / 700);
+      el.textContent = m[1] + Math.round(end * (1 - (1 - k) ** 3)) + m[3];
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  const SEL = ".badge, .count, h2 b, h3 b, #ctxt b, .num";
+  const obs = new MutationObserver(ms => {
+    if (!root.classList.contains("cine")) return;
+    for (const m of ms) for (const n of m.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches(SEL)) roll(n);
+      n.querySelectorAll(SEL).forEach(roll);
+    }
+  });
+  obs.observe(document.body, {childList: true, subtree: true});
+  function set(on, first) {
+    root.classList.toggle("cine", on);
+    localStorage.setItem(KEY, on ? "1" : "0");
+    if (on && !first) boot();
+    if (on) document.querySelectorAll(SEL).forEach(roll);
+  }
+  btn.onclick = () => set(!root.classList.contains("cine"));
+  if (localStorage.getItem(KEY) === "1") { set(true, true); boot(); }
+})();
+</script>
 </body>
 </html>
