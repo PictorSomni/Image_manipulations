@@ -7419,7 +7419,8 @@ def main(page: ft.Page):
     # Barre colorée en haut de chaque onglet, comme Terminal / Bloc-notes
     # (retour user : même look partout).
     surface_content = {
-        k: ft.Column([ft.Container(height=6, bgcolor=SURFACE_ACCENT[k]), v],
+        k: ft.Column([ft.Container(height=6, bgcolor=SURFACE_ACCENT[k],
+                                   shadow=ft.BoxShadow(blur_radius=12, spread_radius=0, color=ft.Colors.with_opacity(0.7, SURFACE_ACCENT[k]))), v],
                      expand=True, spacing=0)
         for k, v in surface_content.items()}
     center = ft.Container(content=surface_content["files"], expand=True,
@@ -7706,6 +7707,13 @@ def main(page: ft.Page):
         tab["bar"].bgcolor = accent if active else ft.Colors.TRANSPARENT
         tab["container"].bgcolor = (ft.Colors.with_opacity(0.16, accent)
                                     if active else None)
+        # Halo sur l'onglet actif (thème Cinéma).
+        tab["bar"].shadow = (ft.BoxShadow(
+            blur_radius=10, color=ft.Colors.with_opacity(0.8, accent))
+            if active else None)
+        tab["container"].shadow = (ft.BoxShadow(
+            blur_radius=16, color=ft.Colors.with_opacity(0.35, accent))
+            if active else None)
         # Icône toujours dans la couleur de son onglet, atténuée hors
         # sélection : on repère l'onglet sans lire (retour user).
         tab["icon"].color = (accent if active
@@ -10267,7 +10275,8 @@ def main(page: ft.Page):
 
     actions_panel = ft.Container(
         content=ft.Column([
-            ft.Container(height=6, bgcolor=ORANGE),
+            ft.Container(height=6, bgcolor=ORANGE,
+                         shadow=ft.BoxShadow(blur_radius=12, spread_radius=0, color=ft.Colors.with_opacity(0.7, ORANGE))),
             ft.Container(
                 content=ft.Row([
                     ft.Icon(ft.Icons.BOLT_OUTLINED, color=ORANGE,
@@ -11041,7 +11050,8 @@ def main(page: ft.Page):
         page.update(terminal_panel, notes_panel)
 
     terminal_resize_handle = ft.GestureDetector(
-        content=ft.Container(height=6, bgcolor=GREEN),
+        content=ft.Container(height=6, bgcolor=GREEN,
+                             shadow=ft.BoxShadow(blur_radius=12, spread_radius=0, color=ft.Colors.with_opacity(0.7, GREEN))),
         mouse_cursor=ft.MouseCursor.RESIZE_UP_DOWN,
         on_pan_update=_on_terminal_resize,
         on_pan_end=lambda e: _sync_dock_inset(),
@@ -11365,6 +11375,9 @@ def main(page: ft.Page):
                            else None)
             btn.border = ft.Border(bottom=ft.BorderSide(
                 3, color if active else ft.Colors.TRANSPARENT))
+            btn.shadow = (ft.BoxShadow(
+                blur_radius=16, color=ft.Colors.with_opacity(0.4, color))
+                if active else None)
             ico.color = (color if active
                          else ft.Colors.with_opacity(0.85, color))
             text.color = WHITE if active else LIGHT_GREY
@@ -11976,8 +11989,6 @@ print("[délai dépassé]")
     )
 
     titlebar = ui_helpers.cine_glass(
-        accent=ui_helpers.CINE_ACCENT,
-        margin=ft.Margin(6, 6, 6, 2),
         bgcolor=BACKGROUND, blur=False,
         height=STRIP_HEIGHT,
         padding=ft.Padding(0, 0, 8, 0),
