@@ -701,8 +701,10 @@ html.cine body::after { content: ""; position: fixed; inset: -10%;
   pointer-events: none; z-index: 0;
   background: radial-gradient(30% 25% at 20% 30%, #4DBBFF2e, transparent),
     radial-gradient(28% 22% at 80% 70%, #a98bff33, transparent); }
-/* Test fond uni : pas de taches colorées */
-html.cine body::after { display: none; }
+/* Lampe bleue en haut au centre, reflet violet en bas au centre */
+html.cine body::after { inset: 0;
+  background: radial-gradient(70% 55% at 50% -5%, #4DBBFF38, transparent),
+    radial-gradient(45% 30% at 50% 105%, #a98bff33, transparent); }
 /* Pas de points aléatoires : la couleur vient des boutons */
 html.cine body::before { display: none; }
 /* Zone de saisie : contour clair et fin, s'allume au focus */
