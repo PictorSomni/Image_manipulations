@@ -7521,9 +7521,9 @@ def main(page: ft.Page):
         except Exception:
             pass
 
-    def _cascade_in(controls):
+    def _cascade_in(controls, start=None):
         """Cache puis fait apparaître (contenu arrivé après coup)."""
-        items = _cascade_hide(controls)
+        items = _cascade_hide(controls, start=start)
         page.update()
         # Contrôles tout neufs : Flutter doit les avoir montés, sinon la
         # 2e mise à jour est perdue et ils restent invisibles.
@@ -7875,8 +7875,13 @@ def main(page: ft.Page):
             def _read_output(pipe, color):
                 try:
                     for line in iter(pipe.readline, ""):
-                        stripped = line.rstrip()
-                        if not stripped:
+                        # Moteur Flutter (Windows) : sortie UTF-16 lue en
+                        # UTF-8 -> NUL et carrés dans les toasts, rien à
+                        # copier (retour user). On nettoie, et une ligne
+                        # sans lettre ni chiffre lisible est ignorée.
+                        stripped = line.replace("\x00", "").replace(
+                            "\ufffd", "").rstrip()
+                        if not any(ch.isalnum() for ch in stripped):
                             continue
                         if stripped.startswith("NAVIGATE_TO:"):
                             nav_target["path"] = stripped[len("NAVIGATE_TO:"):]
@@ -11293,7 +11298,8 @@ def main(page: ft.Page):
         return btn, sync
 
     terminal_toggle_btn, _terminal_btn_sync = _dock_btn(
-        "Terminal", ft.Icons.TERMINAL, GREEN, _toggle_terminal)
+        "Terminal", ft.Icons.TERMINAL, GREEN,
+        lambda e: _panel_anim(_toggle_terminal, e, terminal_panel))
 
     # Onglets raccourcis de la hauteur des bandeaux ouverts (Bloc-notes,
     # terminal épinglé) : on peut défiler jusqu'au bas d'une liste au
@@ -11335,7 +11341,8 @@ def main(page: ft.Page):
         try:
             inner = getattr(panel, "content", None)
             rows = list(getattr(inner, "controls", None) or [])
-            _cascade_in([panel, *rows[1:]])
+            # Depuis le bas : les boutons sont en bas (retour user).
+            _cascade_in([panel, *rows[1:]], ft.Offset(0, 0.15))
         except Exception:   # animation seulement
             pass
 
