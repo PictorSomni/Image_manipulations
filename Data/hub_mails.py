@@ -572,21 +572,29 @@ def build(ui):
                       ("info", CONSTANTS.COLOR_BLUE_LIGHT)]
 
     def _card(title, color, controls, action=None):
-        head = ft.Text(title, color=color, size=CONSTANTS.TEXT_LG,
-                       weight=ft.FontWeight.W_500)
+        # Style du briefing mobile : tuile sombre opaque, contour fin de
+        # la couleur de section, titre éclairci, halo très léger.
+        head = ft.Text(title, color=ui_helpers.mix(color, "#FFFFFF", 0.7),
+                       size=CONSTANTS.TEXT_LG, weight=ft.FontWeight.W_600)
         if action:
             head = ft.Row([head, action],
                           alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
         return ft.Container(
             ft.Column(([head] if title else []) + controls,
-                      spacing=6, tight=True),
-            bgcolor=ft.Colors.with_opacity(0.12, color),
-            # Contour fin tout autour : le trait gauche saturé suivait mal
-            # l'arrondi (retour user).
-            border=ft.Border.all(1, ft.Colors.with_opacity(0.45, color)),
+                      spacing=10, tight=True),
+            bgcolor="#D90E131E",  # rgba(14, 19, 30, .85)
+            border=ft.Border.all(1, color),
+            shadow=ft.BoxShadow(
+                blur_radius=12, spread_radius=0,
+                color=ft.Colors.with_opacity(0.18, color)),
             border_radius=CONSTANTS.BUTTON_RADIUS,
-            padding=ft.Padding(16, 12, 16, 14),
+            padding=ft.Padding(20, 16, 20, 18),
             col={"xs": 12, "md": 6})
+
+    md_style = ft.MarkdownStyleSheet(
+        p_text_style=ft.TextStyle(color=ui_helpers.CINE_TEXT, size=16),
+        list_bullet_text_style=ft.TextStyle(
+            color=ui_helpers.CINE_TEXT_2, size=16))
 
     def _sections(text):
         """Découpe le Markdown du briefing sur les titres « ## »."""
@@ -680,49 +688,56 @@ def build(ui):
         yellow = CONSTANTS.COLOR_VIOLET
         result = ft.Column(spacing=4, tight=True)
 
-        def _tint(btn, color, fill=0.12):
-            btn.bgcolor = ft.Colors.with_opacity(fill, color)
-            btn.border = ft.Border.all(1.5, color)
-            btn.content.color = color
+        def _tint(btn, color, chosen=False):
+            # Bouton Cinéma : fond sombre, bord et texte de sa couleur ;
+            # choisi = teinte foncée, texte blanc et halo.
+            mix = ui_helpers.mix
+            btn.border = ft.Border.all(1, color)
+            if chosen:
+                btn.bgcolor = mix(color, "#0b1220", 0.45)
+                btn.content.color = ui_helpers.CINE_TEXT
+                btn.shadow = ft.BoxShadow(
+                    blur_radius=18, spread_radius=0,
+                    color=ft.Colors.with_opacity(0.6, color))
+            else:
+                btn.bgcolor = ui_helpers.CINE_BTN_BG
+                btn.content.color = mix(color, "#FFFFFF", 0.55)
 
         def _pick(e, i):
             for j, btn in enumerate(buttons):
                 btn.on_click = btn.on_hover = None
                 if j == q["answer"]:
-                    _tint(btn, CONSTANTS.COLOR_GREEN, 0.25)
+                    _tint(btn, CONSTANTS.COLOR_GREEN, True)
                 elif j == i:
-                    _tint(btn, CONSTANTS.COLOR_RED, 0.25)
+                    _tint(btn, CONSTANTS.COLOR_RED, True)
             ok = i == q["answer"]
             result.controls = [
                 ft.Text("Bravo !" if ok else "C'était : "
-                        + q["choices"][q["answer"]], color=WHITE,
-                        weight=ft.FontWeight.W_500),
-                ft.Text(q.get("explain", ""), color=LIGHT_GREY)]
+                        + q["choices"][q["answer"]],
+                        color=ui_helpers.CINE_TEXT,
+                        weight=ft.FontWeight.W_600),
+                ft.Text(q.get("explain", ""),
+                        color=ui_helpers.CINE_TEXT_2)]
             page.update()
-        # Boutons neutres gris foncé / gris clair avec contour, fond qui
-        # s'éclaircit au survol comme les lignes du briefing (retour user).
-        neutral = WHITE
 
         def _hover(e):
-            e.control.bgcolor = ft.Colors.with_opacity(
-                0.6 if e.data in (True, "true") else 0.85, ft.Colors.BLACK)
-            if e.data in (True, "true"):
-                e.control.bgcolor = ft.Colors.with_opacity(0.18, WHITE)
+            on = e.data in (True, "true")
+            e.control.bgcolor = (ft.Colors.with_opacity(0.18, yellow) if on
+                                 else ui_helpers.CINE_BTN_BG)
             e.control.update()
 
         buttons = []
         for i, c in enumerate(q["choices"]):
             btn = ft.Container(
-                ft.Text(c, color=neutral, size=13,
+                ft.Text(c, size=14, weight=ft.FontWeight.W_600,
                         text_align=ft.TextAlign.CENTER),
-                padding=ft.Padding(10, 6, 10, 6),
+                padding=ft.Padding(10, 8, 10, 8),
                 border_radius=CONSTANTS.BUTTON_RADIUS, ink=True,
                 alignment=ft.Alignment.CENTER,
                 animate=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
                 on_hover=_hover,
                 on_click=lambda e, i=i: _pick(e, i))
-            _tint(btn, neutral, 0)
-            btn.bgcolor = ft.Colors.with_opacity(0.85, ft.Colors.BLACK)
+            _tint(btn, yellow)
             buttons.append(btn)
         for btn in buttons:
             btn.col = {"xs": 12, "sm": 6}
@@ -731,10 +746,11 @@ def build(ui):
         # Titre dans la colonne de gauche : réponses alignées sur le
         # bloc entier, pas décalées sous le titre (retour user).
         return _card(None, yellow, [ft.ResponsiveRow([
-            ft.Column([ft.Text("Question du jour", color=yellow,
+            ft.Column([ft.Text("Question du jour",
+                               color=ui_helpers.mix(yellow, "#FFFFFF", 0.7),
                                size=CONSTANTS.TEXT_LG,
-                               weight=ft.FontWeight.W_500),
-                       ft.Text(q["q"], color=WHITE,
+                               weight=ft.FontWeight.W_600),
+                       ft.Text(q["q"], color=ui_helpers.CINE_TEXT,
                                size=CONSTANTS.TEXT_LG), result],
                       spacing=8, col={"xs": 12, "md": 7}),
             ft.ResponsiveRow(buttons, spacing=8, run_spacing=8,
@@ -869,7 +885,7 @@ def build(ui):
             color = next((c for k, c in section_colors
                           if k in title.lower()), accent)
             cards.append(_card(title, color, [ft.Markdown(
-                body.strip(), selectable=True,
+                body.strip(), selectable=True, md_style_sheet=md_style,
                 extension_set=ft.MarkdownExtensionSet.GITHUB_WEB)]))
         if "kanban_rows" in hooks:
             cards += _task_cards(refill, b)
