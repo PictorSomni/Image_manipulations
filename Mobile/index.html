@@ -530,7 +530,7 @@ function tab(id) {
 // ── Tâches ───────────────────────────────────────────────────────────
 const etatColor = e => (ETATS.find(x => x[0] === e) || [0, C.grey])[1];
 const badge = (text, color) => h("span", {class: "badge",
-  style: {background: alpha(color, .85)}}, text);
+  style: {background: alpha(color, .85), "--k": color}}, text);
 
 function taskCard(row, withEtat) {
   const etat = row.Etat || "À faire";
@@ -2190,6 +2190,32 @@ html.cine main > .card + .card { margin-top: 12px; }
 html.cine body { padding-top: calc(32px + env(safe-area-inset-top)); }
 html.cine main { margin: -50px 0 -90px; padding-top: 62px;
   padding-bottom: 100px; }
+/* Tuiles neutres (sauf briefing/tiroirs), tags en contour, compteurs */
+html.cine .item, html.cine .event, html.cine .slot, html.cine .box,
+html.cine .grid div, html.cine .card:not(.brief) {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10),
+    0 8px 22px rgba(0, 0, 0, .4) !important; }
+html.cine .badge[style*="--k"] { background: rgba(20, 24, 32, .7) !important;
+  border: 1px solid var(--k); color: color-mix(in srgb, var(--k) 70%, #fff);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--k) 35%, transparent); }
+html.cine .cat > b { background: rgba(20, 24, 32, .7) !important;
+  color: inherit !important; border: 1px solid currentColor;
+  border-radius: 999px !important; min-width: 22px; text-align: center;
+  box-shadow: 0 0 8px color-mix(in srgb, currentColor 35%, transparent); }
+html.cine .drawer { box-shadow: inset 0 0 0 1px var(--k, #45C3FF),
+  0 6px 16px -8px var(--k, #45C3FF); border-left: 3px solid var(--k, #45C3FF); }
+html.cine .seg button.on {
+  background: color-mix(in srgb, var(--k) 25%, #1a1e26) !important;
+  color: color-mix(in srgb, var(--k) 45%, #fff) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 60%, transparent),
+    0 0 12px color-mix(in srgb, var(--k) 35%, transparent) !important; }
+html.cine .go { --k: #3FD8B0; width: 100%;
+  box-shadow: inset 0 0 0 1px var(--k), inset 0 0 22px -6px var(--k),
+    0 0 18px color-mix(in srgb, var(--k) 55%, transparent) !important; }
+html.cine button.tk { width: 46px; height: 46px; padding: 0;
+  border-radius: 10px !important; background: rgba(14, 18, 28, .85) !important;
+  box-shadow: inset 0 0 0 1px #45C3FF, 0 0 12px #45C3FF66 !important;
+  color: #9FDDFF; }
 </style>
 </body>
 </html>
