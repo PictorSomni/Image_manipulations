@@ -678,6 +678,17 @@ html.cine button[class*="k-"].go {
   background: color-mix(in srgb, var(--k) 45%, #0b1220); color: #fff;
   box-shadow: inset 0 0 0 1px var(--k),
     0 0 18px color-mix(in srgb, var(--k) 70%, transparent); }
+/* Outils : comme le dock de Hub mobile, couleurs estompées, actif mis en
+   avant */
+html.cine #tools button { background: rgba(34, 40, 52, .82); opacity: .75;
+  font-weight: 500; color: color-mix(in srgb, var(--k, #45C3FF) 35%, #8a919e);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+html.cine #tools button.on { opacity: 1;
+  color: color-mix(in srgb, var(--k, #45C3FF) 45%, #fff);
+  background: color-mix(in srgb, var(--k, #45C3FF) 25%, #1a1e26);
+  box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--k, #45C3FF) 60%, transparent),
+    0 0 12px color-mix(in srgb, var(--k, #45C3FF) 35%, transparent); }
 /* Arrondi ~5 % : reste un rectangle (retour user) */
 html.cine #drawer { border-radius: 10px; border-bottom: 0;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%,
