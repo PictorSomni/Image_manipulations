@@ -572,7 +572,7 @@ def build(ui):
                       ("info", CONSTANTS.COLOR_BLUE_LIGHT)]
 
     def _card(title, color, controls, action=None):
-        # Style du briefing mobile : tuile sombre opaque, contour fin de
+        # Tuile Hub normale, contour fin adouci de
         # la couleur de section, titre éclairci, halo très léger.
         head = ft.Text(title, color=ui_helpers.mix(color, "#FFFFFF", 0.7),
                        size=CONSTANTS.TEXT_LG, weight=ft.FontWeight.W_600)
@@ -582,11 +582,11 @@ def build(ui):
         return ft.Container(
             ft.Column(([head] if title else []) + controls,
                       spacing=10, tight=True),
-            bgcolor="#D90E131E",  # rgba(14, 19, 30, .85)
-            border=ft.Border.all(1, color),
+            bgcolor=ft.Colors.with_opacity(0.12, color),
+            border=ft.Border.all(1, ft.Colors.with_opacity(0.5, color)),
             shadow=ft.BoxShadow(
                 blur_radius=12, spread_radius=0,
-                color=ft.Colors.with_opacity(0.18, color)),
+                color=ft.Colors.with_opacity(0.15, color)),
             border_radius=CONSTANTS.BUTTON_RADIUS,
             padding=ft.Padding(20, 16, 20, 18),
             col={"xs": 12, "md": 6})

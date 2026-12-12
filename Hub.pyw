@@ -608,6 +608,13 @@ def main(page: ft.Page):
                horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
             kwargs.setdefault("title_padding", 0)
         kwargs.setdefault("clip_behavior", ft.ClipBehavior.ANTI_ALIAS)
+        # Halo Cinéma : bord fin et ombre teintée de la barre de titre.
+        kwargs.setdefault("shape", ft.RoundedRectangleBorder(
+            radius=CONSTANTS.BUTTON_RADIUS * 2,
+            side=ft.BorderSide(1, ft.Colors.with_opacity(0.6, color))))
+        kwargs.setdefault("shadow_color",
+                          ft.Colors.with_opacity(0.45, color))
+        kwargs.setdefault("elevation", 28)
         # Fermeture par clic extérieur / Échap : resynchronise le flou.
         user_dismiss = kwargs.pop("on_dismiss", None)
 
@@ -627,7 +634,10 @@ def main(page: ft.Page):
         # Coins légèrement arrondis (pas en pilule), comme les pastilles.
         # Thème Cinéma : primaire lumineux, les autres bordés.
         return ft.Button(label, style=ui_helpers.cine_button_style(
-            color or DLG_BTN_COLORS[kind], primary=kind == "primary"),
+            color or DLG_BTN_COLORS[kind],
+            # Couleur imposée = bouton secondaire bordé : un seul
+            # principal par dialogue (retour user).
+            primary=kind == "primary" and color is None),
             **kwargs)
 
     # Base Notion "Tâches" (page "Travail") — cf. surface Kanban plus bas.
@@ -6610,6 +6620,10 @@ def main(page: ft.Page):
             bgcolor=head_bg, ink=True,
             border_radius=ft.BorderRadius(6, 6, 0, 0),
             border=ft.Border(bottom=ft.BorderSide(3, fg)),
+            # Petit halo Cinéma sous le trait coloré.
+            shadow=ft.BoxShadow(blur_radius=6, spread_radius=-4,
+                                offset=ft.Offset(0, 6),
+                                color=ft.Colors.with_opacity(0.35, fg)),
             on_click=_pick if drawer or _liste_is_todo_shaped() else None,
             padding=ft.Padding(10, 8, 10, 8), margin=ft.Margin(0, 10, 0, 2))
         # Glisser un titre déplace tout le groupe (retour user).
@@ -7237,14 +7251,24 @@ def main(page: ft.Page):
         for i, key in enumerate(_liste_chips_keys()):
             color = _LISTE_CATEGORY_COLORS[i % len(_LISTE_CATEGORY_COLORS)]
             on = key == current
+            edge = (ft.Colors.with_opacity(0.5, color) if on
+                    else ft.Colors.TRANSPARENT)
             chip = ft.Container(
                 ft.Text(labels[key], size=CONSTANTS.TEXT_SM,
                         color=WHITE if on else color,
                         weight=ft.FontWeight.W_700 if on else None),
                 padding=ft.Padding(12, 6, 12, 6), border_radius=6,
-                bgcolor=ft.Colors.with_opacity(0.28 if on else 0.10, color),
-                border=ft.Border(bottom=ft.BorderSide(
-                    3, color if on else ft.Colors.TRANSPARENT)),
+                bgcolor=ft.Colors.with_opacity(0.16 if on else 0.10, color),
+                # Actif façon onglet du rail : contour fin, trait et halo.
+                border=ft.Border(
+                    left=ft.BorderSide(1, edge), top=ft.BorderSide(1, edge),
+                    right=ft.BorderSide(1, edge),
+                    bottom=ft.BorderSide(
+                        3, color if on else ft.Colors.TRANSPARENT)),
+                shadow=ft.BoxShadow(
+                    blur_radius=6, offset=ft.Offset(0, 3),
+                    color=ft.Colors.with_opacity(0.35, color))
+                if on else None,
                 ink=True, on_click=lambda e, k=key: _liste_chip_pick(k),
                 animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
             chips.append(ft.DragTarget(
