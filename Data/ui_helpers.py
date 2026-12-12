@@ -527,6 +527,51 @@ def mix(c1, c2, t):
                          for x, y in zip(a, b))
 
 
+def halo(color):
+    """Bord fin + ombre teintée (fiches et dialogues) : kwargs de
+    Container."""
+    return {"border": ft.Border.all(1, ft.Colors.with_opacity(0.6, color)),
+            "shadow": [ft.BoxShadow(
+                blur_radius=28,
+                color=ft.Colors.with_opacity(0.45, color))]}
+
+
+def seg_cells(labels, width=None):
+    """Libellés d'un segmenté, chacun dans une case stylable par
+    seg_paint (width = largeur totale du segmenté)."""
+    w = (width / len(labels) - 10) if width and labels else None
+    return [ft.Container(ft.Text(lbl, size=11), width=w, border_radius=7,
+                         alignment=ft.Alignment.CENTER,
+                         padding=ft.Padding.symmetric(vertical=4))
+            for lbl in labels]
+
+
+def seg_paint(btn, cells, colors):
+    """Case active : fond sombre teinté, bord et lueur de sa couleur,
+    texte clair en gras ; les autres restent en blanc simple."""
+    btn.thumb_color = "#00000000"
+    for i, c in enumerate(cells):
+        col = colors[i]
+        on = i == btn.selected_index
+        c.bgcolor = mix(col, "#0b1220", 0.30) if on else None
+        c.border = ft.Border.all(1, col) if on else None
+        c.shadow = ([ft.BoxShadow(
+            blur_radius=16, color=ft.Colors.with_opacity(0.6, col))]
+            if on else None)
+        c.content.color = mix(col, "#FFFFFF", 0.45) if on else "#FFFFFF"
+        c.content.weight = ft.FontWeight.BOLD if on else None
+
+
+# Volets type fiche : fonctions qui ferment le leur et renvoient True
+# (touche Échap, cf. Hub.pyw).
+ESC_CLOSERS = []
+
+
+def escape_close(page):
+    """Échap : ferme la fiche ouverte (comme sa croix)."""
+    return any(fn() for fn in ESC_CLOSERS)
+
+
 def cine_backdrop(content):
     """Fond dégradé vertical statique + 2 halos flous, sous `content`."""
     def blob(color, **pos):
@@ -561,15 +606,16 @@ def cine_glass(content=None, accent=None, blur=True, **kwargs):
 
 def cine_button_style(color, primary=False):
     """Bouton Cinéma : sombre bordé de sa couleur ; primaire = teinte
-    foncée de sa couleur, texte blanc et halo."""
+    foncée de sa couleur, texte clair teinté en gras et halo."""
     side = ft.BorderSide(1, color)
     shape = ft.RoundedRectangleBorder(radius=CINE_RADIUS)
     text = ft.TextStyle(weight=ft.FontWeight.W_600)
     if primary:
         return ft.ButtonStyle(
-            bgcolor=mix(color, "#0b1220", 0.45), color=CINE_TEXT,
-            side=side, shape=shape, text_style=text,
-            shadow_color=color, elevation=6)
+            bgcolor=mix(color, "#0b1220", 0.30),
+            color=mix(color, "#FFFFFF", 0.45), side=side, shape=shape,
+            text_style=ft.TextStyle(weight=ft.FontWeight.BOLD),
+            shadow_color=ft.Colors.with_opacity(0.6, color), elevation=4)
     return ft.ButtonStyle(
         bgcolor=CINE_BTN_BG, color=mix(color, "#FFFFFF", 0.55),
         side=side, shape=shape, text_style=text, elevation=0)

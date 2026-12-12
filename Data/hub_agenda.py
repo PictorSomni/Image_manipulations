@@ -765,9 +765,17 @@ def build(ui):
             agenda_slot.visible = bool(value)
             agenda_slot.update()
 
+    def _agenda_escape():
+        if not agenda_slot.visible:
+            return False
+        _AgendaPanel().open = False
+        return True
+    ui_helpers.ESC_CLOSERS.append(_agenda_escape)
+
     def _agenda_panel(dlg):
         dlg.content.height = None
         dlg.content.expand = True
+        halo = ui_helpers.halo(SURFACE_ACCENT["agenda"])
         agenda_slot.content = ft.Container(
             ft.Column([
                 dlg.title,
@@ -776,13 +784,15 @@ def build(ui):
                 ft.Container(ft.Row(dlg.actions, wrap=True,
                                     alignment=ft.MainAxisAlignment.END),
                              padding=12)], spacing=8, expand=True),
-            bgcolor=ui.DARK, border=ft.Border.all(1, ui.GREY),
+            bgcolor=ui.DARK,
+            border=halo["border"],
             border_radius=CONSTANTS.BUTTON_RADIUS, expand=True,
             shadow=[ft.BoxShadow(spread_radius=30, blur_radius=80,
                                  color="#F0000000",
                                  offset=ft.Offset(-30, 0)),
                     ft.BoxShadow(spread_radius=4, blur_radius=16,
-                                 color="#FF000000")])
+                                 color="#FF000000"),
+                    *halo["shadow"]])
         agenda_slot.visible = True
         page.update()
         return _AgendaPanel()

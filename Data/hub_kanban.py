@@ -326,9 +326,20 @@ def build(ui):
         # dropdown, pour pouvoir changer le prix ET ces statuts en une
         # seule sauvegarde, sans repasser par le menu déroulant de la
         # tuile juste après.
-        def _style_segments(btn, texts):
-            for i, t in enumerate(texts):
-                t.color = DARK if i == btn.selected_index else WHITE
+        def _seg(labels, values, index, colors, key, fallback):
+            """Segmenté de la fiche (style central ui_helpers.seg_paint)."""
+            cols = [colors.get(v, fallback) for v in values]
+            cells = ui_helpers.seg_cells(labels, 560)
+
+            def _change(event):
+                seg_touched[key] = True
+                ui_helpers.seg_paint(btn, cells, cols)
+                btn.update()
+            btn = ft.CupertinoSlidingSegmentedButton(
+                selected_index=index, controls=cells,
+                on_change=_change, width=560)
+            ui_helpers.seg_paint(btn, cells, cols)
+            return btn
 
         # Payé ?/Projet ? peuvent légitimement rester vides (jamais
         # renseignés, cf. "(vide)" dans _kanban_prop_menu) — un segment
@@ -346,85 +357,28 @@ def build(ui):
         # Notion complète ("En cours / en attente") reste utilisée pour
         # etat_names/etat_index/l'écriture — seul l'affichage change.
         ETAT_SEG_LABELS = {"En cours / en attente": "En cours"}
-        etat_texts = [ft.Text(ETAT_SEG_LABELS.get(e, e), size=11)
-                     for e in etat_names]
-
-        def _on_etat_seg_change(event):
-            seg_touched["etat"] = True
-            _style_segments(etat_seg, etat_texts)
-            etat_seg.thumb_color = KANBAN_ETAT_COLORS.get(
-                etat_names[etat_seg.selected_index], MINT)
-            for t in etat_texts:
-                t.update()
-            etat_seg.update()
-
-        etat_seg = ft.CupertinoSlidingSegmentedButton(
-            selected_index=etat_index, controls=etat_texts,
-            thumb_color=KANBAN_ETAT_COLORS.get(row["etat"], MINT),
-            on_change=_on_etat_seg_change, width=560)
-        _style_segments(etat_seg, etat_texts)
+        etat_seg = _seg([ETAT_SEG_LABELS.get(e, e) for e in etat_names],
+                        etat_names, etat_index, KANBAN_ETAT_COLORS,
+                        "etat", MINT)
 
         paye_index = (KANBAN_PAYE_OPTIONS.index(row["paye"])
                      if row.get("paye") in KANBAN_PAYE_OPTIONS else 0)
-        paye_texts = [ft.Text(o, size=11) for o in KANBAN_PAYE_OPTIONS]
-
-        def _on_paye_seg_change(event):
-            seg_touched["paye"] = True
-            _style_segments(paye_seg, paye_texts)
-            paye_seg.thumb_color = KANBAN_PAYE_COLORS.get(
-                KANBAN_PAYE_OPTIONS[paye_seg.selected_index], VIOLET)
-            for t in paye_texts:
-                t.update()
-            paye_seg.update()
-
-        paye_seg = ft.CupertinoSlidingSegmentedButton(
-            selected_index=paye_index, controls=paye_texts,
-            thumb_color=KANBAN_PAYE_COLORS.get(
-                KANBAN_PAYE_OPTIONS[paye_index], VIOLET),
-            on_change=_on_paye_seg_change, width=560)
-        _style_segments(paye_seg, paye_texts)
+        paye_seg = _seg(KANBAN_PAYE_OPTIONS, KANBAN_PAYE_OPTIONS,
+                        paye_index, KANBAN_PAYE_COLORS, "paye", VIOLET)
 
         projet_index = (KANBAN_PROJET_OPTIONS.index(row["projet"])
                        if row.get("projet") in KANBAN_PROJET_OPTIONS else 0)
-        projet_texts = [ft.Text(o, size=11) for o in KANBAN_PROJET_OPTIONS]
-
-        def _on_projet_seg_change(event):
-            seg_touched["projet"] = True
-            _style_segments(projet_seg, projet_texts)
-            projet_seg.thumb_color = KANBAN_PROJET_COLORS.get(
-                KANBAN_PROJET_OPTIONS[projet_seg.selected_index], VIOLET)
-            for t in projet_texts:
-                t.update()
-            projet_seg.update()
-
-        projet_seg = ft.CupertinoSlidingSegmentedButton(
-            selected_index=projet_index, controls=projet_texts,
-            thumb_color=KANBAN_PROJET_COLORS.get(
-                KANBAN_PROJET_OPTIONS[projet_index], VIOLET),
-            on_change=_on_projet_seg_change, width=560)
-        _style_segments(projet_seg, projet_texts)
+        projet_seg = _seg(KANBAN_PROJET_OPTIONS, KANBAN_PROJET_OPTIONS,
+                          projet_index, KANBAN_PROJET_COLORS, "projet",
+                          VIOLET)
 
         prevenu_index = (
             KANBAN_PREVENU_OPTIONS.index(row["prevenu"])
             if row.get("prevenu") in KANBAN_PREVENU_OPTIONS
             else KANBAN_PREVENU_OPTIONS.index("Viendra d'office"))
-        prevenu_texts = [ft.Text(o, size=11) for o in KANBAN_PREVENU_OPTIONS]
-
-        def _on_prevenu_seg_change(event):
-            seg_touched["prevenu"] = True
-            _style_segments(prevenu_seg, prevenu_texts)
-            prevenu_seg.thumb_color = KANBAN_PREVENU_COLORS.get(
-                KANBAN_PREVENU_OPTIONS[prevenu_seg.selected_index], VIOLET)
-            for t in prevenu_texts:
-                t.update()
-            prevenu_seg.update()
-
-        prevenu_seg = ft.CupertinoSlidingSegmentedButton(
-            selected_index=prevenu_index, controls=prevenu_texts,
-            thumb_color=KANBAN_PREVENU_COLORS.get(
-                KANBAN_PREVENU_OPTIONS[prevenu_index], VIOLET),
-            on_change=_on_prevenu_seg_change, width=560)
-        _style_segments(prevenu_seg, prevenu_texts)
+        prevenu_seg = _seg(KANBAN_PREVENU_OPTIONS, KANBAN_PREVENU_OPTIONS,
+                           prevenu_index, KANBAN_PREVENU_COLORS, "prevenu",
+                           VIOLET)
 
         # Contenu de la page (texte libre, sous-tâches, check-listes) : pas
         # une propriété de la base, donc absent de notion-query-data-sources
@@ -884,24 +838,19 @@ def build(ui):
         seg_rows = []
 
         def _make_seg(options, colors, default):
-            texts = [ft.Text(ETAT_SEG_LABELS.get(o, o), size=11)
-                     for o in options]
+            cells = ui_helpers.seg_cells(
+                [ETAT_SEG_LABELS.get(o, o) for o in options], 560)
+            cols = [colors.get(o, VIOLET) for o in options]
             index = options.index(default) if default in options else 0
 
-            def _restyle():
-                for k, t in enumerate(texts):
-                    t.color = DARK if k == seg.selected_index else WHITE
-                seg.thumb_color = colors.get(
-                    options[seg.selected_index], VIOLET)
-
             def _on_change(event):
-                _restyle()
+                ui_helpers.seg_paint(seg, cells, cols)
                 seg.update()
 
             seg = ft.CupertinoSlidingSegmentedButton(
-                selected_index=index, controls=texts,
+                selected_index=index, controls=cells,
                 on_change=_on_change, width=560)
-            _restyle()
+            ui_helpers.seg_paint(seg, cells, cols)
             return seg
 
         for notion_prop, options, colors, default in seg_specs:
@@ -1520,9 +1469,17 @@ def build(ui):
             details_slot.visible = bool(value)
             details_slot.update()
 
+    def _details_escape():
+        if not details_slot.visible:
+            return False
+        _PanelDlg().open = False
+        return True
+    ui_helpers.ESC_CLOSERS.append(_details_escape)
+
     def _details_show(dlg):
         dlg.content.height = None
         dlg.content.expand = True
+        halo = ui_helpers.halo(SURFACE_ACCENT["kanban"])
         details_slot.content = ft.Container(
             ft.Column([
                 dlg.title,
@@ -1531,14 +1488,16 @@ def build(ui):
                 ft.Container(ft.Row(dlg.actions, wrap=True,
                                     alignment=ft.MainAxisAlignment.END),
                              padding=12)], spacing=8, expand=True),
-            bgcolor=DARK, border=ft.Border.all(1, GREY),
+            bgcolor=DARK,
+            border=halo["border"],
             border_radius=CONSTANTS.BUTTON_RADIUS, expand=True,
             # Grosse ombre : sépare nettement le volet des tâches dessous.
             shadow=[ft.BoxShadow(spread_radius=30, blur_radius=80,
                                  color="#F0000000",
                                  offset=ft.Offset(-30, 0)),
                     ft.BoxShadow(spread_radius=4, blur_radius=16,
-                                 color="#FF000000")])
+                                 color="#FF000000"),
+                    *halo["shadow"]])
         details_slot.visible = True
         page.update()
         return _PanelDlg()

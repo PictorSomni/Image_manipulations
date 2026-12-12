@@ -8,6 +8,7 @@ import os
 import re
 import tempfile
 import threading
+import time
 import urllib.parse
 import webbrowser
 
@@ -952,10 +953,23 @@ def build(ui):
         # montre, sinon le contenu flashe une fraction de seconde.
         if first and hooks.get("shown", lambda: False)():
             try:
-                hooks["cascade"](hooks["flat"](briefing_view.controls))
+                items = hooks["flat"](briefing_view.controls)
+                hooks["cascade"](items)
+                threading.Thread(target=_reveal, args=(items,),
+                                 daemon=True).start()
                 return
             except Exception:   # animation seulement
                 pass
+        page.update()
+
+    def _reveal(items):
+        # Filet : au démarrage, la 2e mise à jour de la cascade se
+        # perdait et le briefing restait invisible jusqu'à « Actualiser ».
+        # Valeur légèrement différente : force l'envoi au client.
+        time.sleep(1.5)
+        for c in items:
+            c.opacity = 0.999 if c.opacity == 1 else 1
+            c.offset = ft.Offset(0, 0)
         page.update()
 
     def briefing_refresh(event=None):

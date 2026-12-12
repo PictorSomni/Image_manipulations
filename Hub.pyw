@@ -12270,7 +12270,13 @@ print("[délai dépassé]")
         elif event.key == "Delete" and selected:
             _do_delete(list(selected))
 
-    page.on_keyboard_event = _on_global_key
+    def _on_key_escape(event):
+        # Échap ferme dialogue / fiche sans enregistrer, avant le reste.
+        if event.key == "Escape" and ui_helpers.escape_close(page):
+            return
+        _on_global_key(event)
+
+    page.on_keyboard_event = _on_key_escape
 
     page.add(ft.Column([
         titlebar,
