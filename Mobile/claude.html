@@ -703,7 +703,11 @@ html.cine #busy::before { border-color: #4DBBFF;
 /* Encart d'attente : pastille centrée, détachée du fil */
 #busy, html.cine #busy { width: min(560px, calc(100% - 32px));
   padding: 20px 16px 12px; min-height: 76px;
-  margin: 14px auto 8px; border-radius: 10px; box-sizing: border-box; }
+  margin: -84px auto 8px; border-radius: 10px; box-sizing: border-box;
+  position: relative; z-index: 3; }
+/* ponytail: l'encart flotte sur le bas du fil (hauteur nette ~0), donc
+   rien ne saute quand il disparaît ; le fil garde la place en bas. */
+main, html.cine main { padding-bottom: 110px; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
