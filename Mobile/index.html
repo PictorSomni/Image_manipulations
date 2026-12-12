@@ -2121,6 +2121,13 @@ html.cine .btn.fill-red, html.cine .seg button.on {
 html.cine .go { --k: #5FD38D; color: #fff !important; }
 html.cine .seg button { box-shadow: none; background: none;
   color: var(--grey); font-weight: 400; }
+/* Segment actif : liseré, halo et texte aussi poussés que les autres
+   boutons (couleur vive, pas juste blanc). */
+html.cine .seg { gap: 6px; padding: 5px; }
+html.cine .seg button.on {
+  color: color-mix(in srgb, var(--k) 45%, #fff) !important;
+  box-shadow: inset 0 0 0 1.5px var(--k),
+    0 0 16px color-mix(in srgb, var(--k) 85%, transparent) !important; }
 html.cine .tile { backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px); }
 html.cine ::placeholder { color: #A8B2C0; }
