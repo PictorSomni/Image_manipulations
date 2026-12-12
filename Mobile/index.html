@@ -1927,8 +1927,7 @@ function showLogin() {
 <!-- Thème Cinéma : SF holographique, toujours actif. -->
 <style id="cine-css">
 html.cine body { font-weight: 350;
-  background: radial-gradient(120% 80% at 50% 0%, #44556e 0%, #3b4a61 50%,
-    #313d52 100%) fixed; }
+  background: #1c2230; }
 /* Contours courbes + particules, statiques */
 html.cine body::before { content: ""; position: fixed; inset: 0;
   pointer-events: none; z-index: 0; opacity: .4;
@@ -1977,10 +1976,11 @@ html.cine main { margin: -44px 0; padding-top: 56px;
 html.cine header, html.cine footer, html.cine nav {
   background: rgba(34, 36, 41, .4); }
 /* Taches de lumière : donnent quelque chose à flouter */
-html.cine body::after { content: ""; position: fixed; inset: -10%;
-  pointer-events: none; z-index: 0;
-  background: radial-gradient(30% 25% at 20% 30%, #3FA9FF2e, transparent),
-    radial-gradient(28% 22% at 80% 70%, #a98bff33, transparent); }
+/* Lampe bleue en haut, reflet violet en bas, adoucis (verre poli) */
+html.cine body::after { content: ""; position: fixed; inset: -15%;
+  pointer-events: none; z-index: 0; filter: blur(60px);
+  background: radial-gradient(105% 62% at 50% 8%, #5CC8FF5c, transparent),
+    radial-gradient(75% 25% at 50% 92%, #B08CFF55, transparent); }
 /* Pas de points aléatoires : la couleur vient des boutons */
 html.cine body::before { display: none; }
 /* Dock : chaque bouton teinté de sa couleur, l'actif rayonne */
