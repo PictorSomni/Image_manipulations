@@ -15,6 +15,10 @@ l'autre).
 
 
 import asyncio
+import json
+import os
+import random
+import threading
 
 import flet as ft
 
@@ -248,6 +252,21 @@ def confirm_dialog(page, title, on_confirm, colors, message=None,
     return dlg
 
 
+def _load_phrases():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "phrases_attente.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f) or ["Chargement…"]
+    except (OSError, ValueError):
+        return ["Que la Force soit avec ce chargement…"]
+
+
+# Phrases culture pop partagées avec Claude Pi et Hub mobile.
+PHRASES = _load_phrases()
+FUN_PERIOD = 9  # s entre deux phrases
+
+
 def busy_veil(message, accent, *, spinner=None, blur=14, opacity=0.7):
     """Voile bloquant à poser en dernier dans un ft.Stack, par-dessus la
     zone à geler pendant une opération (synchro, chargement…) : fond
@@ -265,6 +284,10 @@ def busy_veil(message, accent, *, spinner=None, blur=14, opacity=0.7):
                     weight=ft.FontWeight.W_600),
             ft.ProgressBar(width=260, color=accent,
                            bgcolor=ft.Colors.with_opacity(0.2, accent)),
+            # Phrase fun sous le vrai message, tourne tant que visible
+            ft.Text(random.choice(PHRASES), size=14, italic=True,
+                    color=ft.Colors.with_opacity(0.85, ft.Colors.WHITE),
+                    text_align=ft.TextAlign.CENTER),
         ], tight=True, spacing=18,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         alignment=ft.Alignment(0, 0), opacity=0, ignore_interactions=True,
@@ -278,6 +301,39 @@ def set_busy_veil(veil, on):
     """Fondu du voile ; transparent, il laisse passer les clics."""
     veil.opacity = 1 if on else 0
     veil.ignore_interactions = not on
+    if on:
+        _rotate_phrase(veil)
+
+
+def _rotate_phrase(veil):
+    """Nouvelle phrase à chaque ouverture, puis toutes les 9 s tant que
+    le voile reste visible (un seul minuteur par voile)."""
+    try:
+        text = veil.content.controls[-1]
+    except (AttributeError, IndexError):
+        return
+    if not isinstance(text, ft.Text) or not text.italic:
+        return
+    text.value = random.choice(PHRASES)
+    if getattr(veil, "_fun_timer", None):
+        return
+
+    def tick():
+        veil._fun_timer = None
+        if not veil.opacity:
+            return
+        text.value = random.choice(PHRASES)
+        try:
+            text.update()
+        except Exception:
+            return  # voile démonté
+        _arm()
+
+    def _arm():
+        veil._fun_timer = threading.Timer(FUN_PERIOD, tick)
+        veil._fun_timer.daemon = True
+        veil._fun_timer.start()
+    _arm()
 
 
 class slow_veil:

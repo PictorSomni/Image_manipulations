@@ -421,7 +421,7 @@ async function act(name, label) {
 // Juste après un envoi, « Envoi… » couvre le temps que Claude démarre.
 let sent = 0;
 // Phrases d'attente pour le fun ; le compteur (temps, tokens) est gardé.
-const FUN = ["Calcul de la réponse à la grande question… 42 ?",
+let FUN = ["Calcul de la réponse à la grande question… 42 ?",
   "Je télécharge des connaissances, façon Matrix…",
   "Que la Force soit avec ce raisonnement…",
   "Passage à la vitesse lumière…",
@@ -443,6 +443,9 @@ const FUN = ["Calcul de la réponse à la grande question… 42 ?",
   "Le Hobbit est en route, patience…",
   "Je fais tourner la toupie, rêve ou réalité ?",
   "Retour vers le futur de ta réponse…"];
+// Source unique : Data/phrases_attente.json (liste ci-dessus en repli).
+fetch("phrases.json").then(r => r.json())
+  .then(a => { if (a.length) FUN = a; }).catch(() => {});
 let funI = Math.random() * FUN.length | 0, funT = 0;
 function funText(t) {
   const m = /\(([^)]*)\)/.exec(t);

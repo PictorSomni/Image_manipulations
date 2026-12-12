@@ -480,6 +480,20 @@ function mailDate(iso) {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}${y} ${p(d.getHours())}:`
     + p(d.getMinutes());
 }
+// Attente : barre + phrase culture pop qui change toutes les 9 s
+// (Data/phrases_attente.json, partagée avec Claude Pi et Hub desktop).
+let FUN = ["Que la Force soit avec ce chargement…",
+  "Recalibrage du convecteur temporel…", "Pas de panique, ça arrive."];
+fetch("phrases.json").then(r => r.json())
+  .then(a => { if (a.length) FUN = a; }).catch(() => {});
+let funI = Math.random() * 99 | 0;
+setInterval(() => { funI++; document.querySelectorAll(".fun")
+  .forEach(el => { el.textContent = FUN[funI % FUN.length]; }); }, 9000);
+function loading() {
+  return [h("div", {class: "bar"}),
+    h("div", {class: "muted fun", style: {textAlign: "center",
+      marginTop: "6px"}}, FUN[funI % FUN.length])];
+}
 // ── Rendu ────────────────────────────────────────────────────────────
 function render() {
   const keep = main.scrollTop;
@@ -1106,7 +1120,7 @@ function viewLists() {
     ...(S.listes || [["liste", "À faire"], ["prix", "Impression"]]).map(
       ([v, t]) => h("option", {value: v, selected: v === name}, t)));
   const out = [pick];
-  if (!S.lists) return [...out, h("div", {class: "bar"})];
+  if (!S.lists) return [...out, loading()];
   const rows = S.lists[name] || [];
   // Colonnes à peu de valeurs répétées : menu de choix direct (comme Hub).
   const choices = {};
@@ -1428,7 +1442,7 @@ const MODE_LOOK = [["edit_note", "--blue"], ["spellcheck", "--green"],
 // Texte : mêmes modes que Hub (Data/hub_sync.CLAUDE_MODES).
 function viewText() {
   if (!S.modes) { api("/api/claudemodes").then(m => { S.modes = m;
-    render(); }); return [h("div", {class: "bar"})]; }
+    render(); }); return [loading()]; }
   const modes = h("div", {class: "tiles"}, ...S.modes.map(([label], i) => {
     const [icon, col] = MODE_LOOK[i % MODE_LOOK.length];
     return h("button", {class: "tile" + (S.mode === i ? " on" : ""),
@@ -1449,7 +1463,7 @@ function viewText() {
         disabled: S.busy || S.mode == null, onclick: askClaude},
         ic(S.busy ? "hourglass_top" : "send"),
         S.busy ? "Claude réfléchit…" : "Envoyer"),
-      S.busy ? h("div", {class: "bar"}) : null,
+      S.busy ? loading() : null,
       S.iaStatus ? h("div", {class: "muted"}, S.iaStatus) : null),
     ...answer];
 }
@@ -1513,7 +1527,7 @@ function viewImage() {
     h("button", {class: "go" + (S.busy ? " busy" : ""), disabled: S.busy,
       onclick: generate}, ic(S.busy ? "hourglass_top" : "auto_awesome"),
       S.busy ? (S.iaStatus || "Génération…") : "Générer"),
-    S.busy ? h("div", {class: "bar"}) : null,
+    S.busy ? loading() : null,
     !S.busy && S.iaStatus ? h("div", {class: "muted"}, S.iaStatus) : null,
     pane("var(--blue)", "photo_library", "Galerie", ...viewGallery())];
 }
@@ -1783,7 +1797,7 @@ const newsMeta = it => [it.source, it.date && new Date(it.date)
     hour: "2-digit", minute: "2-digit"})].filter(Boolean).join(" · ");
 
 function viewNews() {
-  if (!S.news) return [h("div", {class: "bar"}),
+  if (!S.news) return [loading(),
     h("div", {class: "muted"}, "Chargement des flux…")];
   const chips = h("div", {class: "chips"}, ...S.news.categories.map(c =>
     h("button", {class: "chip", style: S.newsCat === c ?

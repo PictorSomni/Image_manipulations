@@ -366,6 +366,9 @@ class Handler(BaseHTTPRequestHandler):
         static = {"/": ("claude.html", "text/html"),
                   "/icon.png": ("claude_icon.png", "image/png"),
                   "/sw.js": ("claude_sw.js", "text/javascript"),
+                  "/phrases.json": (os.path.join(
+                      "..", "Data", "phrases_attente.json"),
+                      "application/json"),
                   "/manifest.json": ("claude_manifest.json",
                                      "application/manifest+json")}
         if path in static:

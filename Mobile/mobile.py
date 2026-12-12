@@ -755,7 +755,11 @@ def _password_ok(typed, secret):
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/manifest.json": ("manifest.json", "application/manifest+json"),
-          "/mail.js": ("mail.js", "text/javascript; charset=utf-8")}
+          "/mail.js": ("mail.js", "text/javascript; charset=utf-8"),
+          # Phrases d'attente, partagées avec Claude Pi et Hub desktop
+          "/phrases.json": (os.path.join("..", "Data",
+                                         "phrases_attente.json"),
+                            "application/json; charset=utf-8")}
 MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
         ".webp": "image/webp"}
 COOKIE = "hub_token"
