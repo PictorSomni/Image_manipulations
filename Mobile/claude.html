@@ -700,6 +700,9 @@ html.cine #busy::before { border-color: #4DBBFF;
   to { scale: 1; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   #busy::before { animation: none; display: none; } }
+/* Encart d'attente : pastille centrée, détachée du fil */
+#busy, html.cine #busy { width: min(420px, calc(100% - 32px));
+  margin: 14px auto 8px; border-radius: 10px; box-sizing: border-box; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
