@@ -3738,6 +3738,10 @@ def main(page: ft.Page):
         _search_debounce["token"] += 1
         state["search"] = ""
         search_field.value = ""
+        if state["only_selected"]:   # retour sur « Masquer cachés »
+            view_filter.selected_index = 0
+            state["only_selected"] = False
+            _style_view_filter()
         _render()
 
     # Copie exacte de Dashboard.pyw:724-745 : height=45 + content_padding
