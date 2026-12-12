@@ -727,10 +727,16 @@ html.cine .m.user { background: rgba(22, 25, 32, .62);
   border-right-color: #C49BFF;
   box-shadow: inset 0 0 0 1px rgba(196, 155, 255, .55),
     0 0 14px -2px rgba(196, 155, 255, .5), 0 10px 28px rgba(0, 8, 20, .45); }
-html.cine .m.text { border-left-color: #45C3FF;
+html.cine .m.text { border-left: 2px solid #45C3FFAA;
   box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .45),
     0 0 14px -2px rgba(69, 195, 255, .45), 0 10px 28px rgba(0, 8, 20, .45); }
 html.cine button.warn { --k: #FF7F8E; }
+html.cine .m.tool { border-left: 0; color: #9FDDFF; }
+html.cine .m.tool::before { content: ""; display: inline-block; width: 7px;
+  height: 7px; border-radius: 50%; background: #45C3FF; margin-right: 8px;
+  box-shadow: 0 0 8px #45C3FF; vertical-align: middle; }
+html.cine #ctx .bar i { background: linear-gradient(90deg, #2a8fd8, #45C3FF);
+  box-shadow: 0 0 8px rgba(69, 195, 255, .6); }
 /* Barre du haut : bloc qui se détache du fil */
 html.cine header { background: rgba(32, 35, 42, .5);
   backdrop-filter: blur(10px);
