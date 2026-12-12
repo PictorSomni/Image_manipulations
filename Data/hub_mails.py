@@ -95,9 +95,7 @@ def build(ui):
     mails_panel = ft.Container(
         content=ft.Column([
             ft.GestureDetector(
-                content=ft.Container(height=6, bgcolor=BLUE, shadow=ft.BoxShadow(
-                    blur_radius=12,
-                    color=ft.Colors.with_opacity(0.7, BLUE))),
+                content=ft.Container(height=6, bgcolor=BLUE),
                 mouse_cursor=ft.MouseCursor.RESIZE_UP_DOWN,
                 on_pan_update=_on_mails_resize),
             mails_body], spacing=0, expand=True),

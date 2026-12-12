@@ -363,8 +363,7 @@ def build(ui):
         notes_panel.update()
 
     notes_resize_handle = ft.GestureDetector(
-        content=ft.Container(height=6, bgcolor=VIOLET, shadow=ft.BoxShadow(
-            blur_radius=12, color=ft.Colors.with_opacity(0.7, VIOLET))),
+        content=ft.Container(height=6, bgcolor=VIOLET),
         mouse_cursor=ft.MouseCursor.RESIZE_UP_DOWN,
         on_pan_update=_on_notes_resize,
         on_pan_end=lambda e: _sync_notes_btn(),

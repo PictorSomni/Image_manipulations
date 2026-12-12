@@ -7419,8 +7419,7 @@ def main(page: ft.Page):
     # Barre colorée en haut de chaque onglet, comme Terminal / Bloc-notes
     # (retour user : même look partout).
     surface_content = {
-        k: ft.Column([ft.Container(height=6, bgcolor=SURFACE_ACCENT[k],
-                                   shadow=ft.BoxShadow(blur_radius=12, spread_radius=0, color=ft.Colors.with_opacity(0.7, SURFACE_ACCENT[k]))), v],
+        k: ft.Column([ft.Container(height=6, bgcolor=SURFACE_ACCENT[k]), v],
                      expand=True, spacing=0)
         for k, v in surface_content.items()}
     center = ft.Container(content=surface_content["files"], expand=True,
@@ -7709,10 +7708,7 @@ def main(page: ft.Page):
                                     if active else None)
         # Halo sur l'onglet actif (thème Cinéma).
         tab["bar"].shadow = (ft.BoxShadow(
-            blur_radius=10, color=ft.Colors.with_opacity(0.8, accent))
-            if active else None)
-        tab["container"].shadow = (ft.BoxShadow(
-            blur_radius=16, color=ft.Colors.with_opacity(0.35, accent))
+            blur_radius=6, color=ft.Colors.with_opacity(0.35, accent))
             if active else None)
         # Icône toujours dans la couleur de son onglet, atténuée hors
         # sélection : on repère l'onglet sans lire (retour user).
@@ -10275,8 +10271,7 @@ def main(page: ft.Page):
 
     actions_panel = ft.Container(
         content=ft.Column([
-            ft.Container(height=6, bgcolor=ORANGE,
-                         shadow=ft.BoxShadow(blur_radius=12, spread_radius=0, color=ft.Colors.with_opacity(0.7, ORANGE))),
+            ft.Container(height=6, bgcolor=ORANGE),
             ft.Container(
                 content=ft.Row([
                     ft.Icon(ft.Icons.BOLT_OUTLINED, color=ORANGE,
@@ -10295,6 +10290,10 @@ def main(page: ft.Page):
         ], spacing=0, expand=True),
         bgcolor=DARK, width=760, border_radius=12,
         clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+        border=ft.Border.all(1, ui_helpers.CINE_ACCENT),
+        shadow=ft.BoxShadow(blur_radius=28, spread_radius=1,
+                            color=ft.Colors.with_opacity(
+                                0.55, ui_helpers.CINE_ACCENT)),
         # Absorbe les clics dans le panneau (sinon ils fermeraient).
         on_click=lambda e: None, ink=False,
     )
@@ -10302,8 +10301,8 @@ def main(page: ft.Page):
     # (retour user : effet « overlay » comme les dialogues).
     actions_overlay = ft.Stack([
         # Même flou que ui_helpers.busy_veil (retour user).
-        ft.Container(ink=False, blur=14, left=0, top=0, right=0, bottom=0,
-                     bgcolor=ft.Colors.with_opacity(0.7, "black")),
+        ft.Container(ink=False, blur=10, left=0, top=0, right=0, bottom=0,
+                     bgcolor=ft.Colors.with_opacity(0.3, "black")),
         # Clic à côté du panneau (marges comprises) = fermer (retour user).
         ft.Container(actions_panel, alignment=ft.Alignment(0, 0),
                      on_click=lambda e: _close_actions(), ink=False,
@@ -11050,8 +11049,7 @@ def main(page: ft.Page):
         page.update(terminal_panel, notes_panel)
 
     terminal_resize_handle = ft.GestureDetector(
-        content=ft.Container(height=6, bgcolor=GREEN,
-                             shadow=ft.BoxShadow(blur_radius=12, spread_radius=0, color=ft.Colors.with_opacity(0.7, GREEN))),
+        content=ft.Container(height=6, bgcolor=GREEN),
         mouse_cursor=ft.MouseCursor.RESIZE_UP_DOWN,
         on_pan_update=_on_terminal_resize,
         on_pan_end=lambda e: _sync_dock_inset(),
@@ -11375,9 +11373,6 @@ def main(page: ft.Page):
                            else None)
             btn.border = ft.Border(bottom=ft.BorderSide(
                 3, color if active else ft.Colors.TRANSPARENT))
-            btn.shadow = (ft.BoxShadow(
-                blur_radius=16, color=ft.Colors.with_opacity(0.4, color))
-                if active else None)
             ico.color = (color if active
                          else ft.Colors.with_opacity(0.85, color))
             text.color = WHITE if active else LIGHT_GREY
