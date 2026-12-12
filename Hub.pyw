@@ -11365,14 +11365,17 @@ def main(page: ft.Page):
             padding=ft.Padding(12, 0, 12, 0), border_radius=6, ink=True,
             alignment=ft.Alignment(0, 0), on_click=on_click,
             tooltip=tooltip,
-            border=ft.Border(bottom=ft.BorderSide(3, ft.Colors.TRANSPARENT)),
+            border=ft.Border(top=ft.BorderSide(3, ft.Colors.TRANSPARENT)),
             animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
 
         def sync(active):
             btn.bgcolor = (ft.Colors.with_opacity(0.16, color) if active
                            else None)
-            btn.border = ft.Border(bottom=ft.BorderSide(
+            btn.border = ft.Border(top=ft.BorderSide(
                 3, color if active else ft.Colors.TRANSPARENT))
+            btn.shadow = (ft.BoxShadow(
+                blur_radius=6, color=ft.Colors.with_opacity(0.3, color))
+                if active else None)
             ico.color = (color if active
                          else ft.Colors.with_opacity(0.85, color))
             text.color = WHITE if active else LIGHT_GREY
