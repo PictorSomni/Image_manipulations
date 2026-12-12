@@ -665,7 +665,10 @@ html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
   box-shadow: inset 0 0 0 1px rgba(77, 187, 255, .16),
     0 10px 28px rgba(0, 0, 0, .35);
   animation: cineMat .6s cubic-bezier(.2,.8,.2,1) both; }
-html.cine .user { background: rgba(77, 187, 255, .14); }
+/* Bleu = Claude, violet = Charles */
+html.cine .user { background: rgba(176, 140, 255, .16); }
+html.cine .m.user { border-right-color: #B08CFF; }
+html.cine .m.text { border-left-color: #4F8BFF; }
 @keyframes cineMat { from { opacity: 0; transform: translateY(10px); } }
 html.cine button[class*="k-"], html.cine .btn.out, html.cine button.warn {
   background: rgba(14, 22, 38, .82); font-weight: 600;
