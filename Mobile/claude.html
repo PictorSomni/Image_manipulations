@@ -421,8 +421,17 @@ async function act(name, label) {
 // Juste après un envoi, « Envoi… » couvre le temps que Claude démarre.
 let sent = 0;
 function busy(t) {
-  $("busy").classList.toggle("hide", !t);
-  $("busy").querySelector("span").textContent = t;
+  const b = $("busy"), log = $("log");
+  if (t) b.querySelector("span").textContent = t;
+  if (b.classList.contains("hide") === !t) return;
+  // Le fil suit le bas pendant que l'encart se déplie / se replie.
+  const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  b.classList.toggle("hide", !t);
+  const end = performance.now() + 380;
+  (function f() {
+    if (stick) log.scrollTop = log.scrollHeight;
+    if (performance.now() < end) requestAnimationFrame(f);
+  })();
 }
 
 // Mises à jour en attente (vérifiées par le Pi) : un bouton chacune.
@@ -704,8 +713,13 @@ html.cine #busy::before { border-color: #4DBBFF;
 #busy, html.cine #busy { padding: 20px 16px 12px; min-height: 76px;
   margin: 10px 8px 8px; border-radius: 10px; box-sizing: border-box;
   position: relative; z-index: 3; }
-/* ponytail: place toujours réservée (fondu seulement), donc rien ne
-   saute quand Claude a fini. */
+/* Repli animé : l'encart s'ouvre/se ferme en hauteur, le fil suit (JS). */
+#busy { max-height: 140px; overflow: hidden;
+  transition: opacity .3s ease, translate .3s ease, max-height .35s ease,
+    min-height .35s ease, padding .35s ease, margin .35s ease !important; }
+#busy.hide { max-height: 0; min-height: 0 !important; padding-top: 0 !important;
+  padding-bottom: 0 !important; margin-top: 0 !important;
+  margin-bottom: 0 !important; }
 html.cine #busy:not(.hide) { box-shadow: inset 0 0 0 1px #4DBBFF,
   0 0 28px -2px #4DBBFFaa, 0 0 60px -10px #4DBBFF66; }
 #busy { transition: opacity .3s ease, translate .3s ease,
