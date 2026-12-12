@@ -1763,8 +1763,16 @@ function viewHome() {
     const opts = qz.choices.map((c, i) => h("div", {class: "slot",
       onclick: () => {
         if (res.textContent) return;
-        opts.forEach((o, j) => { o.firstChild.style.background =
-          j === qz.answer ? C.green : j === i ? C.red : "#fff2"; });
+        opts.forEach((o, j) => {
+          const k = j === qz.answer ? C.green : j === i ? C.red : null;
+          o.firstChild.style.background = k || "#fff2";
+          if (!k) return;
+          // Même style que les segments actifs : liseré, halo, texte vif.
+          o.style.setProperty("box-shadow", `inset 0 0 0 1px ${k},
+            0 0 16px color-mix(in srgb, ${k} 85%, transparent)`,
+            "important");
+          o.style.color = `color-mix(in srgb, ${k} 45%, #fff)`;
+        });
         res.append(h("b", {}, i === qz.answer ? "Bravo !" :
           "C'était : " + qz.choices[qz.answer]),
           h("div", {class: "muted"}, qz.explain));
