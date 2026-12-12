@@ -1923,10 +1923,10 @@ html.cine header, html.cine nav, html.cine footer {
   -webkit-backdrop-filter: blur(16px);
   box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .18),
     0 8px 30px rgba(0, 10, 25, .5); }
-html.cine header { margin: 6px 8px 0; border-radius: 22px; }
-html.cine nav, html.cine footer { margin: 0 8px 6px; border-radius: 22px; }
+html.cine header { margin: 6px 8px 0; border-radius: 10px; }
+html.cine nav, html.cine footer { margin: 0 8px 6px; border-radius: 10px; }
 html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
-  background: rgba(14, 38, 66, .5); border-radius: 20px;
+  background: rgba(14, 38, 66, .5); border-radius: 10px;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   box-shadow: inset 0 0 0 1px rgba(127, 243, 255, .16),
     0 10px 28px rgba(0, 8, 20, .45);
@@ -1941,6 +1941,10 @@ html.cine button[class*="k-"], html.cine .btn.out {
 html.cine button[class*="k-"].on,
 html.cine button[class*="k-"].go { background: var(--k); color: #06121f;
   box-shadow: 0 0 18px color-mix(in srgb, var(--k) 60%, transparent); }
+/* Arrondi ~5 % : reste un rectangle (retour user) */
+html.cine #drawer { border-radius: 10px; border-bottom: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%,
+    transparent); }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #CFFBFF;
@@ -1951,7 +1955,7 @@ html.cine .badge { border-radius: 999px;
     0 0 0 3px rgba(127, 243, 255, .55), 0 0 10px rgba(127, 243, 255, .35); }
 html.cine nav button.on { background: rgba(127, 243, 255, .08);
   box-shadow: inset 0 -2px 0 var(--c, #7FF3FF),
-    0 6px 14px -6px var(--c, #7FF3FF); border-radius: 16px; }
+    0 6px 14px -6px var(--c, #7FF3FF); border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   html.cine *, html.cine body::before { animation: none !important; } }
 </style>
