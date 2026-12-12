@@ -6595,8 +6595,10 @@ def main(page: ft.Page):
         fg = _liste_row_color(entry)
         head_bg = (ui_helpers.mix(fg, "#1a1e26", 0.2) if fg.startswith("#")
                    else ft.Colors.with_opacity(0.18, fg))
+        head_txt = (ui_helpers.mix(fg, "#FFFFFF", 0.55)
+                    if fg.startswith("#") else fg)
         label = ft.Text(category.upper(),
-                        size=CONSTANTS.TEXT_SM + 5, color=fg,
+                        size=CONSTANTS.TEXT_SM + 5, color=head_txt,
                         weight=ft.FontWeight.W_600,
                         text_align=ft.TextAlign.CENTER)
         # Chevron qui tourne (0,4 s) au lieu de changer d'icône (retour
@@ -6604,7 +6606,7 @@ def main(page: ft.Page):
         is_open = key in _liste_open
         turning = _liste_anim.get("turn") == key
         chevron = ft.Icon(
-            ft.Icons.CHEVRON_RIGHT, color=fg,
+            ft.Icons.CHEVRON_RIGHT, color=head_txt,
             rotate=ft.Rotate((not is_open if turning else is_open)
                              * math.pi / 2),
             animate_rotation=ft.Animation(
@@ -6620,11 +6622,7 @@ def main(page: ft.Page):
             alignment=ft.Alignment(0, 0),
             bgcolor=head_bg, ink=True,
             border_radius=ft.BorderRadius(6, 6, 0, 0),
-            border=ft.Border(bottom=ft.BorderSide(3, fg)),
-            # Petit halo Cinéma sous le trait coloré.
-            shadow=ft.BoxShadow(blur_radius=6, spread_radius=-4,
-                                offset=ft.Offset(0, 6),
-                                color=ft.Colors.with_opacity(0.35, fg)),
+            border=ft.Border(bottom=ft.BorderSide(2, fg)),
             on_click=_pick if drawer or _liste_is_todo_shaped() else None,
             padding=ft.Padding(10, 8, 10, 8), margin=ft.Margin(0, 10, 0, 2))
         # Glisser un titre déplace tout le groupe (retour user).
@@ -6793,10 +6791,14 @@ def main(page: ft.Page):
         row_controls.append(
             ft.IconButton(ft.Icons.DELETE_OUTLINE, icon_size=CONSTANTS.ICON_SM,
                          icon_color=RED, on_click=lambda e, i=index: _liste_delete(i)))
+        # Teinte légère de la catégorie : titre et lignes = un groupe.
+        row_fg = _liste_row_color(entry)
+        row_bg = (ui_helpers.mix(row_fg, GREY, 0.10)
+                  if row_fg.startswith("#") else GREY)
         row_box = ft.Container(
             content=ft.Row(row_controls, spacing=8,
                            vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            padding=ft.Padding(0, 0, 4, 0), bgcolor=GREY,
+            padding=ft.Padding(0, 0, 4, 0), bgcolor=row_bg,
             border_radius=6)
         # Glisser-déposer pour réordonner, avec un trait au-dessus de la
         # ligne survolée (retour user, même principe que les Tâches).
@@ -7252,24 +7254,14 @@ def main(page: ft.Page):
         for i, key in enumerate(_liste_chips_keys()):
             color = _LISTE_CATEGORY_COLORS[i % len(_LISTE_CATEGORY_COLORS)]
             on = key == current
-            edge = (ft.Colors.with_opacity(0.5, color) if on
-                    else ft.Colors.TRANSPARENT)
             chip = ft.Container(
                 ft.Text(labels[key], size=CONSTANTS.TEXT_SM,
                         color=WHITE if on else color,
                         weight=ft.FontWeight.W_700 if on else None),
-                padding=ft.Padding(12, 6, 12, 6), border_radius=6,
-                bgcolor=ft.Colors.with_opacity(0.16 if on else 0.10, color),
-                # Actif façon onglet du rail : contour fin, trait et halo.
-                border=ft.Border(
-                    left=ft.BorderSide(1, edge), top=ft.BorderSide(1, edge),
-                    right=ft.BorderSide(1, edge),
-                    bottom=ft.BorderSide(
-                        3, color if on else ft.Colors.TRANSPARENT)),
-                shadow=ft.BoxShadow(
-                    blur_radius=6, offset=ft.Offset(0, 3),
-                    color=ft.Colors.with_opacity(0.35, color))
-                if on else None,
+                padding=ft.Padding(12, 6, 12, 6), border_radius=10,
+                clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                # Actif : teinte plus soutenue, sans contour (retour user).
+                bgcolor=ft.Colors.with_opacity(0.34 if on else 0.10, color),
                 ink=True, on_click=lambda e, k=key: _liste_chip_pick(k),
                 animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
             chips.append(ft.DragTarget(
