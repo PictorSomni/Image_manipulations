@@ -2086,26 +2086,45 @@ html.cine .pane > h4, html.cine .cat, html.cine .btn.out,
 html.cine .btn.txt, html.cine .md a, html.cine .glass h3 a {
   color: color-mix(in srgb, var(--k, var(--blue)) 75%, #fff); }
 html.cine .cat { filter: brightness(1.25); }
-/* Boutons : pleins = halo + texte foncé ; contours = verre + halo. */
-html.cine :not(nav) > button:not(.icon):not(.chip):not(.txt):not(.tile):not(.close):not(.out),
-html.cine .btn:not(.out):not(.txt) {
-  box-shadow: 0 0 16px color-mix(in srgb, var(--k, var(--blue)) 45%,
-    transparent); color: #0d1118; }
-html.cine .seg button { box-shadow: none;
-  color: var(--grey); }
-html.cine .seg button.on { color: #0d1118;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--k, var(--blue)) 45%,
-    transparent); }
-html.cine .tile, html.cine .btn.out {
-  background: rgba(20, 25, 36, .6);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  border: 1px solid color-mix(in srgb, var(--k) 75%, transparent);
-  color: color-mix(in srgb, var(--k, var(--blue)) 75%, #fff);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--k, var(--blue)) 25%,
-    transparent); }
+/* Boutons, repris de Claude Pi : inactifs = verre sombre + liseré/halo
+   de leur couleur ; actifs/pleins = teinte foncée de --k, texte blanc. */
+html.cine :not(nav) > button:not(.icon):not(.chip):not(.txt):not(.close),
+html.cine .btn:not(.txt) {
+  background: rgba(14, 22, 38, .82); font-weight: 600;
+  color: color-mix(in srgb, var(--k, var(--blue)) 55%, #fff);
+  border: 0; box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--k, var(--blue)) 70%, transparent),
+    0 0 12px color-mix(in srgb, var(--k, var(--blue)) 25%, transparent); }
+html.cine :not(nav) > button.on, html.cine .tile.on, html.cine .go,
+html.cine .btn.fill-red, html.cine .seg button.on {
+  background: color-mix(in srgb, var(--k, var(--blue)) 45%, #0b1220)
+    !important; color: #fff;
+  box-shadow: inset 0 0 0 1px var(--k, var(--blue)),
+    0 0 18px color-mix(in srgb, var(--k, var(--blue)) 70%, transparent); }
+html.cine .go { --k: #5FD38D; color: #fff !important; }
+html.cine .seg button { box-shadow: none; background: none;
+  color: var(--grey); font-weight: 400; }
+html.cine .tile { backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px); }
 html.cine ::placeholder { color: #A8B2C0; }
-html.cine .tile.on { background: var(--k); color: #0d1118;
-  box-shadow: 0 0 20px color-mix(in srgb, var(--k) 60%, transparent); }
+/* Tiroirs : comme « Outils » de Claude Pi */
+html.cine .drawer { background: rgba(16, 40, 72, .8) !important;
+  color: #8FD4FF; }
+/* Saisie au contour clair */
+html.cine input, html.cine textarea, html.cine select {
+  background: rgba(28, 33, 48, .55); border: 1px solid rgba(214, 236, 255, .28); }
+html.cine input:focus, html.cine textarea:focus, html.cine select:focus {
+  outline: 0; border-color: #4DBBFF;
+  box-shadow: 0 0 0 3px rgba(77, 187, 255, .2), 0 0 14px rgba(77, 187, 255, .35); }
+/* Header en verre dépoli */
+html.cine header { background: rgba(18, 24, 38, .55);
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: inset 0 0 0 1px rgba(77, 187, 255, .35),
+    0 12px 32px rgba(0, 6, 16, .7); padding-bottom: 14px; }
+/* Barre de chargement : bleu lumineux, comme l'attente de Claude Pi */
+html.cine .bar { background: rgba(77, 187, 255, .12); height: 5px; }
+html.cine .bar::after { background: #4DBBFF; box-shadow: 0 0 12px #4DBBFF; }
 html.cine body { padding-top: calc(32px + env(safe-area-inset-top)); }
 html.cine main { margin: -50px 0 -90px; padding-top: 62px;
   padding-bottom: 100px; }
