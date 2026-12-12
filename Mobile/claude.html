@@ -726,8 +726,10 @@ html.cine header { padding-bottom: 14px; }
 /* Points d'attente centrés et plus grands, texte discret dessous */
 #busy .dots { flex-basis: 100%; justify-content: center; gap: 8px; }
 #busy .dots b { width: 11px; height: 11px; }
-#busy span { flex-basis: 100%; text-align: center; font-size: 12px;
-  opacity: .75; }
+#busy span { flex-basis: 100%; text-align: center; font-size: 15px;
+  font-weight: 500; color: #A8DDFF; white-space: normal; }
+html.cine #busy span { color: #BFE6FF;
+  text-shadow: 0 0 10px rgba(77, 187, 255, .6); }
 /* Onde radar depuis les points, sur toute la largeur de l'encart */
 #busy { position: relative; min-height: 44px; }
 #busy::before { content: ""; position: absolute; left: 50%; top: 50%;
