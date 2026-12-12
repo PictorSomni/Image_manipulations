@@ -7256,10 +7256,15 @@ def main(page: ft.Page):
             on = key == current
             chip = ft.Container(
                 ft.Text(labels[key], size=CONSTANTS.TEXT_SM,
-                        color=WHITE if on else color,
+                        color=(ui_helpers.mix(color, "#FFFFFF", 0.8) if on
+                               else color),
                         weight=ft.FontWeight.W_700 if on else None),
                 padding=ft.Padding(12, 6, 12, 6), border_radius=10,
-                clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                border=(ft.Border.all(1, ft.Colors.with_opacity(0.6, color))
+                        if on else None),
+                shadow=(ft.BoxShadow(blur_radius=10, color=ft.Colors
+                                     .with_opacity(0.35, color))
+                        if on else None),
                 # Actif : teinte plus soutenue, sans contour (retour user).
                 bgcolor=ft.Colors.with_opacity(0.34 if on else 0.10, color),
                 ink=True, on_click=lambda e, k=key: _liste_chip_pick(k),
