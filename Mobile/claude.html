@@ -702,11 +702,12 @@ html.cine #busy::before { border-color: #4DBBFF;
 #busy .bar { display: none; } /* essai : points seuls */
 /* Encart d'attente pleine largeur, aéré, en surimpression + fondu */
 #busy, html.cine #busy { padding: 20px 16px 12px; min-height: 76px;
-  margin: -84px 8px 8px; border-radius: 10px; box-sizing: border-box;
+  margin: 10px 8px 8px; border-radius: 10px; box-sizing: border-box;
   position: relative; z-index: 3; }
-/* ponytail: l'encart flotte sur le bas du fil (hauteur nette ~0), donc
-   rien ne saute quand il disparaît ; le fil garde la place en bas. */
-main, html.cine main { padding-bottom: 110px; }
+/* ponytail: place toujours réservée (fondu seulement), donc rien ne
+   saute quand Claude a fini. */
+html.cine #busy:not(.hide) { box-shadow: inset 0 0 0 1px #4DBBFF,
+  0 0 28px -2px #4DBBFFaa, 0 0 60px -10px #4DBBFF66; }
 #busy { transition: opacity .3s ease, translate .3s ease,
   visibility 0s linear 0s; }
 #busy.hide { display: flex !important; opacity: 0; translate: 0 8px;
