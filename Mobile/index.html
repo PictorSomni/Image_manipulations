@@ -2209,8 +2209,15 @@ html.cine .cat > b { background: rgba(20, 24, 32, .7) !important;
   color: inherit !important; border: 1px solid currentColor;
   border-radius: 999px !important; min-width: 22px; text-align: center;
   box-shadow: none; }
-html.cine .drawer { box-shadow: inset 0 0 0 1px var(--k, #45C3FF),
-  0 6px 16px -8px var(--k, #45C3FF); border-left: 3px solid var(--k, #45C3FF); }
+/* En-têtes de colonnes sobres, comme les catégories des listes */
+html.cine .drawer {
+  background: color-mix(in srgb, var(--k, #45C3FF) 10%, rgba(34, 40, 52, .82))
+    !important;
+  color: color-mix(in srgb, var(--k, #45C3FF) 55%, #fff);
+  border-left: 3px solid var(--k, #45C3FF);
+  box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--k, #45C3FF) 30%, transparent),
+    0 8px 22px rgba(0, 0, 0, .35); }
 html.cine .seg button.on {
   background: color-mix(in srgb, var(--k) 25%, #1a1e26) !important;
   color: color-mix(in srgb, var(--k) 45%, #fff) !important;
