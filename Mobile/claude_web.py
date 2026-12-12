@@ -70,6 +70,13 @@ def _is_owner(ip):
 
 IMG_TYPES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 _shared = set()  # images envoyées par SendUserFile
+SCRATCH = "/tmp/claude-1000/"
+
+
+def _scratch_img(path):
+    """Image située dans un dossier de travail (scratchpad) de Claude."""
+    return (path.startswith(SCRATCH) and "/scratchpad/" in path
+            and path.lower().endswith(IMG_TYPES))
 
 
 def _jsonl():
@@ -147,6 +154,14 @@ def _events(path, pos):
                     if path.lower().endswith(IMG_TYPES):
                         _shared.add(path)
                         out.append({"k": "img", "t": path})
+            elif b.get("type") == "tool_use" and \
+                    b.get("name") == "Read" and _scratch_img(
+                        (b.get("input") or {}).get("file_path") or ""):
+                # Captures ouvertes dans le dossier de travail de Claude :
+                # montrées aussi (SendUserFile parfois indisponible).
+                path = b["input"]["file_path"]
+                _shared.add(path)
+                out.append({"k": "img", "t": path})
             elif b.get("type") == "tool_use":
                 i = b.get("input") or {}
                 what = (i.get("description") or i.get("command")
