@@ -680,7 +680,8 @@ html.cine button[class*="k-"].go {
     0 0 18px color-mix(in srgb, var(--k) 70%, transparent); }
 /* Outils : comme le dock de Hub mobile, couleurs estompées, actif mis en
    avant */
-html.cine #tools button { background: rgba(34, 40, 52, .82); opacity: .75;
+html.cine #tts:not(.go), html.cine #notifBtn:not(.on) {
+  background: rgba(34, 40, 52, .82); opacity: .75;
   font-weight: 500; color: color-mix(in srgb, var(--k, #45C3FF) 35%, #8a919e);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
 html.cine #tools button.on, html.cine #tools button.go { opacity: 1;
