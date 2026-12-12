@@ -1991,8 +1991,9 @@ html.cine .badge { border-radius: 999px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
     grid-auto-rows: max-content; }
   main[data-tab="ia"] > * { grid-column: 1; margin: 0 !important; }
+  main[data-tab="ia"] > .status { grid-column: 1 / -1; }
   main[data-tab="ia"] > .pane:last-child { grid-column: 2;
-    grid-row: 1 / span 30; align-self: start; }
+    grid-row: 2 / span 30; align-self: start; }
   main[data-tab="ia"] .tiles { gap: 6px;
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
   main[data-tab="ia"] .tile { padding: 7px 9px; font-size: 14px; }
