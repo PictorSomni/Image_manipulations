@@ -2237,7 +2237,7 @@ html.cine #sheet .seg button:not(.on) {
 /* Fiche : champs gris plats, trait cyan */
 html.cine #sheet > :is(input, textarea, select, .box) {
   border: 0 !important;
-  background: rgba(36, 42, 54, .8) !important;
+  background: rgba(18, 22, 30, .9) !important;
   border-bottom: 2px solid rgba(69, 195, 255, .45) !important;
   box-shadow: none !important; }
 html.cine #sheet > :is(input, textarea, select):focus {
@@ -2268,6 +2268,9 @@ html.cine nav { --k: #8a95a8;
 html.cine nav button:not(.on) { opacity: .9;
   color: color-mix(in srgb, var(--c, #8a95a8) 45%, #c8d0dc); }
 /* === fin recette universelle === */
+/* Champs : fond plus foncé que listes et boutons */
+html.cine :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  textarea, select) { background-color: rgba(18, 22, 30, .9) !important; }
 </style>
 </body>
 </html>
