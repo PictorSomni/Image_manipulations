@@ -3501,14 +3501,12 @@ def main(page: ft.Page):
             _render()
 
     def _style_view_filter():
-        view_filter.thumb_color = "#00000000"
-        view_filter.bgcolor = "#1E222A"  # un seul bloc, segments collés
+        # Le curseur natif fait la pastille active : toute la largeur du
+        # segment, glisse d'un choix à l'autre.
+        view_filter.thumb_color = ui_helpers.mix(BLUE, "#1a1e26", 0.3)
+        view_filter.bgcolor = "#1E222A"
         for k, c in enumerate(view_filter_cells):
             on = k == view_filter.selected_index
-            c.bgcolor = ui_helpers.mix(BLUE, "#1a1e26", 0.3) if on else None
-            c.border = (ft.Border.all(1, ft.Colors.with_opacity(0.6, BLUE))
-                        if on else None)
-            c.border_radius = 8
             c.content.color = (ui_helpers.mix(BLUE, "#FFFFFF", 0.6) if on
                                else "#B4BAC6")
             c.content.weight = ft.FontWeight.W_600 if on else None
