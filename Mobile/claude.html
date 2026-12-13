@@ -1461,14 +1461,19 @@ async function getFile(n, b) {
     for (let x = 0; x < W; x++) {
       const u = x / (W - 1), lv = lum(CV, WV, x, t), lb = lum(CB, WB, x, t);
       const rv = .2 * tall(HV, x, t), rb = .16 * tall(HB, x, t);
-      const inB = r && u >= r.left / vw && u <= r.right / vw;
+      const px = u * vw;
       for (let y = 0; y < H; y++) {
         const yy = y / (H - 1), o = (y * W + x) * 4;
         const v = yy < fy ? lv * Math.exp(-Math.pow((fy - yy) / rv, 1.3)) : 0;
         let k = yy * 1 < 1 ? lb * Math.exp(-Math.pow(yy / rb, 1.3)) : 0;
-        if (inB) {
-          const dt = Math.max(r.top / vh - yy, yy - r.bottom / vh);
-          if (dt > 0) k += bk * lb * Math.exp(-Math.pow(dt / .06, 1.3));
+        if (r && bk > .02) {  // halo tout autour, intensité qui varie
+          const py = yy * vh;
+          const dx = Math.max(r.left - px, 0, px - r.right);
+          const dy = Math.max(r.top - py, 0, py - r.bottom);
+          const dd = Math.hypot(dx, dy);
+          if (dd > 0 && dd < 120) k += bk * lb *
+            (.55 + .45 * Math.sin(py * .025 + t * 1.4 + x * .05)) *
+            Math.exp(-Math.pow(dd / 38, 1.3));
         }
         // couleurs du fond d'écran : violet saturé, bleu ciel, sans blanc
         d[o] = 150 * v + 40 * k; d[o + 1] = 70 * v + 150 * k;
