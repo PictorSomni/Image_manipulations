@@ -1926,6 +1926,8 @@ function showLogin() {
 </script>
 <!-- Thème Cinéma : SF holographique, toujours actif. -->
 <style id="cine-css">
+html.cine { --tile: rgba(34, 40, 52, .82); --line: 1px; --bar: 3px;
+  --line-a: 40%; --glow-in-a: 40%; --glow-out-a: 30%; }
 html.cine body { font-weight: 350;
   background: #0d1118; }
 /* Contours courbes + particules, statiques */
@@ -1937,17 +1939,13 @@ html.cine header, html.cine nav, html.cine footer {
   position: relative; z-index: 2;
   background: rgba(34, 36, 41, .45); backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .18),
+  box-shadow: inset 0 0 0 var(--line) rgba(69, 195, 255, .18),
     0 8px 30px rgba(0, 0, 0, .4); }
 html.cine header { margin: 6px 8px 0; border-radius: 10px; }
 html.cine nav, html.cine footer { margin: 0 8px 6px; border-radius: 10px; }
 html.cine .card, html.cine .m, html.cine #sheet > *, html.cine .ask {
-  background: rgba(44, 48, 56, .45); border-radius: 10px;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .16),
-    0 10px 28px rgba(0, 0, 0, .35);
   animation: cineMat .6s cubic-bezier(.2,.8,.2,1) both; }
-html.cine .user { background: rgba(69, 195, 255, .14); }
 @keyframes cineMat { from { opacity: 0; transform: translateY(10px); } }
 html.cine button[class*="k-"], html.cine .btn.out {
   background: rgba(34, 36, 41, .4);
@@ -1987,20 +1985,11 @@ html.cine body::before { display: none; }
 html.cine nav button { color: color-mix(in srgb, var(--c) 35%, #8a919e);
   opacity: .7; }
 html.cine nav button span { filter: none; }
-html.cine nav button.on { opacity: 1; border-radius: 10px;
-  color: color-mix(in srgb, var(--c) 45%, #fff);
-  background: color-mix(in srgb, var(--c) 25%, #1a1e26);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent),
-    0 0 12px color-mix(in srgb, var(--c) 35%, transparent); }
 html.cine nav button.on span { filter: drop-shadow(0 0 10px var(--c)); }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
   letter-spacing: .02em; }
 html.cine h1 { font-size: 24px; color: #E6F1F3;
   text-shadow: 0 0 16px rgba(69, 195, 255, .45); }
-/* Anneau de donnée autour des badges */
-html.cine .badge { border-radius: 999px;
-  box-shadow: 0 0 0 2px rgba(34, 36, 41, .9),
-    0 0 0 3px rgba(69, 195, 255, .55), 0 0 10px rgba(69, 195, 255, .35); }
 @media (prefers-reduced-motion: reduce) {
   html.cine *, html.cine body::before { animation: none !important; } }
 /* Grand écran (iPad paysage) : IA compacte, galerie/réponse à droite */
@@ -2068,21 +2057,12 @@ html.cine { --dark: rgba(16, 20, 29, .72); --card: rgba(20, 25, 36, .72);
 html.cine .item, html.cine .event, html.cine .pane, html.cine .slot,
 html.cine .glass, html.cine .box, html.cine .toast, html.cine .seg,
 html.cine .drawer, html.cine .cat, html.cine .grid div, html.cine .card {
-  background: rgba(34, 40, 52, .82) !important; border-radius: 10px !important;
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--k, #45C3FF) 40%, transparent),
-    inset 0 0 34px -12px color-mix(in srgb, var(--k, #45C3FF) 45%, transparent),
-    0 0 14px -4px color-mix(in srgb, var(--k, #45C3FF) 30%, transparent),
-    0 8px 22px rgba(0, 0, 0, .4); }
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 html.cine .pane { border-top: 0; }
 html.cine .pane > h4 { font-weight: 400; }
 /* Couleur de section = liseré fin, plus de fond plein */
-html.cine .drawer { color: var(--text); font-weight: 500;
-  border: 1px solid; border-left-width: 3px; }
-html.cine .cat { border-bottom-width: 1px !important;
-  text-transform: none; font-weight: 500; }
-html.cine .toast { border-left-width: 2px; }
+html.cine .drawer { font-weight: 500; }
+html.cine .cat { text-transform: none; font-weight: 500; }
 html.cine input, html.cine textarea, html.cine select {
   background: rgba(34, 36, 41, .5); border-color: rgba(69, 195, 255, .2);
   border-radius: 10px; }
@@ -2114,14 +2094,7 @@ html.cine .item, html.cine .event, html.cine .slot { font-size: 16px; }
 html.cine .pane > h4, html.cine .cat, html.cine .btn.out,
 html.cine .btn.txt, html.cine .md a, html.cine .glass h3 a {
   color: color-mix(in srgb, var(--k, var(--blue)) 75%, #fff); }
-/* Catégories sobres, comme le Briefing : tuile neutre, couleur en trait */
-html.cine .cat { filter: none; border-bottom: 0 !important;
-  background: color-mix(in srgb, var(--k) 10%, rgba(34, 40, 52, .82))
-    !important;
-  border-left: 3px solid var(--k) !important;
-  color: color-mix(in srgb, var(--k) 55%, #fff) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 30%, transparent),
-    0 8px 22px rgba(0, 0, 0, .35) !important; }
+html.cine .cat { filter: none; }
 /* Boutons, repris de Claude Pi : inactifs = verre sombre + liseré/halo
    de leur couleur ; actifs/pleins = teinte foncée de --k, texte blanc. */
 html.cine :not(nav) > button:not(.icon):not(.chip):not(.txt):not(.close),
@@ -2140,23 +2113,10 @@ html.cine .btn.fill-red, html.cine .seg button.on {
 html.cine .go { --k: #5FD38D; color: #fff !important; }
 html.cine .seg button { box-shadow: none; background: none;
   color: var(--grey); font-weight: 400; }
-/* Segment actif : liseré, halo et texte aussi poussés que les autres
-   boutons (couleur vive, pas juste blanc). */
 html.cine .seg { gap: 6px; padding: 5px; }
-html.cine .seg button.on {
-  color: color-mix(in srgb, var(--k) 45%, #fff) !important;
-  box-shadow: inset 0 0 0 1px var(--k),
-    0 0 16px color-mix(in srgb, var(--k) 85%, transparent) !important; }
 html.cine .tile { backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px); }
 html.cine ::placeholder { color: #A8B2C0; }
-/* Tiroirs : comme « Outils » de Claude Pi */
-html.cine .drawer {
-  background: color-mix(in srgb, var(--k, #45C3FF) 20%, #0b1220)
-    !important;
-  color: color-mix(in srgb, var(--k, #8FD4FF) 45%, #fff);
-  box-shadow: inset 0 0 0 1px var(--k, #45C3FF),
-    0 0 12px color-mix(in srgb, var(--k, #45C3FF) 30%, transparent); }
 /* Saisie au contour clair */
 html.cine input, html.cine textarea, html.cine select {
   background: rgba(28, 33, 48, .55); border: 1px solid rgba(214, 236, 255, .28); }
@@ -2165,24 +2125,20 @@ html.cine input:focus, html.cine textarea:focus, html.cine select:focus {
 /* Header en verre dépoli */
 html.cine header { background: rgba(32, 35, 42, .5);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 0 0 1px #45C3FF, 0 0 26px 0 #45C3FFaa,
+  box-shadow: inset 0 0 0 var(--line) #45C3FF, 0 0 26px 0 #45C3FFaa,
     inset 0 0 46px -8px #45C3FF66, 0 12px 32px rgba(0, 6, 16, .6);
   padding-bottom: 14px; }
 /* Dock = zone de Charles : violet */
 html.cine nav { background: rgba(12, 16, 26, .45);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  box-shadow: inset 0 0 0 1px #C49BFF88, inset 0 0 46px -8px #C49BFF55,
+  box-shadow: inset 0 0 0 var(--line) #C49BFF88, inset 0 0 46px -8px #C49BFF55,
     0 0 18px -4px #C49BFF66; }
 /* Barre de chargement : bleu lumineux, comme l'attente de Claude Pi */
 html.cine .bar { background: rgba(69, 195, 255, .12); height: 5px; }
 html.cine .bar::after { background: #45C3FF; box-shadow: 0 0 12px #45C3FF; }
 /* Briefing : blocs plus opaques, titres éclaircis, items aérés */
-html.cine .brief { background: color-mix(in srgb, var(--k) 12%,
-  rgba(14, 19, 30, .85)) !important; border: 0 !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 45%, transparent),
-    0 8px 22px rgba(0, 0, 0, .35); font-size: 16px; line-height: 1.5; }
-html.cine .brief > b { color: color-mix(in srgb, var(--k) 65%, #fff)
-  !important; display: block; margin-bottom: 6px; font-weight: 600; }
+html.cine .brief { border: 0 !important; font-size: 16px; line-height: 1.5; }
+html.cine .brief > b { display: block; margin-bottom: 6px; font-weight: 600; }
 html.cine .brief li { margin-bottom: 8px; }
 html.cine .brief ul { padding-left: 6px; margin: 4px 0; list-style: none; }
 html.cine .brief li::before { content: ""; display: inline-block; width: 7px;
@@ -2190,39 +2146,12 @@ html.cine .brief li::before { content: ""; display: inline-block; width: 7px;
   box-shadow: 0 0 8px var(--k); vertical-align: middle; }
 html.cine .wx .ico { font-variation-settings: 'FILL' 0, 'wght' 300;
   color: #9FDDFF; }
-html.cine .glass h3 a { border: 1px solid #45C3FF88; border-radius: 999px;
-  background: rgba(69, 195, 255, .12); padding: 4px 12px; color: #9FDDFF; }
+html.cine .glass h3 a { padding: 4px 12px; }
 html.cine .brief em, html.cine .brief small { color: var(--grey); }
 html.cine main > .card + .card { margin-top: 12px; }
 html.cine body { padding-top: calc(32px + env(safe-area-inset-top)); }
 html.cine main { margin: -50px 0 -90px; padding-top: 62px;
   padding-bottom: 100px; }
-/* Tuiles neutres (sauf briefing/tiroirs), tags en contour, compteurs */
-html.cine .item, html.cine .event, html.cine .slot, html.cine .box,
-html.cine .grid div, html.cine .card:not(.brief) {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10),
-    0 8px 22px rgba(0, 0, 0, .4) !important; }
-html.cine .badge[style*="--k"] { background: rgba(20, 24, 32, .7) !important;
-  border: 1px solid var(--k); color: color-mix(in srgb, var(--k) 70%, #fff);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--k) 35%, transparent); }
-html.cine .cat > b { background: rgba(20, 24, 32, .7) !important;
-  color: inherit !important; border: 1px solid currentColor;
-  border-radius: 999px !important; min-width: 22px; text-align: center;
-  box-shadow: none; }
-/* En-têtes de colonnes sobres, comme les catégories des listes */
-html.cine .drawer {
-  background: color-mix(in srgb, var(--k, #45C3FF) 10%, rgba(34, 40, 52, .82))
-    !important;
-  color: color-mix(in srgb, var(--k, #45C3FF) 55%, #fff);
-  border-left: 3px solid var(--k, #45C3FF);
-  box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--k, #45C3FF) 30%, transparent),
-    0 8px 22px rgba(0, 0, 0, .35); }
-html.cine .seg button.on {
-  background: color-mix(in srgb, var(--k) 25%, #1a1e26) !important;
-  color: color-mix(in srgb, var(--k) 45%, #fff) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 60%, transparent),
-    0 0 12px color-mix(in srgb, var(--k) 35%, transparent) !important; }
 html.cine .go { --k: #3FD8B0; width: 100%;
   box-shadow: inset 0 0 0 1px var(--k), inset 0 0 22px -6px var(--k),
     0 0 18px color-mix(in srgb, var(--k) 55%, transparent) !important; }
@@ -2230,6 +2159,52 @@ html.cine button.tk { width: 46px; height: 46px; padding: 0;
   border-radius: 10px !important; background: rgba(14, 18, 28, .85) !important;
   box-shadow: inset 0 0 0 1px #45C3FF, 0 0 12px #45C3FF66 !important;
   color: #9FDDFF; }
+/* === Recette universelle, identique Claude Pi / Hub mobile === */
+:where(html.cine) :where(.m, .ask, .item, .event, .slot, .box, .grid div) {
+  --k: #8a95a8; }
+html.cine .m.text { --k: #45C3FF; }
+html.cine .m.user, html.cine .user { --k: #C49BFF; }
+html.cine .glass h3 a { --k: #45C3FF; }
+/* Tuile */
+html.cine :is(.m, .card, .ask, #sheet > *, .item, .event, .pane, .slot,
+  .glass, .box, .toast, .cat, .drawer, .grid div, .seg) {
+  background: color-mix(in srgb, var(--k, #8a95a8) 10%, var(--tile))
+    !important; border-radius: 10px !important;
+  box-shadow: inset 0 0 0 var(--line)
+      color-mix(in srgb, var(--k, #8a95a8) var(--line-a), transparent),
+    inset 0 0 30px -12px
+      color-mix(in srgb, var(--k, #8a95a8) var(--glow-in-a), transparent),
+    0 0 14px -4px
+      color-mix(in srgb, var(--k, #8a95a8) var(--glow-out-a), transparent),
+    0 8px 22px rgba(0, 0, 0, .35) !important; }
+html.cine :is(.cat, .drawer, .brief > b) {
+  color: color-mix(in srgb, var(--k, #8a95a8) 55%, #fff) !important; }
+/* Trait de couleur : même largeur partout */
+html.cine .m.text:not(.tool) { border-left: var(--bar) solid var(--k); }
+html.cine .m.tool { border-left: 0; }
+html.cine .m.user { border-right: var(--bar) solid var(--k); }
+html.cine :is(.cat, .drawer) { border: 0 !important;
+  border-left: var(--bar) solid var(--k, #8a95a8) !important; }
+html.cine .toast { border-left: var(--bar) solid var(--k, #45C3FF); }
+html.cine .slot .bar2 { width: var(--bar); }
+/* Pastille */
+html.cine :is(.badge:not([style*="background"]), .cat > b, .glass h3 a) {
+  background: rgba(20, 24, 32, .7) !important; border: 0 !important;
+  border-radius: 999px !important;
+  color: color-mix(in srgb, var(--k, #8a95a8) 70%, #fff) !important;
+  box-shadow: inset 0 0 0 var(--line)
+      color-mix(in srgb, var(--k, #8a95a8) var(--line-a), transparent),
+    0 0 14px -4px
+      color-mix(in srgb, var(--k, #8a95a8) var(--glow-out-a), transparent)
+    !important; }
+/* Actif discret */
+html.cine :is(nav button.on, .seg button.on, #tools button.on,
+  #tools button.go) { --ka: var(--c, var(--k, #45C3FF)); opacity: 1;
+  background: color-mix(in srgb, var(--ka) 25%, #1a1e26) !important;
+  color: color-mix(in srgb, var(--ka) 45%, #fff) !important;
+  box-shadow: inset 0 0 0 var(--line)
+      color-mix(in srgb, var(--ka) 60%, transparent),
+    0 0 12px color-mix(in srgb, var(--ka) 35%, transparent) !important; }
 </style>
 </body>
 </html>
