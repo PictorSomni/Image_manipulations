@@ -1275,41 +1275,59 @@ async function getFile(n, b) {
 </script>
 <script>
 { // Aurores procédurales, basse résolution étirée = flou gratuit.
+  // Violet : monte de la zone de saisie. Bleu-blanc : jaillit de
+  // l'encart de réflexion. Faisceaux fixes, chacun monte et redescend
+  // à son rythme.
   const c = $("aur"), g = c.getContext("2d"), W = c.width, H = c.height;
-  const img = g.createImageData(W, H), d = img.data;
-  const R = () => Math.random();
-  const waves = (n) => Array.from({length: n}, () =>
-    [R() * 1.2 + .15, R() * .25 + .05, R() * 6.3, R() + .4]);
-  const VIO = waves(7), BLU = waves(7);
-  const col = (wv, x, t) => {  // bruit de colonnes, lent
-    let v = 0, s = 0;
-    for (const [f, w, p, a] of wv) {
-      v += a * (.5 + .5 * Math.sin(x * f + t * w + p)); s += a; }
-    return Math.pow(v / s, 2.6) * 2.2;
+  const img = g.createImageData(W, H), d = img.data, R = Math.random;
+  const prof = () => {  // intensité fixe par colonne
+    const wv = Array.from({length: 7}, () => [R() * 1.2 + .15, R() * 6.3,
+      R() + .4]);
+    return Array.from({length: W}, (_, x) => {
+      let v = 0, s = 0;
+      for (const [f, p, a] of wv) {
+        v += a * (.5 + .5 * Math.sin(x * f + p)); s += a; }
+      return Math.pow(v / s, 2.6) * 2.2;
+    });
   };
-  let busyK = 0, last = 0;
+  const N = 14, nodes = () => Array.from({length: N}, () =>
+    [R() * .9 + .25, R() * 6.3]);  // vitesse, phase par groupe de faisceaux
+  const PV = prof(), PB = prof(), NV = nodes(), NB = nodes();
+  const hgt = (nd, x, t) => {  // hauteur relative 0.45..1, lissée
+    const f = x / (W - 1) * (N - 1), i = Math.min(N - 2, f | 0), k = f - i;
+    const h = j => .5 + .5 * Math.sin(t * nd[j][0] + nd[j][1]);
+    return .45 + .55 * (h(i) * (1 - k) + h(i + 1) * k);
+  };
+  let last = 0, bk = 0;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ft = document.querySelector("footer");
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
     if (document.hidden || ms - last < 50) return;
-    last = ms; const t = ms / 1000;
+    last = ms; const t = ms / 1000, vh = innerHeight, vw = innerWidth;
+    const fy = ft.getBoundingClientRect().top / vh;
     const b = $("busy"), on = b && b.offsetParent !== null;
-    busyK += ((on ? 1 : 0) - busyK) * .05;
+    bk += ((on ? 1 : 0) - bk) * .06;
+    const br = on ? b.getBoundingClientRect() : null;
+    const by = br ? br.top / vh : fy, bl = br ? br.left / vw : .1,
+      bw = br ? br.width / vw : .8;
+    d.fill(0);
     for (let x = 0; x < W; x++) {
-      const u = x / (W - 1) * 2 - 1;
-      const arc = .45 + .55 * Math.pow(Math.cos(u * Math.PI / 2), 1.5);
-      const v = col(VIO, x * .9, t), bl = col(BLU, x * .9 + 40, t);
-      const rv = .24 * arc, rb = (.34 + .12 * busyK) * arc;
-      const kb = 1 + .6 * busyK * (.75 + .25 * Math.sin(t * 3));
+      const u = x / (W - 1);
+      const arc = .45 + .55 * Math.pow(Math.sin(u * Math.PI), 1.5);
+      const rv = .22 * arc * hgt(NV, x, t), v = PV[x];
+      // bleu : seulement au-dessus de l'encart, bords adoucis
+      const e = Math.min(1, Math.max(0, Math.min(u - bl, bl + bw - u) / .08));
+      const rb = .3 * hgt(NB, x, t * 1.3), vb = PB[x] * e * bk;
       for (let y = 0; y < H; y++) {
         const yy = y / (H - 1);
-        const av = v * Math.exp(-Math.pow((1 - yy) / rv, 1.8));
-        const ab = bl * kb * Math.exp(-Math.pow(yy / rb, 1.8));
-        const wv = Math.pow(av, 3.5) * .45 + Math.pow(ab, 3.5) * .45;
+        const av = yy < fy ? v * Math.exp(-Math.pow((fy - yy) / rv, 1.8)) : 0;
+        const ab = yy < by ? vb * Math.exp(-Math.pow((by - yy) / rb, 1.8)) : 0;
+        const w = Math.pow(av, 3.5) * .45 + Math.pow(ab, 2.5) * .6;
         const o = (y * W + x) * 4;
-        d[o] = Math.min(255, 255 * (av * .65 * 1.2 + ab * .27 * 1.2 + wv));
-        d[o + 1] = Math.min(255, 255 * (av * .41 * 1.2 + ab * .73 * 1.2 + wv));
-        d[o + 2] = Math.min(255, 255 * (av * 1.2 + ab * 1.2 + wv));
+        d[o] = Math.min(255, 255 * (av * .78 + ab * .75 + w));
+        d[o + 1] = Math.min(255, 255 * (av * .5 + ab * .92 + w));
+        d[o + 2] = Math.min(255, 255 * (av * 1.2 + ab * 1.1 + w));
         d[o + 3] = Math.min(255, 255 * Math.max(av, ab) * 1.4);
       }
     }
