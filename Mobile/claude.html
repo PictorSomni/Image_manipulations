@@ -807,11 +807,11 @@ html.cine #busy span { color: #BFE6FF;
   #busy::before { animation: none; } }
 #busy .bar { display: none; } /* essai : points seuls */
 /* Encart d'attente pleine largeur, aéré, en surimpression + fondu */
-#busy, html.cine #busy { padding: 20px 16px 12px; min-height: 76px;
+#busy, html.cine #busy { padding: 20px 16px 12px; min-height: 96px;
   margin: 10px 8px 8px; border-radius: 10px; box-sizing: border-box;
   position: relative; z-index: 3; }
 /* Repli animé : l'encart s'ouvre/se ferme en hauteur, le fil suit (JS). */
-#busy { max-height: 140px; overflow: hidden;
+#busy { max-height: 180px; overflow: hidden;
   transition: opacity .3s ease, translate .3s ease, max-height .35s ease,
     min-height .35s ease, padding .35s ease, margin .35s ease !important; }
 #busy.hide { max-height: 0; min-height: 0 !important; padding-top: 0 !important;
@@ -831,7 +831,8 @@ html.cine #busy span { color: #BFE6FF;
   font-variant-numeric: tabular-nums; }
 #busy span small:nth-child(2) { font-size: inherit; opacity: 1;
   white-space: normal; text-align: center; }
-html.cine #busy span small:nth-child(2) { color: #f2fbff; font-size: 14px;
+html.cine #busy span small:nth-child(2) { color: #f2fbff; font-size: 15px;
+  line-height: 1.35; padding: 0 4px;
   font-weight: 600; text-shadow: 0 0 8px rgba(215, 242, 255, .55); }
 #busy span small:last-child { text-align: right; }
 #busy span small:first-child { text-align: left; }
