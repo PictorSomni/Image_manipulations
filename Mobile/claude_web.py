@@ -17,6 +17,7 @@ Pour Charles seul, triple verrou :
 import glob
 import hmac
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -31,6 +32,8 @@ import push
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INBOX = os.path.expanduser("~/hub_inbox")
+# Fichiers que Claude dépose pour l'iPhone/iPad (Outils › Fichiers).
+OUTBOX = os.path.expanduser("~/partage/mobile")
 PIN_FILE = os.path.expanduser("~/.claude_web_pin")
 PORT = 8551
 IDLE = 30 * 24 * 3600
@@ -439,6 +442,25 @@ class Handler(BaseHTTPRequestHandler):
                                     "ask": _ask(pane)})
         if path == "/job":
             return self._send(200, _job)
+        if path == "/files":
+            os.makedirs(OUTBOX, exist_ok=True)
+            names = sorted((n for n in os.listdir(OUTBOX)
+                            if os.path.isfile(os.path.join(OUTBOX, n))
+                            and not n.startswith(".")),
+                           key=lambda n: -os.path.getmtime(
+                               os.path.join(OUTBOX, n)))
+            return self._send(200, [{"n": n, "s": os.path.getsize(
+                os.path.join(OUTBOX, n))} for n in names])
+        if path == "/file":
+            # Nom seul : pas de chemin, rien hors de OUTBOX.
+            n = os.path.basename(urllib.parse.unquote(
+                query.partition("n=")[2]))
+            f = os.path.join(OUTBOX, n)
+            if not n or n.startswith(".") or not os.path.isfile(f):
+                return self._send(404, {"error": "inconnu"})
+            ctype = mimetypes.guess_type(n)[0] or "application/octet-stream"
+            with open(f, "rb") as fh:
+                return self._send(200, fh.read(), ctype)
         if path == "/screen":
             out = subprocess.run(
                 ["tmux", "capture-pane", "-p", "-t", "claude"],
