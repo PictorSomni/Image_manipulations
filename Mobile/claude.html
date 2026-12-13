@@ -746,7 +746,7 @@ html.cine #busy span { color: #BFE6FF;
 #busy::before { content: ""; position: absolute; left: 50%; top: 50%;
   width: 100%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
   border: 2px solid var(--blue); translate: -50% -50%;
-  animation: radar 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+  display: none; }
 #busy { overflow: hidden; }
 #busy > :not(canvas) { position: relative; z-index: 1; }
 #neur { position: absolute; inset: 0; width: 100%; height: 100%;
@@ -962,10 +962,11 @@ html.cine #busy {
   const cv = document.getElementById("neur"), box = cv.parentNode;
   const g = cv.getContext("2d"), R = devicePixelRatio || 1, GAP = 13 * R;
   let waves = [], next = 0;
-  const drop = (x, y) => waves.push({x, y, t: 0});
+  const drop = (x, y, a = .45) => waves.push({x, y, t: 0, a});
+  let beat = 0;
   box.addEventListener("pointerdown", e => {
     const r = cv.getBoundingClientRect();
-    drop((e.clientX - r.left) * R, (e.clientY - r.top) * R);
+    drop((e.clientX - r.left) * R, (e.clientY - r.top) * R, 1);
   });
   function frame(now) {
     requestAnimationFrame(frame);
@@ -973,8 +974,18 @@ html.cine #busy {
     const w = Math.round(box.clientWidth * R), ht = Math.round(
       box.clientHeight * R);
     if (cv.width !== w || cv.height !== ht) { cv.width = w; cv.height = ht; }
-    if (now > next) { drop(Math.random() * w, Math.random() * ht);
-      next = now + 500 + Math.random() * 900; }
+    // Vaguelettes faibles à gauche et à droite, au hasard.
+    if (now > next) { const left = Math.random() < .5;
+      drop((left ? .05 + Math.random() * .25 : .7 + Math.random() * .25)
+        * w, Math.random() * ht, .35);
+      next = now + 700 + Math.random() * 1100; }
+    // Battement de cœur depuis les trois points : double pulsation forte.
+    if (now > beat) { const d = box.querySelector(".dots").
+        getBoundingClientRect(), r = cv.getBoundingClientRect();
+      const cx = (d.left + d.width / 2 - r.left) * R,
+        cy = (d.top + d.height / 2 - r.top) * R;
+      drop(cx, cy, 1); setTimeout(() => drop(cx, cy, .6), 240);
+      beat = now + 2600; }
     waves = waves.filter(v => (v.t += 1.6 * R) < 260 * R);
     g.clearRect(0, 0, w, ht);
     for (let y = GAP / 2; y < ht; y += GAP)
@@ -984,7 +995,7 @@ html.cine #busy {
           const ex = x - v.x, ey = y - v.y, d = Math.hypot(ex, ey) || 1;
           const f = Math.max(0, 1 - Math.abs(d - v.t) / (18 * R))
             * (1 - v.t / (260 * R));
-          if (f > 0) { k = Math.max(k, f); dx += ex / d * f * 2 * R;
+          if (f > 0) { f *= v.a; k = Math.max(k, f); dx += ex / d * f * 2 * R;
             dy += ey / d * f * 2 * R; }
         }
         g.fillStyle = `rgba(${Math.round(69 + 120 * k)},${Math.round(
