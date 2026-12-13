@@ -1144,5 +1144,13 @@ html.cine footer:focus-within {
   })(0);
 })();
 </script>
+<script>
+// iOS garde parfois la page décalée après fermeture du clavier : on la
+// remet en place (sinon bande noire sous la barre du bas).
+document.addEventListener("focusout", () => setTimeout(() => {
+  if (!document.activeElement?.matches?.("input, textarea"))
+    window.scrollTo(0, 0);
+}, 120));
+</script>
 </body>
 </html>
