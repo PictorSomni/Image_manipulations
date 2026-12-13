@@ -1084,6 +1084,11 @@ html.cine footer:focus-within {
     0 -8px 30px -4px rgba(150, 100, 255, .45) !important; }
 @media (prefers-reduced-motion: reduce) {
   html.cine :is(input, textarea):focus { animation: none; } }
+/* Plus de verre dépoli : l'aurore bouge dessous, le flou serait
+   recalculé à chaque image pour un effet invisible. Barres opaques. */
+html.cine :is(header, nav, footer, .card, .m, #sheet > *, .ask, #busy) {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
 </style>
 <script>
 (() => {
@@ -1316,7 +1321,7 @@ async function getFile(n, b) {
   const ft = document.querySelector("footer");
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
-    if (document.hidden || ms - last < 50) return;
+    if (document.hidden || ms - last < 66) return;  // 15 i/s
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
     const vh = cr.height, vw = cr.width;  // repère du canvas, pas la fenêtre
     const fy = (ft.getBoundingClientRect().top - cr.top) / vh;
@@ -1376,10 +1381,11 @@ async function getFile(n, b) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
-    if (document.hidden || ms - last < 33) return;
+    if (document.hidden || ms - last < 66) return;  // 15 i/s
     last = ms; const t = ms / 1000;
-    if (W !== innerWidth || H !== innerHeight) {
-      W = c.width = innerWidth; H = c.height = innerHeight; }
+    if (W !== innerWidth || H !== innerHeight) {  // 1/4 des pixels, étiré
+      W = innerWidth; H = innerHeight;
+      c.width = W / 2; c.height = H / 2; g.setTransform(.5, 0, 0, .5, 0, 0); }
     g.clearRect(0, 0, W, H);
     g.globalCompositeOperation = "lighter";
     for (const o of glows) {  // lueurs bleues lentes
@@ -1478,7 +1484,7 @@ async function getFile(n, b) {
   let last = 0, bk = 0;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
-    if (document.hidden || ms - last < 50) return;
+    if (document.hidden || ms - last < 66) return;  // 15 i/s
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
     const vh = cr.height, vw = cr.width;  // repère du canvas, pas la fenêtre
     const fy = (ft.getBoundingClientRect().top - cr.top) / vh;
