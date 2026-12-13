@@ -22,6 +22,8 @@ import threading
 
 import flet as ft
 
+from hub_theme import hex_
+
 TEXT_SIZE_DEFAULT = 13  # = CONSTANTS.TEXT_SM au moment de l'écriture
 
 
@@ -553,14 +555,15 @@ def seg_paint(btn, cells, colors):
     for i, c in enumerate(cells):
         on = i == btn.selected_index
         k = colors[i]
-        c.bgcolor = mix(k, "#1a1e26", 0.25) if on else None
+        c.bgcolor = mix(k, hex_("#1a1e26"), 0.25) if on else None
         c.border = (ft.Border.all(1, ft.Colors.with_opacity(0.6, k))
                     if on else None)
         c.shadow = (ft.BoxShadow(blur_radius=10,
                                  color=ft.Colors.with_opacity(0.35, k))
                     if on else None)
         c.border_radius = 8
-        c.content.color = mix(k, "#FFFFFF", 0.45) if on else "#C8CDD6"
+        c.content.color = (mix(k, "#FFFFFF", 0.45) if on
+                           else hex_("#C8CDD6"))
         c.content.weight = ft.FontWeight.W_600 if on else None
 
 
@@ -610,7 +613,7 @@ def cine_button_style(color, primary=False):
     """Bouton de dialogue, même recette que les cases actives."""
     # Recette « actif discret » : fond sombre teinté, texte presque
     # blanc teinté, liseré léger, petit halo (primaire un peu plus teinté).
-    bg = mix(color, "#1a1e26", 0.35 if primary else 0.2)
+    bg = mix(color, hex_("#1a1e26"), 0.35 if primary else 0.2)
     fg = mix(color, "#FFFFFF", 0.45)
     return ft.ButtonStyle(
         bgcolor={ft.ControlState.HOVERED: mix("#FFFFFF", bg, 0.10),
@@ -634,7 +637,8 @@ def bright_button_style(color="#38B6FF"):
 def neon_tab(box, text, on, color="#38B6FF"):
     """Onglet : actif néon (comme le dock de Hub mobile), inactif
     neutre grisé à liseré léger."""
-    box.bgcolor = mix(color, "#1a1e26", 0.3) if on else "#2A2E36"
+    box.bgcolor = (mix(color, hex_("#1a1e26"), 0.3) if on
+                   else hex_("#2A2E36"))
     box.border = ft.Border.all(
         1, ft.Colors.with_opacity(0.7, color) if on
         else ft.Colors.with_opacity(0.10, "#FFFFFF"))
@@ -642,5 +646,5 @@ def neon_tab(box, text, on, color="#38B6FF"):
                                color=ft.Colors.with_opacity(0.5, color))
                   if on else None)
     box.border_radius = 10
-    text.color = mix(color, "#FFFFFF", 0.4) if on else "#B4BAC6"
+    text.color = mix(color, "#FFFFFF", 0.4) if on else hex_("#B4BAC6")
     text.weight = ft.FontWeight.W_600 if on else None

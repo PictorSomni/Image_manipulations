@@ -15,6 +15,7 @@ import webbrowser
 import flet as ft
 
 import CONSTANTS
+import hub_theme
 import hub_sync
 import mail_compose
 import thumb_cache
@@ -583,7 +584,8 @@ def build(ui):
         return ft.Container(
             ft.Column(([head] if title else []) + controls,
                       spacing=10, tight=True),
-            bgcolor=ui_helpers.mix(color, "#1a1e26", 0.14),
+            bgcolor=ui_helpers.mix(color, hub_theme.hex_("#1a1e26"),
+                                   0.14),
             border=ft.Border.all(1, ft.Colors.with_opacity(0.5, color)),
             shadow=ft.BoxShadow(
                 blur_radius=16, spread_radius=0,

@@ -98,10 +98,7 @@ def delete_credential(service, username):
 SECRETS = [
     # (clé, libellé, masqué, exemple affiché dans le champ vide)
     ("gemini", "Clé Gemini", True, "AIza…"),
-    ("anthropic", "Clé Claude", True, "sk-ant-…"),
-    ("muse", "Clé Muse", True, ""),
     ("notion", "Jeton Notion", True, "ntn_…"),
-    ("topaz", "Clé Topaz", True, ""),
     ("hub_sync", "Clé synchro Pi", True, ""),
     ("mail_user", "Adresse mail", False, "login@mail.com"),
     ("mail_password", "Mot de passe mail", True, ""),

@@ -8,6 +8,7 @@ noms de main (ui) et renvoie les noms utilisés ailleurs dans Hub."""
 import base64
 import datetime as _dt
 import CONSTANTS
+import hub_theme
 import datetime
 import flet as ft
 import hub_sync
@@ -768,12 +769,15 @@ def build(ui):
         # Fond de la tuile teinté selon l'Etat (retour user) — en plus de
         # la couleur de colonne, pour repérer le statut même une fois les
         # colonnes défilées hors champ horizontalement.
+        look = {"bgcolor": ft.Colors.with_opacity(0.18, etat_color)}
+        if hub_theme.MOBILE:
+            # Thème Mobile : tuile « lisible » de Hub mobile.
+            look = hub_theme.tile(etat_color)
+        if late:
+            look["border"] = ft.Border(left=ft.BorderSide(4, RED))
         card = ft.Container(
             content=ft.Column(rows, spacing=4, tight=True),
-            bgcolor=ft.Colors.with_opacity(0.18, etat_color),
-            border=(ft.Border(left=ft.BorderSide(4, RED)) if late
-                    else None),
-            border_radius=8, padding=10)
+            border_radius=8, padding=10, **look)
         # Chaque carte est aussi une cible : un trait apparaît au-dessus
         # pendant le survol pour montrer où la carte glissée sera posée
         # (retour user, comme la démo Flet « Trolli »).

@@ -102,7 +102,7 @@ def build(ui):
                if CONSTANTS.AI_MODEL_TEXT in CONSTANTS.AI_DROPDOWN_MODELS
                else CONSTANTS.AI_DROPDOWN_MODELS[0]),
         options=[ft.dropdown.Option(m) for m in CONSTANTS.AI_DROPDOWN_MODELS
-                 if m.startswith(("gemini", "claude", "muse"))],
+                 if m.startswith(("gemini", "claude"))],  # Muse masqué
         text_size=CONSTANTS.TEXT_SM, dense=True, color=WHITE, bgcolor=DARK,
         border=CONSTANTS.input_border(GREY),
         content_padding=ft.Padding.symmetric(horizontal=6, vertical=0), width=180)

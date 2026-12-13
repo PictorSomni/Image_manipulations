@@ -57,6 +57,8 @@ from PIL import Image as PILImage, ImageDraw as PILImageDraw, ImageOps as PILIma
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "Data"))
 import CONSTANTS
+import hub_theme
+hub_theme.apply()   # avant tout module qui lit CONSTANTS.COLOR_*
 import hub_toasts
 import ui_helpers
 import image_ops
@@ -561,6 +563,8 @@ def main(page: ft.Page):
     CARAMEL    = CONSTANTS.COLOR_CARAMEL
     MAGENTA    = CONSTANTS.COLOR_MAGENTA
     ICON_ACTION = CONSTANTS.ICON_ACTION
+    # Base des états actifs (teinte foncée) : varie avec le thème.
+    ACTIVE_BASE = hub_theme.hex_("#1a1e26")
 
     def _empty_state(icon, text, color=BLUE):
         """Écran vide accueillant : grosse icône pâle qui apparaît en
@@ -717,14 +721,15 @@ def main(page: ft.Page):
         _page_update(*controls)
     object.__setattr__(page, "update", _update_with_blur)
 
-    page.dark_theme = page.theme = ft.Theme(
+    page.dark_theme = page.theme = hub_theme.theme_extras(ft.Theme(
         button_theme=ft.ButtonTheme(style=_btn_outlined),
         icon_button_theme=ft.IconButtonTheme(style=_btn_style),
         outlined_button_theme=ft.OutlinedButtonTheme(style=_btn_style),
         text_button_theme=ft.TextButtonTheme(style=_btn_style),
         filled_button_theme=ft.FilledButtonTheme(style=_btn_outlined),
-        segmented_button_theme=ft.SegmentedButtonTheme(style=_btn_style))
+        segmented_button_theme=ft.SegmentedButtonTheme(style=_btn_style)))
     page.bgcolor    = BACKGROUND
+    hub_theme.backdrop(page)
     page.padding    = 0
     page.window.title_bar_hidden         = True
     page.window.title_bar_buttons_hidden = True
@@ -1453,7 +1458,8 @@ def main(page: ft.Page):
         """Reflet en attendant la vignette (retour user ; Flet ≥ 1.1,
         planté en 1.0)."""
         return ft.Shimmer(content=ft.Container(bgcolor=GREY, expand=True),
-                          base_color=GREY, highlight_color="#7A84A0",
+                          base_color=GREY,
+                          highlight_color=hub_theme.hex_("#7A84A0"),
                           period=1200)
 
     def _grid_card(path, pending):
@@ -3503,12 +3509,12 @@ def main(page: ft.Page):
     def _style_view_filter():
         # Le curseur natif fait la pastille active : toute la largeur du
         # segment, glisse d'un choix à l'autre.
-        view_filter.thumb_color = ui_helpers.mix(BLUE, "#1a1e26", 0.3)
-        view_filter.bgcolor = "#1E222A"
+        view_filter.thumb_color = ui_helpers.mix(BLUE, ACTIVE_BASE, 0.3)
+        view_filter.bgcolor = hub_theme.hex_("#1E222A")
         for k, c in enumerate(view_filter_cells):
             on = k == view_filter.selected_index
             c.content.color = (ui_helpers.mix(BLUE, "#FFFFFF", 0.6) if on
-                               else "#B4BAC6")
+                               else LIGHT_GREY)
             c.content.weight = ft.FontWeight.W_600 if on else None
 
     def _toggle_tariff(event):
@@ -5385,7 +5391,7 @@ def main(page: ft.Page):
                     size=CONSTANTS.ICON_SM),
         ], spacing=6, tight=True),
         style=ft.ButtonStyle(
-            bgcolor=ui_helpers.mix(ORANGE, "#1a1e26", 0.25),
+            bgcolor=ui_helpers.mix(ORANGE, ACTIVE_BASE, 0.25),
             padding=ft.Padding(14, 10, 14, 10),
             side=ft.BorderSide(1, ft.Colors.with_opacity(0.6, ORANGE)),
             shape=ft.RoundedRectangleBorder(radius=10)),
@@ -6680,7 +6686,7 @@ def main(page: ft.Page):
         # Pastel plein jugé criard (retour user) : fond teinté foncé +
         # trait plein en bas, texte dans la couleur, comme les onglets.
         fg = _liste_row_color(entry)
-        head_bg = (ui_helpers.mix(fg, "#1a1e26", 0.2) if fg.startswith("#")
+        head_bg = (ui_helpers.mix(fg, ACTIVE_BASE, 0.2) if fg.startswith("#")
                    else ft.Colors.with_opacity(0.18, fg))
         head_txt = (ui_helpers.mix(fg, "#FFFFFF", 0.55)
                     if fg.startswith("#") else fg)
@@ -7351,7 +7357,7 @@ def main(page: ft.Page):
                                      .with_opacity(0.35, color))
                         if on else None),
                 # Actif : teinte plus soutenue, sans contour (retour user).
-                bgcolor=(ui_helpers.mix(color, "#1a1e26", 0.25) if on
+                bgcolor=(ui_helpers.mix(color, ACTIVE_BASE, 0.25) if on
                          else ft.Colors.with_opacity(0.10, color)),
                 ink=True, on_click=lambda e, k=key: _liste_chip_pick(k),
                 animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
@@ -7814,7 +7820,7 @@ def main(page: ft.Page):
         # « Actif discret » + barre colorée ; inactifs neutres (retour
         # user).
         tab["bar"].bgcolor = accent if active else ft.Colors.TRANSPARENT
-        tab["container"].bgcolor = (ui_helpers.mix(accent, "#1a1e26", 0.25)
+        tab["container"].bgcolor = (ui_helpers.mix(accent, ACTIVE_BASE, 0.25)
                                     if active else None)
         tab["container"].border = (
             ft.Border.all(1, ft.Colors.with_opacity(0.6, accent))
@@ -11479,7 +11485,7 @@ def main(page: ft.Page):
 
         def sync(active):
             # Même recette que le rail gauche (retour user).
-            btn.bgcolor = (ui_helpers.mix(color, "#1a1e26", 0.25)
+            btn.bgcolor = (ui_helpers.mix(color, ACTIVE_BASE, 0.25)
                            if active else None)
             btn.border = ft.Border.all(
                 1, ft.Colors.with_opacity(0.6, color) if active
@@ -12008,7 +12014,7 @@ print("[délai dépassé]")
     # de la fenêtre (retour user : invisibles en demi-écran sur écran
     # High-DPI avec zoom Windows — la Row de la barre de titre ne wrap pas).
     def _open_identifiants(event=None):
-        """Clés et identifiants (IA, Notion, Topaz, mail) saisis ici,
+        """Clés et identifiants (Gemini, Notion, synchro, mail) saisis ici,
         enregistrés pour l'utilisateur (credentials.save_secrets) — rien à
         déposer à la main sur une nouvelle machine."""
         current = {**credentials.existing_secrets(),
@@ -12039,7 +12045,25 @@ print("[délai dépassé]")
         for f in fields.values():
             _mark(f, update=False)
 
+        # Thème : appliqué au prochain lancement (couleurs lues au
+        # démarrage par tous les modules).
+        theme_names = list(hub_theme.THEMES)
+        theme_cols = [BLUE_DARK, BLUE]
+        theme_cells = ui_helpers.seg_cells(theme_names, 420)
+
+        def _theme_change(e):
+            ui_helpers.seg_paint(theme_seg, theme_cells, theme_cols)
+            theme_seg.update()
+        theme_seg = ft.CupertinoSlidingSegmentedButton(
+            selected_index=theme_names.index(hub_theme.load()),
+            controls=theme_cells, on_change=_theme_change, width=420)
+        ui_helpers.seg_paint(theme_seg, theme_cells, theme_cols)
+
         def _save(e):
+            theme = theme_names[theme_seg.selected_index or 0]
+            theme_changed = theme != hub_theme.load()
+            if theme_changed:
+                hub_theme.save(theme)
             credentials.save_secrets(
                 {k: f.value or "" for k, f in fields.items()})
             credentials.export_env()
@@ -12051,6 +12075,9 @@ print("[délai dépassé]")
             page.update()
             _log_to_terminal("[OK] Identifiants enregistrés", GREEN,
                              clear=True)
+            if theme_changed:
+                _log_to_terminal(f"Thème {theme} : relancer Hub pour "
+                                 "l'appliquer", BLUE)
 
         def _cancel(e):
             dlg.open = False
@@ -12063,7 +12090,10 @@ print("[délai dépassé]")
             content=ft.Column(
                 [ft.Column([ft.Text(f.data, size=CONSTANTS.TEXT_SM,
                                     color=LIGHT_GREY), f], spacing=4)
-                 for f in fields.values()],
+                 for f in fields.values()]
+                + [ft.Column([ft.Text("Thème", size=CONSTANTS.TEXT_SM,
+                                      color=LIGHT_GREY), theme_seg],
+                             spacing=4)],
                 tight=True, spacing=CONSTANTS.SPACE_SM),
             actions=[_dlg_btn("Annuler", "cancel", on_click=_cancel),
                      _dlg_btn("Enregistrer", "primary", on_click=_save)])
@@ -12076,7 +12106,6 @@ print("[délai dépassé]")
         (ft.Icons.PRINT_OUTLINED,
          "Imprimer · clic droit : impressions récentes",
          CARAMEL, _launch_print),
-        (ft.Icons.PUBLIC, "Ouvrir le navigateur web", BLUE, _open_browser),
         (ft.Icons.OPEN_IN_NEW, "Ouvrir l'explorateur", GREEN,
          _open_in_file_explorer),
         (ft.Icons.TERMINAL, "Parler à Claude",
@@ -12107,8 +12136,7 @@ print("[délai dépassé]")
         content=ft.PopupMenuButton(
             icon=ft.Icons.MORE_HORIZ, icon_color=ORANGE,
             icon_size=CONSTANTS.ICON_LG,
-            tooltip="Autres actions (identifiants, Bluetooth, impression, "
-                    "navigateur, explorateur, terminal SSH)",
+            tooltip="Autres actions",
             items=[
                 ft.PopupMenuItem(
                     content=ft.Row([
@@ -12519,11 +12547,7 @@ print("[délai dépassé]")
     drives_state["list"] = _get_removable_drives()
     threading.Thread(target=_poll_removable_drives, daemon=True).start()
 
-    # Nouvelle machine (aucun identifiant nulle part) : la fenêtre
-    # Identifiants s'ouvre d'elle-même au premier lancement.
-    import ai_tools as _ai
-    if not credentials.load_secrets() and not _ai._get_gemini_api_key():
-        _open_identifiants()
+    # Identifiants : plus d'ouverture automatique au démarrage.
 
     if CONSTANTS.MAXIMIZED:
         async def _delayed_maximize():

@@ -6,6 +6,7 @@ noms de main (ui) et renvoie les noms utilisés ailleurs dans Hub."""
 
 
 import CONSTANTS
+import hub_theme
 import asyncio
 import datetime
 import flet as ft
@@ -144,7 +145,8 @@ def build(ui):
             ], spacing=2, tight=True),
             # Carte sombre teintée + barre colorée : ressort sur la grille
             # (retour user).
-            bgcolor=ui_helpers.mix(ev["color"], "#232833", 0.22),
+            bgcolor=ui_helpers.mix(ev["color"],
+                                   hub_theme.hex_("#232833"), 0.22),
             border=ft.Border(
                 left=ft.BorderSide(4, ev["color"]),
                 top=ft.BorderSide(1, ft.Colors.with_opacity(0.3,

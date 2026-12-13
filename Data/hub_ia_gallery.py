@@ -715,7 +715,7 @@ def build(ui):
 
     # Gemini | Muse : le menu reste la source de vérité, masqué.
     _seg_models = [m for m in CONSTANTS.AI_DROPDOWN_MODELS
-                   if m.startswith(("gemini", "muse"))]
+                   if m.startswith("gemini")]  # Muse masqué
     _seg_texts = [ft.Text(m.split("-")[0].capitalize(), size=12)
                   for m in _seg_models]
 
@@ -727,8 +727,10 @@ def build(ui):
         selected_index=(_seg_models.index(ai_model_dropdown.value)
                         if ai_model_dropdown.value in _seg_models else 0),
         controls=_seg_texts, thumb_color=BLUE, width=180,
-        on_change=_on_model_seg)
+        on_change=_on_model_seg, visible=len(_seg_models) > 1)
     ai_model_dropdown.visible = False
+    if (ai_model_dropdown.value or "").startswith("muse"):
+        ai_model_dropdown.value = _seg_models[0]
 
     # Réglages sur une 2e ligne (retour user : en demi-écran ils passaient
     # sous la colonne Texte).
