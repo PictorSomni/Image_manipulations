@@ -187,6 +187,8 @@ def _patch_containers():
     ft.Container.__init__ = _init
 
 
+# Lueur de survol : bleu franc (moins turquoise que #45C3FF).
+GLOW_BLUE = "#4A86E8"
 _GLOW = {}   # id(conteneur) -> (lueur posée, ombre d'avant)
 
 
@@ -199,16 +201,16 @@ def _hover_glow(e):
     if on:
         if glow is not None and c.shadow is glow:
             return
-        k = CONSTANTS.COLOR_BLUE
+        k = GLOW_BLUE
         side = getattr(c.border, "top", None)
         if (side is not None and isinstance(side.color, str)
                 and side.color != TILE_LINE):
             k = side.color.split(",")[0]
         if not k.startswith("#"):
-            k = CONSTANTS.COLOR_BLUE
+            k = GLOW_BLUE
         glow = ft.BoxShadow(blur_radius=14, spread_radius=0,
                             color=ft.Colors.with_opacity(
-                                0.35, "#" + k.lstrip("#")[-6:]))
+                                0.22, "#" + k.lstrip("#")[-6:]))
         _GLOW[id(c)] = (glow, c.shadow)
         c.shadow = glow
     elif glow is not None and c.shadow is glow:
