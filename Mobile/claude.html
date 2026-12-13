@@ -1413,7 +1413,7 @@ async function getFile(n, b) {
       const v = Math.exp(-Math.max(0, fy - yy) / .17) *
         (.9 + .1 * Math.sin(yy * 5 - t * .5));
       // fond indigo-bleu qui domine, plus dense en haut
-      const ia = .55 - .25 * yy;
+      const ia = 0;  // fond : lampe bleue du Hub (body::after)
       for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 4, q = x * 5;
         const la = Math.min(.8, .63 * cols[q + 3] * v), ba = ia * (1 - la);
@@ -1457,7 +1457,7 @@ async function getFile(n, b) {
       c.width = W / 2; c.height = H / 2; g.setTransform(.5, 0, 0, .5, 0, 0); }
     g.clearRect(0, 0, W, H);
     g.globalCompositeOperation = "lighter";
-    for (const o of glows) {  // lueurs bleues lentes
+    for (const o of []) {  // ponytail: lueurs bleues coupées, lampe du Hub
       const x = (o.x + .25 * Math.sin(t * o.sx + o.p)) * W;
       const y = (o.y + .18 * Math.cos(t * o.sy + o.p * 1.7)) * H;
       const r = o.r * Math.max(W, H) * .6;
@@ -1471,7 +1471,7 @@ async function getFile(n, b) {
       if (o.y > 1.1) { o.y = -.1; o.x = R(); }
       if (o.y < -.1) { o.y = 1.1; o.x = R(); }
       const x = (o.x + .06 * Math.sin(t * .2 + o.p)) * W, y = o.y * H;
-      const a = (.08 + .04 * Math.sin(t * .25 + o.p)) *
+      const a = (.04 + .02 * Math.sin(t * .25 + o.p)) *
         Math.sin(Math.PI * Math.min(1, Math.max(0, (o.y + .1) / 1.2)));
       const gr = g.createRadialGradient(x, y, 0, x, y, o.s);
       gr.addColorStop(0, `rgba(${o.h},${a})`);
