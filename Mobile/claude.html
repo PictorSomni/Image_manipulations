@@ -120,7 +120,10 @@ header.open #tools button { animation: drIn .34s cubic-bezier(.2,.8,.2,1)
 .ask button.on { background: #5FD38D; color: #1a1c20; }
 html { -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
-body { overscroll-behavior: none; }
+/* iOS : corps épinglé à l'écran, Safari ne peut plus le laisser
+   décalé après la fermeture du clavier (bande sous la barre). */
+body { overscroll-behavior: none; position: fixed; inset: 0;
+  height: auto; }
 input, textarea, select { font-size: 16px; }
 button, a, [role="button"], .chipbtn {
   touch-action: manipulation; user-select: none;
