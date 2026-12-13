@@ -825,13 +825,13 @@ html.cine #busy span { color: #BFE6FF;
     visibility 0s linear .3s; }
 #busy.hide::before, #busy.hide .dots b { animation: none; }
 /* Tokens à gauche, phrase au centre, secondes à droite : rien ne bouge */
-#busy span { display: grid; grid-template-columns: 1fr auto 1fr;
+#busy span { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) 4.6em;
   align-items: center; gap: 10px; }
 #busy span small { font-size: 12px; opacity: .8; white-space: nowrap;
   font-variant-numeric: tabular-nums; }
 #busy span small:nth-child(2) { font-size: inherit; opacity: 1;
   white-space: normal; text-align: center; }
-html.cine #busy span small:nth-child(2) { color: #f2fbff;
+html.cine #busy span small:nth-child(2) { color: #f2fbff; font-size: 14px;
   font-weight: 600; text-shadow: 0 0 8px rgba(215, 242, 255, .55); }
 #busy span small:last-child { text-align: right; }
 #busy span small:first-child { text-align: left; }
