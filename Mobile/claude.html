@@ -541,6 +541,13 @@ function toggleTts() {
   drawTts();
 }
 drawTts();
+// iOS n'autorise la voix qu'après un geste dans la page, à chaque
+// chargement : le premier toucher la débloque en silence.
+document.addEventListener("pointerdown", () => {
+  if (!tts) return;
+  const u = new SpeechSynthesisUtterance(" "); u.volume = 0;
+  speechSynthesis.speak(u);
+}, {once: true, capture: true});
 // Toucher une réponse : coupe la lecture en cours, sinon la relit
 // (si Lecture est activée).
 log.addEventListener("click", e => {
