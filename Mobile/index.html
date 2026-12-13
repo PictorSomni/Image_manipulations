@@ -335,7 +335,7 @@ const TABS = [["home", "home", "Briefing"],
 
 const S = {tab: "home", open: null, q: "", tasks: [], agenda: [],
   status: "", lists: null, base: {}, listKind: "liste", lastcat: {},
-  images: null, shown: 60, picked: new Set(), source: null, prompt: "",
+  images: null, shown: 60, picked: new Set(), sources: [], prompt: "",
   model: "gemini", format: "1:1", quality: "1K", count: 1, refine: true,
   busy: false, iaStatus: "", briefing: null, news: null, newsCat: null};
 // Messages d'état : progression dans la ligne d'état, le reste en toast.
@@ -1493,28 +1493,35 @@ function viewImage() {
   const prompt = h("textarea", {rows: 3, placeholder: "Décris l'image…"},
     S.prompt);
   prompt.oninput = () => { S.prompt = prompt.value; };
+  const muse = S.model === "muse";
+  const max = muse ? 1 : 6;  // Muse : une seule image
   const file = h("input", {type: "file", accept: "image/*",
-    style: {display: "none"}, onchange: async () => {
-      const f = file.files[0];
-      if (!f) return;
-      S.iaStatus = "Envoi de la photo…"; render();
-      const r = await fetch("/api/upload", {method: "POST", body: f,
-        headers: {"X-Name": encodeURIComponent(f.name)}});
-      S.source = (await r.json()).path;
+    multiple: !muse, style: {display: "none"}, onchange: async () => {
+      const fs = [...file.files].slice(0, max - S.sources.length);
+      if (!fs.length) return;
+      S.iaStatus = "Envoi des photos…"; render();
+      for (const f of fs) {
+        const r = await fetch("/api/upload", {method: "POST", body: f,
+          headers: {"X-Name": encodeURIComponent(f.name)}});
+        S.sources.push((await r.json()).path);
+      }
       S.iaStatus = ""; loadImages();
     }});
-  const src = S.source ? h("div", {class: "row",
-    style: {alignItems: "center", flexWrap: "nowrap"}},
-    h("img", {src: imgUrl(S.source, 200), style: {width: "72px",
+  const thumb = (p, i) => h("div", {style: {position: "relative"}},
+    h("img", {src: imgUrl(p, 200), style: {width: "72px",
       height: "72px", objectFit: "cover", borderRadius: "8px"}}),
-    h("div", {class: "muted", style: {flex: 1}},
-      S.source.split("/").pop()),
-    h("button", {class: "icon", onclick: () => { S.source = null;
-      render(); }}, ic("close"))) :
-    h("div", {}, file, h("button", {class: "btn out share",
-      onclick: () => file.click()}, ic("attach_file"), " Photo source"));
+    h("span", {style: {position: "absolute", left: "4px", top: "2px",
+      fontWeight: 700, textShadow: "0 0 4px #000"}}, String(i + 1)),
+    h("button", {class: "icon", style: {position: "absolute",
+      right: "-6px", top: "-6px"}, onclick: () => {
+        S.sources.splice(i, 1); render(); }}, ic("close")));
+  const src = h("div", {class: "row", style: {alignItems: "center",
+    flexWrap: "wrap", gap: "10px"}}, file,
+    ...S.sources.map(thumb),
+    S.sources.length < max ? h("button", {class: "btn out share",
+      onclick: () => file.click()}, ic("attach_file"),
+      S.sources.length ? " Ajouter" : " Photo source") : null);
   const set = k => v => { S[k] = v; render(); };
-  const muse = S.model === "muse";
   return [
     pane("var(--yellow)", "edit", "Demande", prompt, src),
     pane("var(--violet)", "tune", "Réglages", h("div", {class: "opts"},
@@ -1547,7 +1554,7 @@ async function generate() {
   S.busy = true; S.iaStatus = "…"; render();
   try {
     const {id} = await api("/api/generate", {prompt: text,
-      source: S.source, model: S.model, format: S.format,
+      sources: muse ? S.sources.slice(0, 1) : S.sources, model: S.model, format: S.format,
       quality: S.quality, count: S.count, refine: S.refine});
     for (;;) {
       await new Promise(r => setTimeout(r, 2000));
@@ -1615,7 +1622,8 @@ function openImage(it) {
     p && p.refined !== p.asked ? h("div", {class: "muted"},
       "Affiné : " + p.refined) : null,
     h("div", {class: "row"},
-      h("button", {class: "iak", onclick: () => { S.source = it.path; top(); }},
+      h("button", {class: "iak", onclick: () => {
+        if (!S.sources.includes(it.path)) S.sources.push(it.path); top(); }},
         ic("auto_awesome"), " Modifier avec l'IA"),
       p ? h("button", {class: "btn out iak", onclick: () => {
         S.prompt = p.asked; top(); }}, "Reprendre la demande") : null,

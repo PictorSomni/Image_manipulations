@@ -528,12 +528,17 @@ def _thumb(path, _mtime, size):
 _JOBS = {}
 
 
-def _generate(job, text, src, model, aspect, quality, count, refine):
+def _generate(job, text, srcs, model, aspect, quality, count, refine):
     muse = model == "muse"
-    src_bytes = None
-    if src:
-        with open(src, "rb") as f:
-            src_bytes = f.read()
+    if muse:
+        srcs = srcs[:1]
+    blobs = []
+    for p in srcs:
+        with open(p, "rb") as f:
+            blobs.append(f.read())
+    # Gemini prend une liste (mélange de références), Muse une seule
+    src_bytes = (blobs[0] if muse or len(blobs) == 1 else blobs) or None
+    src = srcs[0] if srcs else None
     kind = ("muse_" if muse else "") + ("edited" if src_bytes
                                         else "generated")
     gen = meta_ai.generate_image if muse else _gemini_generate_image
@@ -1049,15 +1054,16 @@ class Handler(BaseHTTPRequestHandler):
                 _write_json(LASTCAT_FILE, cats)
             return self._json({"rows": rows})
         if path == "/api/generate":
-            src = data.get("source")
-            if src and not _in_gallery(src):
+            srcs = data.get("sources") or (
+                [data["source"]] if data.get("source") else [])
+            if any(not _in_gallery(p) for p in srcs):
                 raise ValueError("source hors galerie")
             job_id = uuid.uuid4().hex
             for old in [k for k, j in _JOBS.items() if j["done"]][:-20]:
                 _JOBS.pop(old, None)  # garde les 20 derniers terminés
             job = _JOBS[job_id] = {"done": False, "status": "…"}
             threading.Thread(target=_generate, daemon=True, args=(
-                job, data["prompt"].strip(), src, data.get("model"),
+                job, data["prompt"].strip(), srcs[:6], data.get("model"),
                 data.get("format", "1:1"), data.get("quality", "1K"),
                 max(1, min(4, int(data.get("count", 1)))),
                 bool(data.get("refine")))).start()
