@@ -765,6 +765,13 @@ html.cine header { background: rgba(32, 35, 42, .5);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px); }
 html.cine header { padding-bottom: 14px; }
+/* Barre du haut : plus sombre, halo cyan qui baigne le fil dessous */
+html.cine header { background: rgba(8, 14, 24, .82);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .35),
+    inset 0 -10px 24px -12px rgba(69, 195, 255, .45),
+    0 14px 46px -6px rgba(69, 195, 255, .42),
+    0 4px 18px rgba(0, 0, 0, .5); }
 /* Points d'attente centrés et plus grands, texte discret dessous */
 #busy .dots { flex-basis: 100%; justify-content: center; gap: 8px; }
 #busy .dots b { width: 11px; height: 11px; }
