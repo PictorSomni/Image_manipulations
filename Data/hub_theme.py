@@ -155,10 +155,10 @@ def files_gradient():
     """Dégradé lumineux réservé au fond des vignettes (Mobile)."""
     if not MOBILE:
         return None
-    return ft.LinearGradient(
-        begin=ft.Alignment(-1, -1), end=ft.Alignment(1, 1),
-        colors=["#3F6FD0", "#2E3F6E", "#4B3A86", "#8A5CD0"],
-        stops=[0, 0.4, 0.7, 1])
+    return ft.RadialGradient(
+        center=ft.Alignment(0, -0.2), radius=1.1,
+        colors=["#34406A", "#2A3048", "#1E222C"],
+        stops=[0, 0.5, 1])
 
 
 def _patch_containers():
