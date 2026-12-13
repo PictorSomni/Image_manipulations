@@ -19,6 +19,7 @@ import json
 import os
 import random
 import threading
+import time
 
 import flet as ft
 
@@ -276,10 +277,10 @@ def busy_veil(message, accent, *, spinner=None, blur=14, opacity=0.7):
     `spinner` : n'importe quel contrôle d'animation (ft.Image d'un GIF,
     icône…) à la place de la roue par défaut. Afficher/masquer avec
     `set_busy_veil(veil, True/False)` puis `update()` : fondu entrée/sortie."""
-    return ft.Container(
+    anim = None if spinner else _dots_ripple(accent)
+    veil = ft.Container(
         content=ft.Column([
-            spinner or ft.ProgressRing(color=accent, width=48, height=48,
-                                       stroke_width=5),
+            spinner or anim[0],
             ft.Text(message, size=18, color=ft.Colors.WHITE,
                     weight=ft.FontWeight.W_600),
             ft.ProgressBar(width=260, color=accent,
@@ -295,6 +296,65 @@ def busy_veil(message, accent, *, spinner=None, blur=14, opacity=0.7):
         left=0, top=0, right=0, bottom=0, blur=blur,
         bgcolor=ft.Colors.with_opacity(opacity, ft.Colors.BLACK),
         on_click=lambda e: None)
+    veil._anim = anim
+    return veil
+
+
+def _dots_ripple(accent):
+    """Trois points qui pulsent tour à tour + ondes concentriques qui
+    s'allument vers l'extérieur, comme l'encart de réflexion de Claude
+    Pi. Animations implicites Flet (opacité/échelle seulement), pilotées
+    par un fil tant que le voile est visible : coût négligeable."""
+    fade = ft.Animation(700, ft.AnimationCurve.EASE_OUT)
+    rings = [ft.Container(
+        width=d, height=d, border_radius=d / 2, opacity=0,
+        border=ft.Border.all(2 if d < 90 else 1.5, accent),
+        animate_opacity=fade) for d in (54, 88, 124)]
+    dots = [ft.Container(
+        width=13, height=13, border_radius=7, bgcolor=accent, opacity=0.45,
+        shadow=ft.BoxShadow(blur_radius=10,
+                            color=ft.Colors.with_opacity(0.8, accent)),
+        animate_scale=ft.Animation(380, ft.AnimationCurve.EASE_OUT),
+        animate_opacity=ft.Animation(380, ft.AnimationCurve.EASE_OUT))
+        for _ in range(3)]
+    box = ft.Stack([
+        ft.Container(c, alignment=ft.Alignment(0, 0), left=0, top=0,
+                     right=0, bottom=0)
+        for c in (*rings, ft.Row(dots, spacing=10, tight=True))
+    ], width=150, height=130)
+    return box, rings, dots
+
+
+def _run_anim(veil):
+    """Boucle des points et des ondes ; s'arrête dès que le voile est
+    masqué ou démonté. Un seul fil par voile."""
+    anim = getattr(veil, "_anim", None)
+    if not anim or getattr(veil, "_anim_on", False):
+        return
+    veil._anim_on = True
+    _box, rings, dots = anim
+    # ponytail: onde = anneaux fixes allumés en cascade ; une échelle
+    # remise à zéro depuis un fil ne s'affichait pas en Flet 1.1
+    peak = (0.85, 0.55, 0.3)
+
+    def loop():
+        step = 0
+        try:
+            while veil.opacity:
+                for i, d in enumerate(dots):  # point actif : gros et vif
+                    on = i == step % 3
+                    d.scale, d.opacity = (1.45, 1) if on else (1, 0.45)
+                    d.update()
+                k = step % 4  # 3 anneaux puis une pause
+                for i, r in enumerate(rings):
+                    r.opacity = peak[i] if i == k else 0
+                    r.update()
+                step += 1
+                time.sleep(0.32)
+        except Exception:
+            pass  # voile démonté
+        veil._anim_on = False
+    threading.Thread(target=loop, daemon=True).start()
 
 
 def set_busy_veil(veil, on):
@@ -303,6 +363,7 @@ def set_busy_veil(veil, on):
     veil.ignore_interactions = not on
     if on:
         _rotate_phrase(veil)
+        _run_anim(veil)
 
 
 def _rotate_phrase(veil):
