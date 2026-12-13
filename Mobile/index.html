@@ -684,7 +684,7 @@ async function fetchMails() {
   catch (e) { toast("Relève : " + e.message, "err"); }
   S.mailFetch = false;
   await Promise.allSettled([loadHome(),
-    S.mailAll ? loadRecentMails() : null]);
+    S.mailAll !== false ? loadRecentMails() : null]);
 }
 
 // Tâche préremplie d'après un mail (comme Hub : hub_mails.mail_to_task).
@@ -1838,10 +1838,14 @@ function viewHome() {
     }
   }
   // Mails qui attendent une réponse : rédaction à la demande, envoi validé.
-  // « À traiter » (par défaut) : mails en attente ; sinon tous les
-  // récents, à traiter en bleu, répondus en vert, retirés en gris.
+  // Par défaut tous les récents (à traiter en bleu, répondus en vert,
+  // retirés en gris) ; « À traiter » : mails en attente seulement.
   const todo = (S.briefing && S.briefing.mails) || [];
-  const all = !!S.mailAll;
+  const all = S.mailAll !== false;
+  if (all && !S.recentMails && !S.mailLoading) {
+    S.mailLoading = true;
+    loadRecentMails().finally(() => { S.mailLoading = false; });
+  }
   const mails = all ? S.recentMails || [] : todo;
   out.push(glass(todo.length ? `Mails · ${todo.length}` : "Mails",
     "+ Nouveau", newMail, h("input", {type: "search", enterkeyhint: "search",
@@ -1850,8 +1854,7 @@ function viewHome() {
         e.target.blur(); searchMails(e.target.value.trim()); } }}),
     h("div", {class: "row", style: {flexWrap: "nowrap"}},
       h("button", {class: "btn out mailk" + (all ? "" : " on"),
-        onclick: () => { S.mailAll = !all;
-          if (S.mailAll) loadRecentMails(); render(); }},
+        onclick: () => { S.mailAll = !all; render(); }},
         ic("mark_email_unread"), " À traiter"),
       h("button", {class: "btn out mailk", disabled: !!S.mailFetch,
         onclick: fetchMails}, ic(S.mailFetch ? "hourglass_top" : "refresh"),
