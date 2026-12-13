@@ -449,8 +449,10 @@ class Handler(BaseHTTPRequestHandler):
                             and not n.startswith(".")),
                            key=lambda n: -os.path.getmtime(
                                os.path.join(OUTBOX, n)))
-            return self._send(200, [{"n": n, "s": os.path.getsize(
-                os.path.join(OUTBOX, n))} for n in names])
+            return self._send(200, [{
+                "n": n, "s": os.path.getsize(os.path.join(OUTBOX, n)),
+                "t": os.path.getmtime(os.path.join(OUTBOX, n))}
+                for n in names])
         if path == "/file":
             # Nom seul : pas de chemin, rien hors de OUTBOX.
             n = os.path.basename(urllib.parse.unquote(
@@ -461,11 +463,6 @@ class Handler(BaseHTTPRequestHandler):
             ctype = mimetypes.guess_type(n)[0] or "application/octet-stream"
             with open(f, "rb") as fh:
                 return self._send(200, fh.read(), ctype)
-        if path == "/screen":
-            out = subprocess.run(
-                ["tmux", "capture-pane", "-p", "-t", "claude"],
-                capture_output=True, text=True, timeout=10).stdout
-            return self._send(200, {"text": out.rstrip()})
         self._send(404, {"error": "inconnu"})
 
     def do_POST(self):

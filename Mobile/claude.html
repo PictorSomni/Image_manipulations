@@ -92,12 +92,12 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
 .m.text { border-left: 3px solid var(--green); }
 .m.tool { border-left: 3px solid var(--orange); }
 .m.think { border-left: 3px solid #ffffff33; }
-#drawer { grid-column: 1 / -1; display: flex; align-items: center;
+#drawer, #filesBtn { grid-column: 1 / -1; display: flex; align-items: center;
   gap: 8px; min-height: 40px; padding: 8px 12px; font-weight: 700;
   color: var(--blue); background: color-mix(in srgb, var(--blue) 16%,
   transparent); border-bottom: 3px solid var(--blue);
   border-radius: 8px 8px 0 0; white-space: nowrap; }
-#drawer b { flex: 1; text-align: left; }
+#drawer b, #filesBtn b { flex: 1; text-align: left; }
 #drawer .chev { transition: transform .3s cubic-bezier(.2,.8,.2,1); }
 header.open #drawer .chev { transform: rotate(90deg); }
 #tools { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr;
@@ -160,6 +160,30 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important; }
 }
+/* Fichiers : grille plein écran, aperçus, recherche */
+#filesBtn { margin-top: 6px; }
+#fv { position: fixed; inset: 0; z-index: 50; display: flex;
+  flex-direction: column; background: rgba(8, 12, 20, .96);
+  backdrop-filter: blur(14px); padding: max(10px, env(safe-area-inset-top))
+  10px 10px; animation: msgIn .25s ease-out; }
+#fv.hide { display: none; }
+.fvbar { display: flex; gap: 8px; margin-bottom: 10px; }
+.fvbar input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px;
+  border-radius: 10px; color: #fff; background: rgba(34, 40, 52, .9);
+  border: 1px solid rgba(120, 80, 200, .55); }
+.fvbar button { width: 46px; border-radius: 10px; }
+#fgrid { flex: 1; overflow-y: auto; display: grid; gap: 10px;
+  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.ft { display: flex; flex-direction: column; gap: 4px; padding: 6px;
+  border-radius: 10px; background: rgba(34, 40, 52, .82); color: #E6F6FF;
+  text-align: left; box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .35); }
+.ft .pv { aspect-ratio: 1; border-radius: 8px; background: #0b1018
+  center / cover no-repeat; display: grid; place-items: center;
+  font-size: 22px; font-weight: 700; color: #45C3FF; }
+.ft b { font-size: 13px; overflow-wrap: anywhere; }
+.ft small { font-size: 11px; color: #8CC8F0; }
+.ft:disabled { opacity: .5; }
 </style>
 </head>
 <body>
@@ -178,18 +202,22 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
     <b>Outils</b><span class="ms chev">chevron_right</span></button>
   <div id="upd"></div>
   <div id="tools"><div>
-  <button class="k-red" onclick="key('stop')"><span class="ms">stop</span> Stop</button>
-  <button class="k-yel" onclick="grill()"><span class="ms">lightbulb</span> Brainstorming</button>
   <button id="tts" class="k-vio" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
   <button id="notifBtn" class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
   <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
-  <button class="k-blue" onclick="files()"><span class="ms">folder_open</span> Fichiers</button>
-  <button class="k-blue" onclick="screen()"><span class="ms">monitor</span> Écran</button>
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
   <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
   </div></div>
+  <button id="filesBtn" onclick="files()"><span class="ms">folder_open</span>
+    <b>Fichiers</b><span class="ms chev">chevron_right</span></button>
 </header>
+<div id="fv" class="hide">
+  <div class="fvbar"><input id="fq" type="search" placeholder="Rechercher"
+    oninput="drawFiles()"><button onclick="$('fv').classList.add('hide')">
+    <span class="ms">close</span></button></div>
+  <div id="fgrid"></div>
+</div>
 <main class="hide" id="log"></main>
 <div id="busy" class="hide"><canvas id="neur"></canvas><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
 <footer class="hide">
@@ -396,10 +424,6 @@ async function key(k) {
   catch (e) { add("tool", e.message); }
 }
 
-async function screen() {
-  try { add("pre", (await call("/screen")).text); }
-  catch (e) { add("tool", e.message); }
-}
 
 async function act(name, label) {
   if (!confirm(label + " ?")) return;
@@ -515,9 +539,6 @@ async function compact() {
   catch (e) { add("tool", e.message); }
 }
 
-function grill() {
-  $("msg").value = "/grill-me " + $("msg").value; grow(); $("msg").focus();
-}
 
 // Lecture à voix haute des réponses (synthèse vocale du navigateur).
 // La dictée, elle, passe par le micro du clavier iOS.
@@ -692,7 +713,7 @@ html.cine #tts:not(.go), html.cine #notifBtn:not(.on) {
   font-weight: 500; color: color-mix(in srgb, var(--k, #45C3FF) 35%, #8a919e);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
 /* Arrondi ~5 % : reste un rectangle (retour user) */
-html.cine #drawer { border-radius: 10px; border-bottom: 0;
+html.cine :is(#drawer, #filesBtn) { border-radius: 10px; border-bottom: 0;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%,
     transparent); }
 /* Encart « Claude travaille » en verre */
@@ -732,7 +753,7 @@ html.cine button.go { box-shadow: 0 0 16px -2px #5FD38D,
 /* Une seule couleur vive : Outils, points d'attente, messages */
 /* Outils : recette de l'encart de réflexion (fond sombre, liseré,
    lueur intérieure, halo court) + relief de bouton (dégradé, reflet). */
-html.cine #drawer { color: #E6F6FF; font-weight: 600;
+html.cine :is(#drawer, #filesBtn) { color: #E6F6FF; font-weight: 600;
   background: linear-gradient(rgba(30, 52, 72, .95),
     rgba(12, 20, 30, .95));
   box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .6),
@@ -1155,19 +1176,37 @@ html.cine footer:focus-within {
 <script>
 // Fichiers déposés par Claude dans ~/partage/mobile : toucher = feuille
 // de partage iOS (Enregistrer l'image, Fichiers, AirDrop…).
+// ponytail: aperçus = fichiers entiers, vignettes serveur si trop lent.
+let FL = [], thumbs = {};
 async function files() {
-  let l;
-  try { l = await call("/files"); } catch (e) { return add("tool", e.message); }
-  if (!l.length) return add("tool", "Fichiers : dossier vide");
-  const box = document.createElement("div"); box.className = "m tool";
-  box.append("Fichiers ");
-  for (const f of l) {
-    const b = document.createElement("button");
-    b.textContent = `${f.n} (${Math.max(1, Math.round(f.s / 1024))} k)`;
-    b.onclick = () => getFile(f.n, b);
-    box.append(b);
-  }
-  log.append(box); log.scrollTop = log.scrollHeight;
+  drawer(false);
+  try { FL = await call("/files"); } catch (e) { return add("tool", e.message); }
+  $("fq").value = ""; $("fv").classList.remove("hide"); drawFiles();
+}
+function drawFiles() {
+  const q = $("fq").value.toLowerCase(), g = $("fgrid");
+  g.replaceChildren(...FL.filter(f => f.n.toLowerCase().includes(q))
+    .map(f => {
+      const b = document.createElement("button"); b.className = "ft";
+      const pv = document.createElement("div"); pv.className = "pv";
+      const ext = f.n.split(".").pop().toLowerCase();
+      if (/^(png|jpe?g|gif|webp|heic)$/.test(ext)) thumb(f.n, pv);
+      else pv.textContent = ext.toUpperCase();
+      const d = new Date(f.t * 1000).toLocaleString("fr-BE", {day: "numeric",
+        month: "short", hour: "2-digit", minute: "2-digit"});
+      b.append(pv, Object.assign(document.createElement("b"),
+        {textContent: f.n}), Object.assign(document.createElement("small"),
+        {textContent: `${d} · ${Math.max(1, Math.round(f.s / 1024))} k`}));
+      b.onclick = () => getFile(f.n, b);
+      return b;
+    }));
+  if (!g.children.length) g.textContent = "Aucun fichier";
+}
+async function thumb(n, el) {
+  if (!thumbs[n]) thumbs[n] = fetch("/file?n=" + encodeURIComponent(n),
+    {headers: {"X-Session": session}}).then(r => r.blob())
+    .then(URL.createObjectURL);
+  el.style.backgroundImage = `url(${await thumbs[n]})`;
 }
 async function getFile(n, b) {
   b.disabled = true;
