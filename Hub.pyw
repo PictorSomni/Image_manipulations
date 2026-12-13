@@ -6379,14 +6379,66 @@ def main(page: ft.Page):
                          .replace(".", ","))
         return lines, total
 
-    def _caisse_add(e=None):
-        nom = liste_caisse_article.value
+    def _caisse_norm(text):
+        # "10 x 15" = "10X15" : sans espaces ni casse (comme la webapp).
+        return re.sub(r"\s+", "", text or "").lower()
+
+    def _caisse_qty():
         try:
-            qty = max(1, int(liste_caisse_qty.value or 1))
+            return max(1, int(liste_caisse_qty.value or 1))
         except ValueError:
-            qty = 1
+            return 1
+
+    def _caisse_step(delta):
+        liste_caisse_qty.value = str(max(1, _caisse_qty() + delta))
+        liste_caisse_qty.update()
+
+    def _caisse_pick(nom):
+        _caisse_sel["nom"] = nom
+        liste_caisse_article.value = nom
+        liste_caisse_sugg.controls.clear()
+        liste_caisse_sugg.visible = False
+        liste_caisse_qty.value = "1"
+        page.update()
+        _run_task(liste_caisse_qty.focus)
+
+    def _caisse_search(e=None):
+        # Le plus proche d'abord : exact, puis "commence par", puis
+        # "contient" (comme la webapp).
+        _caisse_sel["nom"] = None
+        q = _caisse_norm(liste_caisse_article.value)
+        found = sorted(
+            (n for n in _caisse_articles if q and q in _caisse_norm(n)),
+            key=lambda n: (_caisse_norm(n) != q,
+                           not _caisse_norm(n).startswith(q)))[:30]
+        liste_caisse_sugg.controls = [
+            ft.Container(
+                ft.Text(f"{n} — {_caisse_articles[n]:.2f} €"
+                        .replace(".", ","), color=WHITE,
+                        size=CONSTANTS.TEXT_SM),
+                padding=ft.Padding(10, 6, 10, 6), border_radius=8,
+                bgcolor=ft.Colors.with_opacity(
+                    0.18, SURFACE_ACCENT["liste"]),
+                ink=True, data=n, on_click=lambda e: _caisse_pick(
+                    e.control.data))
+            for n in found]
+        liste_caisse_sugg.height = min(240, 38 * len(found))
+        liste_caisse_sugg.visible = bool(found)
+        liste_caisse_sugg.update()
+
+    def _caisse_submit(e=None):
+        # Entrée dans la recherche : 1re proposition.
+        if liste_caisse_sugg.controls:
+            _caisse_pick(liste_caisse_sugg.controls[0].data)
+
+    def _caisse_add(e=None):
+        nom = _caisse_sel["nom"] or next(
+            (n for n in _caisse_articles if _caisse_norm(n)
+             == _caisse_norm(liste_caisse_article.value)), None)
+        qty = _caisse_qty()
         if nom not in _caisse_articles:
             return
+        _caisse_sel["nom"] = None
         _caisse_ticket.append([nom, qty])
         lines, total = _caisse_lines()
         fields = liste_quick["fields"]
@@ -6395,20 +6447,26 @@ def main(page: ft.Page):
         liste_caisse_lines.value = "\n".join(lines)
         if "total" in fields:
             fields["total"].value = f"{total:.2f}".replace(".", ",")
-        liste_caisse_article.value = None
+        liste_caisse_article.value = ""
         liste_caisse_qty.value = "1"
+        liste_caisse_sugg.controls.clear()
+        liste_caisse_sugg.visible = False
         page.update()
+        _run_task(liste_caisse_article.focus)
 
-    liste_caisse_article = ft.Dropdown(
+    _caisse_sel = {"nom": None}
+    liste_caisse_article = ft.TextField(
         hint_text="Article", dense=True, bgcolor=DARK, color=WHITE,
-        editable=True, enable_filter=True, menu_height=400, expand=2,
-        options=[ft.DropdownOption(n) for n in _caisse_articles])
-    liste_caisse_article.on_select = (
-        lambda e: _run_task(liste_caisse_qty.focus))
+        text_size=CONSTANTS.TEXT_SM, expand=2,
+        border=CONSTANTS.input_border(GREY),
+        prefix_icon=ft.Icons.SEARCH, on_change=_caisse_search,
+        on_submit=_caisse_submit)
+    liste_caisse_sugg = ft.ListView(spacing=4, visible=False)
     liste_caisse_lines = ft.Text("", color=WHITE, size=CONSTANTS.TEXT_SM)
     liste_caisse_qty = ft.TextField(
         value="1", width=60, dense=True, bgcolor=DARK, color=WHITE,
         text_size=CONSTANTS.TEXT_SM, on_submit=_caisse_add,
+        text_align=ft.TextAlign.CENTER,
         keyboard_type=ft.KeyboardType.NUMBER)
 
     def _liste_quick_build():
@@ -6455,9 +6513,17 @@ def main(page: ft.Page):
         if os.path.basename(_liste_file["path"] or "").lstrip(".") == (
                 "liste-caisse.json") and _caisse_articles:
             liste_quick_add_row.content = ft.Column([
-                ft.Row([liste_caisse_article, liste_caisse_qty,
+                ft.Row([liste_caisse_article,
+                        ft.IconButton(ft.Icons.REMOVE, icon_color=WHITE,
+                                      tooltip="Moins",
+                                      on_click=lambda e: _caisse_step(-1)),
+                        liste_caisse_qty,
+                        ft.IconButton(ft.Icons.ADD, icon_color=WHITE,
+                                      tooltip="Plus",
+                                      on_click=lambda e: _caisse_step(1)),
                         ft.Button("Ajouter", icon=ft.Icons.ADD,
                                   on_click=_caisse_add)], spacing=6),
+                liste_caisse_sugg,
                 liste_caisse_lines,
                 liste_quick_add_row.content], spacing=6)
             # Description = lignes du ticket, plus de saisie à la main.

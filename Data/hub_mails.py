@@ -798,12 +798,7 @@ def build(ui):
             refill(b, True)
 
         def _sms(row):
-            phone = re.sub(r"[^\d+]", "", row.get("telephone") or "")
-            p = row.get("prix")
-            prix = ("\nCela fera " + f"{p:g}".replace(".", ",") + " €."
-                    if isinstance(p, (int, float)) and p else "")
-            webbrowser.open(f"sms:{phone}&body="
-                            + urllib.parse.quote(READY.format(prix=prix)))
+            sms_client(row)
             _prevenu(row)
 
         def _wait_line(row):
@@ -1008,6 +1003,17 @@ def build(ui):
                   text=READY.format(prix=prix),
                   text_tu=READY_TU.format(prix=prix), on_sent=on_sent)
 
+    def sms_client(row):
+        """SMS « commande prête » (appli SMS du système)."""
+        phone = re.sub(r"[^\d+]", "", row.get("telephone") or "")
+        if not phone:
+            return
+        p = row.get("prix")
+        prix = ("\nCela fera " + f"{p:g}".replace(".", ",") + " €."
+                if isinstance(p, (int, float)) and p else "")
+        webbrowser.open(f"sms:{phone}&body="
+                        + urllib.parse.quote(READY.format(prix=prix)))
+
     def new_mail(to_addr="", files=()):
         # Rédaction ouverte dans le bandeau : on y joint les fichiers
         # au lieu d'ouvrir un nouveau mail (retour user).
@@ -1021,6 +1027,7 @@ def build(ui):
         open_mail(to=to_addr, files=files)
 
     hooks.update({"notify_client": notify_client,
+                  "sms_client": sms_client,
                   "new_mail": new_mail,
                   "briefing_surface": briefing_surface,
                   "briefing_view": briefing_view,

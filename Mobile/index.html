@@ -231,6 +231,13 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .chip { flex: none; border: 1px solid var(--grey); border-radius: 8px;
   padding: 5px 12px; font-size: 14px; background: none; color: var(--text);
   font-weight: 400; }
+.chip.on { background: var(--k); border-color: var(--k); color: #1a1c20;
+  font-weight: 600; }
+.lpick { padding: 6px 4px; scrollbar-width: none; }
+.lpick::-webkit-scrollbar { display: none; }
+.lpick .chip:not(.on) {
+  border-color: color-mix(in srgb, var(--k) 60%, transparent);
+  color: color-mix(in srgb, var(--k) 55%, #fff); }
 .news { display: flex; gap: 10px; }
 .news img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px;
   flex: none; }
@@ -310,14 +317,15 @@ const C = {blue: "#5CC8FF", violet: "#C59BFF", green: "#5FD38D",
   grey: "#9399A6", yg: "#B5D867", mint: "#6FF0D8", bd: "#7A9CFF"};
 const ETATS = [["À faire", C.blue], ["En cours / en attente", C.violet],
   ["A commander", C.yellow], ["Commandé", C.orange], ["Terminé", C.green]];
+// Ordre du Hub : Projet, Payé, Prévenir.
 const FLAGS = [
+  ["Projet ?", [["Pas de projet", C.grey], ["Faire projet", C.blue],
+    ["Projet envoyé", C.yellow], ["Projet validé", C.violet],
+    ["Fichiers prêts", C.violet]]],
   ["Payé ?", [["Non payé", C.red], ["Payé", C.green]]],
   ["Prévenir ?", [["Viendra d'office", C.pink],
     ["Appeler quand prêt", C.blue], ["Pas de messagerie", C.orange],
-    ["Prévenu", C.green]]],
-  ["Projet ?", [["Pas de projet", C.grey], ["Faire projet", C.blue],
-    ["Projet envoyé", C.yellow], ["Projet validé", C.violet],
-    ["Fichiers prêts", C.violet]]]];
+    ["Prévenu", C.green]]]];
 // Ordre arc-en-ciel (retour user).
 const LIST_COLORS = [C.blue, C.yellow, C.violet, C.mint, C.orange, C.bd,
   C.yg, C.pink, C.green, C.red];
@@ -336,7 +344,7 @@ const TABS = [["home", "home", "Briefing"],
 const S = {tab: "home", open: null, q: "", tasks: [], agenda: [],
   status: "", lists: null, base: {}, listKind: "liste", lastcat: {},
   images: null, shown: 60, picked: new Set(), sources: [], prompt: "",
-  model: "gemini", format: "1:1", quality: "1K", count: 1, refine: true,
+  model: "gemini", format: "Auto", quality: "1K", count: 1, refine: true,
   busy: false, iaStatus: "", briefing: null, news: null, newsCat: null};
 // Messages d'état : progression dans la ligne d'état, le reste en toast.
 let statusText = "";
@@ -644,7 +652,9 @@ function mailFiles(id) {
 }
 
 async function dropMail(m) {
-  S.briefing.mails = S.briefing.mails.filter(x => x !== m);
+  S.briefing.mails = S.briefing.mails.filter(x =>
+    x.message_id !== m.message_id);
+  m.done = true;
   closeSheet(); render();
   await api("/api/mail", {action: "done", id: m.message_id});
 }
@@ -653,7 +663,28 @@ function replyMail(m) {
   const ignore = h("button", {class: "btn out ok", onclick: () => dropMail(m)},
     ic("done"), " OK");
   mailSheet({reply: m, extra: [ignore], onSent: () => {
-    S.briefing.mails = S.briefing.mails.filter(x => x !== m); }});
+    m.done = m.replied = true;
+    S.briefing.mails = S.briefing.mails.filter(x =>
+      x.message_id !== m.message_id); }});
+}
+
+// Tous les mails récents (comme Hub), pour le filtre « À traiter ».
+async function loadRecentMails() {
+  try { S.recentMails = (await api("/api/mail", {action: "recent",
+    limit: 80})).ok; }
+  catch (e) { toast("Mails : " + e.message, "err"); }
+  if (S.tab === "home") render();
+}
+
+// Rafraîchir : relève la boîte tout de suite (sinon toutes les 15 min).
+async function fetchMails() {
+  if (S.mailFetch) return;
+  S.mailFetch = true; render();
+  try { await api("/api/mail", {action: "fetch"}); }
+  catch (e) { toast("Relève : " + e.message, "err"); }
+  S.mailFetch = false;
+  await Promise.allSettled([loadHome(),
+    S.mailAll ? loadRecentMails() : null]);
 }
 
 // Tâche préremplie d'après un mail (comme Hub : hub_mails.mail_to_task).
@@ -926,18 +957,17 @@ function taskDetails(row) {
     title.style.height = title.scrollHeight + 2 + "px"; };
   title.addEventListener("input", fit);
   requestAnimationFrame(fit);
+  // Ordre du Hub : Demande, Deadline, Tél, Mail, Prix, État, Projet,
+  // Payé, Prévenir, Créé le, Fichiers, Notes.
   const info = [...field("Deadline", "date:Deadline:start", "date"),
     ...field("Téléphone", "Téléphone", "tel"),
     ...field("E-mail", "E-mail", "email"),
-    ...field("Prix", "Prix", "number"),
-    row["Créé le"] ? h("div", {class: "muted"},
-      "Créé le : " + row["Créé le"]) : null];
+    ...field("Prix", "Prix", "number")];
   const flags = FLAGS.flatMap(([prop, opts]) => [
     h("div", {class: "label"}, prop),
     seg(opts.map(([v, c]) => [v, v, c]), row[prop] || opts[0][0],
       v => { setProps(row, {[prop]: v}); taskDetails(row); }, true)]);
   openSheet([title, ...info,
-    ...flags, filesBox(row), notesBox(row, true),
     h("div", {class: "label"}, "État"),
     seg(ETATS.map(([e, c]) => [e, e, c]), row.Etat || "À faire", e => {
       closeSheet(); S.open = e;
@@ -945,6 +975,12 @@ function taskDetails(row) {
       setProps(row, {Etat: e});
       if (e === "Terminé") notifyClient(row);
     }, true),
+    ...flags,
+    row["Créé le"] ? h("div", {class: "muted"},
+      "Créé le : " + row["Créé le"]) : null,
+    filesBox(row), notesBox(row, true),
+    h("button", {class: "btn out nav2", onclick: () => taskToList(row)},
+      ic("playlist_add"), " Ajouter à la Liste"),
     h("div", {class: "row", style: {flexWrap: "nowrap"}},
       h("button", {class: "btn out red", title: "Supprimer",
       onclick: () => deleteTask(row)}, ic("delete")),
@@ -952,6 +988,25 @@ function taskDetails(row) {
       row["E-mail"] || row["Téléphone"] ? h("button", {class: "btn mailk",
         onclick: () => notifyClient(row), title: "Mail"},
         ic("mail")) : null)]);
+}
+
+// Demande de la tâche → nouvelle ligne de la liste « À faire »,
+// dans la dernière catégorie utilisée (comme Hub).
+async function taskToList(row) {
+  const text = String(row.Demande || "").trim();
+  if (!text) return;
+  if (!S.lists) await loadLists();
+  if (!S.lists) return;
+  const rows = S.lists.liste = S.lists.liste || [];
+  const cats = rows.map(catOf).filter(Boolean);
+  const last = S.lastcat.liste;
+  const category = cats.includes(last) ? last : cats[cats.length - 1] || "";
+  const r = {"tâche": text, fait: "False"};
+  if (category) r["catégorie"] = category;
+  const at = rows.findIndex(x => category && catOf(x) === category);
+  rows.splice(Math.max(at, 0), 0, r);
+  if (await saveList("liste", category))
+    toast("Ajouté à la Liste" + (category ? " · " + category : ""), "ok");
 }
 
 // ── Agenda ───────────────────────────────────────────────────────────
@@ -1038,6 +1093,7 @@ function newEvent(ev) {
     catch (e) { S.status = "Erreur : " + e.message; render(); }
   };
   const del = async () => {
+    if (!confirm("Supprimer ce rendez-vous ?")) return;
     closeSheet(); S.agenda = S.agenda.filter(e => e !== ev); render();
     try { await api("/api/delevent", {id: pageId(row)}); }
     catch (e) { S.status = "Erreur : " + e.message; refresh(); }
@@ -1049,9 +1105,15 @@ function newEvent(ev) {
     f.tel, f.mail, extraBox, f.notes,
     h("div", {class: "row"}, h("button", {class: "ok", onclick: ok}, ic("check"),
       ev ? " Enregistrer" : " Créer"), ev ? callBtn(row) : null,
-      ev ? h("button", {class: "tk", onclick: () => { closeSheet(); newTask({
-        demande: f.nom.value, telephone: f.tel.value, email: f.mail.value,
-        notes: f.notes.value}); }}, ic("add_task")) : null,
+      // Tâche préremplie comme Hub (hub_agenda) : Studio / Reportage.
+      ev && ["Studio", "Reportage"].includes(source) ? h("button", {
+        class: "tk", title: "Créer une tâche", onclick: () => {
+          closeSheet(); newTask({
+            demande: `${source} ${f.nom.value.trim()}`,
+            prevenir: "Appeler quand prêt",
+            telephone: f.tel.value.trim(), email: f.mail.value.trim(),
+            notes: f.notes.disabled ? "" : f.notes.value.trim()}); }},
+        ic("add_task")) : null,
       ev ? h("button", {class: "btn out red", onclick: del}, ic("delete"),
         " Supprimer") : null)]);
 }
@@ -1059,6 +1121,13 @@ function newEvent(ev) {
 function viewAgenda() {
   const today = new Date().toLocaleDateString("sv");
   const isPast = e => e[1] !== "Tâche" && e[0].slice(0, 10) < today;
+  // Passés ou terminés : estompés (comme Hub). Heure : 1 h de marge.
+  const now = Date.now();
+  const faded = (start, source, row) =>
+    ["Terminé", "Prêt"].includes(row["État"] || row.Etat) ||
+    source !== "Tâche" && (start.length > 10
+      ? new Date(start).getTime() + 36e5 < now
+      : start.slice(0, 10) < today);
   const out = [h("div", {class: "row", style: {justifyContent: "flex-end"}},
     h("button", {class: S.showPast ? "agk" : "btn out agk", onclick: () => {
       S.showPast = !S.showPast; render(); }}, ic("history"), " Passés"),
@@ -1075,7 +1144,8 @@ function viewAgenda() {
     const title = row.Nom || row.Demande || "—";
     const bits = [source, row.Objets && row.Objets.join(", "),
       row["État"] || row.Etat, row["Téléphone"]].filter(Boolean);
-    out.push(h("div", {class: "event", onclick: () => source === "Tâche" ?
+    out.push(h("div", {class: "event", style: faded(start, source, row) ?
+      {opacity: .45} : null, onclick: () => source === "Tâche" ?
       taskDetails(row) : newEvent([start, source, color, row])},
       h("i", {style: {background: color}}),
       h("div", {}, h("div", {style: {fontSize: "16px"}},
@@ -1106,8 +1176,10 @@ async function saveList(name, category) {
     S.lists[name] = d.rows;
     S.base[name] = structuredClone(d.rows);
     if (category) S.lastcat[name] = category;
-  } catch (e) { S.status = "Pas enregistré : " + e.message; }
+  } catch (e) { S.status = "Pas enregistré : " + e.message; render();
+    return false; }
   render();
+  return true;
 }
 
 const LIST_EXTRA = {participe: ["Oui", "Viendra", "Non", "A contacter"],
@@ -1120,17 +1192,38 @@ const NOEL_SLOTS = ["9h30", "10h00", "10h30", "11h00", "11h30", "12h00",
   "13h30", "14h00", "14h30", "15h00", "15h30", "16h00", "16h30"];
 const LIST_CATS = {"liste-noel": NOEL_SLOTS};
 const catOf = r => String(r["catégorie"] || "").trim();
-const isDone = r => ["true", "1"].includes(String(r.fait).toLowerCase());
+const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+const isDone = r => ["true", "1", "oui", "x"].includes(
+  String(r.fait ?? "").trim().toLowerCase());
 
 function viewLists() {
   const name = S.listKind;
-  const pick = h("select", {style: {width: "100%"}, onchange: e => {
-    S.listKind = e.target.value; render(); }},
+  // Choix de la liste : pastilles défilantes, la position est gardée.
+  const pick = h("div", {class: "chips lpick",
+    onscroll: e => { S.listScroll = e.target.scrollLeft; }},
     ...(S.listes || [["liste", "À faire"], ["prix", "Impression"]]).map(
-      ([v, t]) => h("option", {value: v, selected: v === name}, t)));
-  const out = [pick];
+      ([v, t], i) => h("button", {class: "chip" + (v === name ? " on" : ""),
+        style: {"--k": LIST_COLORS[i % LIST_COLORS.length]},
+        onclick: e => { S.listKind = v; S.listQ = "";
+          S.listScroll = e.currentTarget.parentNode.scrollLeft;
+          render(); }}, t)));
+  requestAnimationFrame(() => { pick.scrollLeft = S.listScroll || 0; });
+  const search = h("input", {type: "search", id: "listq",
+    placeholder: "🔍 Rechercher", value: S.listQ || ""});
+  search.oninput = () => {
+    S.listQ = search.value; render();
+    const el = $("#listq"); el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  };
+  const clear = S.listQ ? h("button", {class: "icon", title: "Effacer",
+    onclick: () => { S.listQ = ""; render(); }}, ic("close")) : null;
+  const out = [pick, h("div", {class: "row", style: {flexWrap: "nowrap",
+    alignItems: "center"}}, search, clear)];
   if (!S.lists) return [...out, loading()];
   const rows = S.lists[name] || [];
+  // Recherche sur toutes les colonnes ; tiroirs tous ouverts.
+  const q = fold(S.listQ).trim();
+  const match = r => !q || fold(Object.values(r).join(" ")).includes(q);
   // Colonnes à peu de valeurs répétées : menu de choix direct (comme Hub).
   const choices = {};
   const keys = [...new Set([...(LIST_SCHEMA[name] || []),
@@ -1150,7 +1243,7 @@ function viewLists() {
       S.sorting = !S.sorting; render(); }}, ic("swap_vert"), " Ordre")));
   const cats = [...new Set(rows.map(catOf))];
   // Mode « Ordre » : flèches pour monter / descendre lignes et catégories.
-  const arrows = move => S.sorting ? [
+  const arrows = move => S.sorting && !q ? [
     h("button", {class: "icon", onclick: e => { e.stopPropagation();
       move(-1); }}, ic("arrow_upward")),
     h("button", {class: "icon", onclick: e => { e.stopPropagation();
@@ -1199,7 +1292,10 @@ function viewLists() {
   const drawers = cats.length > 1;
   S.openCats = S.openCats || {};
   cats.forEach((cat, i) => {
-    const key = name + "\u0000" + cat, open = !drawers || S.openCats[key];
+    const hits = rows.filter(r => catOf(r) === cat && match(r));
+    if (q && !hits.length) return;
+    const key = name + "\u0000" + cat,
+      open = !drawers || q || S.openCats[key];
     // Fond teinté foncé + trait plein, comme le Hub (retour user).
     const c = LIST_COLORS[i % LIST_COLORS.length];
     out.push(h("div", {class: "cat", style: {"--k": c,
@@ -1207,7 +1303,7 @@ function viewLists() {
       borderBottom: `3px solid ${c}`, borderRadius: "6px 6px 0 0",
       color: c, display: "flex",
       alignItems: "center", cursor: drawers ? "pointer" : ""},
-      onclick: () => { if (!drawers) return;
+      onclick: () => { if (!drawers || q) return;
         // Une seule catégorie ouverte à la fois (comme Hub).
         const was = S.openCats[key];
         for (const k in S.openCats)
@@ -1221,11 +1317,11 @@ function viewLists() {
       h("span", {style: {flex: 1}}, cat || "Sans catégorie"),
       h("b", {style: {background: c, color: "#1a1c20", borderRadius: "10px",
         padding: "1px 8px", fontSize: "12px", marginLeft: "6px"}},
-        rows.filter(r => catOf(r) === cat).length),
+        hits.length),
       ...arrows(d => moveCat(cat, d))));
     if (!open) return;
     const n0 = out.length;
-    for (const r of rows.filter(r => catOf(r) === cat)) {
+    for (const r of hits) {
       if (name === "liste") {
         const done = isDone(r);
         const box = h("input", {type: "checkbox", checked: done,
@@ -1268,6 +1364,8 @@ function viewLists() {
       out.slice(n0).forEach((el, i) => { el.classList.add("rise");
         el.style.setProperty("--i", i); });
   });
+  if (q && !rows.some(match))
+    out.push(h("div", {class: "muted"}, "Aucun résultat"));
   return out;
 }
 
@@ -1381,13 +1479,16 @@ function listEdit(name, row) {
     const category = caisse ? (row ? catOf(row) :
       now.toLocaleDateString("fr-BE", {day: "2-digit", month: "2-digit",
         year: "numeric"})) : !cats.length ? "" :
-      cat.value === NEW_CAT ? newCat.value.trim() : cat.value;
+      cat.value === NEW_CAT ? cap(newCat.value.trim()) : cat.value;
     if (caisse && /^\d+([.,]\d+)?$/.test(fields.total.value.trim()))
       fields.total.value = fields.total.value.trim() + " €";
     if (caisse && !row && !fields.heure.value)
       fields.heure.value = now.toTimeString().slice(0, 5);
     if (cats.length && !category) {
       err.textContent = "Catégorie obligatoire"; return; }
+    // Premier champ obligatoire : pas de ligne vide.
+    if (!first.value.trim()) {
+      err.textContent = cap(cols[0]) + " obligatoire"; return; }
     const target = row || {};
     if (category) target["catégorie"] = category;
     for (const [c, f] of Object.entries(fields)) target[c] = f.value;
@@ -1398,8 +1499,9 @@ function listEdit(name, row) {
     closeSheet();
     saveList(name, category);
   };
-  const del = () => { rows.splice(rows.indexOf(row), 1); closeSheet();
-    saveList(name); };
+  const del = () => {
+    if (!confirm("Supprimer cette ligne ?")) return;
+    rows.splice(rows.indexOf(row), 1); closeSheet(); saveList(name); };
   openSheet([h("div", {class: "row", style: {flexWrap: "nowrap"}}, cat,
     first), newCat, ...(artBox ? [artBox] : []),
     ...Object.values(fields).slice(1), err,
@@ -1529,7 +1631,8 @@ function viewImage() {
       seg([["gemini", "Gemini", C.blue], ["muse", "Muse", C.pink]],
         S.model, set("model")),
       h("div", {class: "muted"}, "Format"),
-      seg([["1:1", "Carré"], ["2:3", "Portrait"], ["3:2", "Paysage"]]
+      seg([["Auto", "Auto"], ["1:1", "Carré"], ["2:3", "Portrait"],
+        ["3:2", "Paysage"]]
         .map(([v, l]) => [v, l, C.violet]), S.format, set("format")),
       ...(muse ? [] : [h("div", {class: "muted"}, "Qualité"),
         seg(["1K", "2K", "4K"].map(q => [q, q, C.green]), S.quality,
@@ -1548,13 +1651,27 @@ function viewImage() {
     pane("var(--blue)", "photo_library", "Galerie", ...viewGallery())];
 }
 
+// Format « Auto » : celui de la 1re photo jointe, sinon carré (comme
+// Hub, le générateur ramène au ratio le plus proche).
+function aspectOf() {
+  if (S.format !== "Auto") return S.format;
+  if (!S.sources.length) return "1:1";
+  return new Promise(ok => {
+    const im = new Image();
+    im.onload = () => ok(im.naturalWidth && im.naturalHeight ?
+      `${im.naturalWidth}:${im.naturalHeight}` : "1:1");
+    im.onerror = () => ok("1:1");
+    im.src = imgUrl(S.sources[0], 360);
+  });
+}
+
 async function generate() {
   const text = S.prompt.trim();
   if (!text || S.busy) return;
   S.busy = true; S.iaStatus = "…"; render();
   try {
     const {id} = await api("/api/generate", {prompt: text,
-      sources: S.sources, model: S.model, format: S.format,
+      sources: S.sources, model: S.model, format: await aspectOf(),
       quality: S.quality, count: S.count, refine: S.refine});
     for (;;) {
       await new Promise(r => setTimeout(r, 2000));
@@ -1721,21 +1838,53 @@ function viewHome() {
     }
   }
   // Mails qui attendent une réponse : rédaction à la demande, envoi validé.
-  const mails = (S.briefing && S.briefing.mails) || [];
-  out.push(glass(mails.length ? `Mails · ${mails.length}` : "Mails",
+  // « À traiter » (par défaut) : mails en attente ; sinon tous les
+  // récents, à traiter en bleu, répondus en vert, retirés en gris.
+  const todo = (S.briefing && S.briefing.mails) || [];
+  const all = !!S.mailAll;
+  const mails = all ? S.recentMails || [] : todo;
+  out.push(glass(todo.length ? `Mails · ${todo.length}` : "Mails",
     "+ Nouveau", newMail, h("input", {type: "search", enterkeyhint: "search",
       placeholder: "🔍 Rechercher un mail", style: {width: "100%"},
       onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) {
         e.target.blur(); searchMails(e.target.value.trim()); } }}),
-    ...mails.map(m => h("div", {class: "slot",
-      onclick: () => replyMail(m)},
-      h("i", {class: "bar2", style: {background: C.blue}}),
-      h("div", {class: "tx"}, m.name || m.from,
-        m.files_id ? [" ", ic("attach_file")] : null,
-        h("div", {class: "muted"}, (m.date ? mailDate(m.date) + " · " : "")
-          + (m.summary || m.subject))),
-      h("span", {class: "ms", style: {padding: "4px", cursor: "pointer"},
-        onclick: e => { e.stopPropagation(); dropMail(m); }}, "close")))));
+    h("div", {class: "row", style: {flexWrap: "nowrap"}},
+      h("button", {class: "btn out mailk" + (all ? "" : " on"),
+        onclick: () => { S.mailAll = !all;
+          if (S.mailAll) loadRecentMails(); render(); }},
+        ic("mark_email_unread"), " À traiter"),
+      h("button", {class: "btn out mailk", disabled: !!S.mailFetch,
+        onclick: fetchMails}, ic(S.mailFetch ? "hourglass_top" : "refresh"),
+        S.mailFetch ? " Relève…" : " Rafraîchir")),
+    all && !S.recentMails ? loading() : null,
+    ...mails.map(m => {
+      const open = !m.done;
+      const col = open ? C.blue : m.replied ? C.green : C.grey;
+      return h("div", {class: "slot", onclick: () => open ? replyMail(m)
+        : mailSheet({reply: m})},
+        h("i", {class: "bar2", style: {background: col}}),
+        h("div", {class: "tx", style: open ? null : {color: C.grey}},
+          m.name || m.from, m.files_id ? [" ", ic("attach_file")] : null,
+          h("div", {class: "muted"}, (m.date ? mailDate(m.date) + " · " : "")
+            + (m.summary || m.subject || ""))),
+        open ? h("span", {class: "ms", style: {padding: "4px",
+          cursor: "pointer"}, onclick: e => { e.stopPropagation();
+            dropMail(m); }}, "close") : null);
+    })));
+  // Le matin, comme Hub : ce qui part aujourd'hui et ce qui est prêt.
+  const live = (S.tasks || []).filter(r => r.Etat !== "Terminé");
+  const urgent = live.filter(r =>
+    (r["date:Deadline:start"] || "9").slice(0, 10) <= todayIso);
+  const ready = live.filter(r => r["Projet ?"] === "Fichiers prêts");
+  for (const [title, col, lst] of [["Pour aujourd'hui", C.pink, urgent],
+      ["Fichiers prêts", C.bd, ready]])
+    if (lst.length) out.push(glass(`${title} · ${lst.length}`, null, null,
+      ...lst.slice(0, 8).map(r => h("div", {class: "slot",
+        onclick: () => taskDetails(r)},
+        h("i", {class: "bar2", style: {background: col}}),
+        h("div", {class: "tx"}, r.Demande || "(sans titre)",
+          r["date:Deadline:start"] ? h("div", {class: "muted"},
+            dayLabel(r["date:Deadline:start"])) : null)))));
   // Terminées mais client pas encore prévenu : SMS / appel / mail.
   const waiting = (S.tasks || []).filter(r => r.Etat === "Terminé" &&
     !["Prévenu", "Viendra d'office"].includes(r["Prévenir ?"]));

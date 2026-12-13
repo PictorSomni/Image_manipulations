@@ -675,6 +675,12 @@ def build(ui):
             threading.Thread(target=_work, daemon=True).start()
 
         def _delete(e):
+            ui_helpers.confirm_dialog(
+                page, "Supprimer ce rendez-vous ?", _do_delete,
+                {"white": WHITE}, confirm_label="Supprimer",
+                confirm_color=RED)
+
+        def _do_delete():
             # Corbeille Notion (récupérable 30 jours), comme les tâches.
             _close()
             agenda_state["events"].remove(ev)

@@ -973,6 +973,8 @@ class Handler(BaseHTTPRequestHandler):
                 hub_sync.claude_prompt(data["text"].strip(), mode),
                 skill=hub_sync.mode_skill(mode))})
         if path == "/api/mail":  # Data/mail_reply.py (Hub : hub-sync)
+            if data.get("action") == "fetch":  # relève IMAP (hub-sync)
+                return self._json({"ok": hub_sync.mail("fetch")})
             return self._json({"ok": mail_reply.call(data)})
         if path == "/api/task":
             _set_props(data["id"], data["props"])
@@ -988,7 +990,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/newtask":
             props = {"Demande": data["demande"].strip(), "Etat": "À faire"}
             for key, prop in (("email", "E-mail"),
-                              ("telephone", "Téléphone")):
+                              ("telephone", "Téléphone"),
+                              ("prevenir", "Prévenir ?")):
                 if (data.get(key) or "").strip():
                     props[prop] = data[key].strip()
             page = {"properties": props}
