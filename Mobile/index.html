@@ -2384,6 +2384,17 @@ html.cine #sheet > :is(input, textarea):focus {
 @keyframes laser { to { --la: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
   html.cine :is(input, textarea):focus { animation: none; } }
+/* Cases à cocher : une seule recette partout. Vide = contour clair ;
+   cochée = fond de la couleur de la zone, coche foncée (lisible). */
+input[type=checkbox]:not(#_) { appearance: none; -webkit-appearance: none;
+  width: 22px; height: 22px; margin: 0; flex: none; cursor: pointer;
+  border-radius: 6px; border: 2px solid color-mix(in srgb,
+    var(--k, var(--blue)) 70%, #fff); background: rgba(10, 14, 22, .5);
+  transition: background .15s, border-color .15s, transform .1s; }
+input[type=checkbox]:not(#_):checked { background: var(--k, var(--blue))
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23111418' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+  center / 18px no-repeat; border-color: var(--k, var(--blue)); }
+input[type=checkbox]:not(#_):active { transform: scale(.9); }
 </style>
 <script>
 // Laser : deux taches de lumière (dégradé radial) qui parcourent le
