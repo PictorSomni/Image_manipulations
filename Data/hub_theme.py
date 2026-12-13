@@ -14,9 +14,9 @@ _FILE = CONSTANTS.state_file(".hub_settings.json")
 
 
 def load():
-    """Thème enregistré (Classique si absent ou inconnu)."""
-    name = CONSTANTS.load_json(_FILE, {}).get("theme")
-    return name if name in THEMES else THEMES[0]
+    """Thème de Hub : Mobile seul depuis 2026-12-13 (Classique masqué,
+    code gardé ; rendre le réglage pour le réactiver)."""
+    return "Mobile"
 
 
 def save(name):

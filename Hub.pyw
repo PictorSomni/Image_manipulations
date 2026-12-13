@@ -12107,7 +12107,7 @@ print("[délai dépassé]")
                  for f in fields.values()]
                 + [ft.Column([ft.Text("Thème", size=CONSTANTS.TEXT_SM,
                                       color=LIGHT_GREY), theme_seg],
-                             spacing=4)],
+                             spacing=4, visible=False)],   # Mobile seul
                 tight=True, spacing=CONSTANTS.SPACE_SM),
             actions=[_dlg_btn("Annuler", "cancel", on_click=_cancel),
                      _dlg_btn("Enregistrer", "primary", on_click=_save)])
