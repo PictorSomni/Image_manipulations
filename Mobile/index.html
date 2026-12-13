@@ -2249,22 +2249,12 @@ html.cine #sheet .seg button.on {
   font-weight: 600 !important;
   background: color-mix(in srgb, var(--ka) 10%, rgba(10, 13, 19, .92))
     !important;
-  box-shadow: inset 0 0 16px -4px color-mix(in srgb, var(--ka) 50%, transparent),
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ka) 15%, transparent),
+    inset 0 0 16px -4px color-mix(in srgb, var(--ka) 50%, transparent),
     0 0 10px 0 color-mix(in srgb, var(--ka) 55%, transparent),
     0 3px 8px rgba(0, 0, 0, .45) !important;
-  /* Laser discret, comme les champs, dans la couleur du choix */
-  border: 1px solid transparent !important;
-  background: linear-gradient(
-      color-mix(in srgb, var(--ka) 10%, rgb(10, 13, 19)),
-      color-mix(in srgb, var(--ka) 10%, rgb(10, 13, 19))) padding-box,
-    conic-gradient(from var(--la),
-      color-mix(in srgb, var(--ka) 15%, transparent) 0 4%,
-      color-mix(in srgb, var(--ka) 55%, transparent) 16% 28%,
-      color-mix(in srgb, var(--ka) 15%, transparent) 40% 54%,
-      color-mix(in srgb, var(--ka) 55%, transparent) 66% 78%,
-      color-mix(in srgb, var(--ka) 15%, transparent) 90%) border-box
-    !important;
-  animation: laser 4s linear infinite; }
+  position: relative; border: 0 !important;
+  --lz: var(--ka); --lzo: .55; --lzg: .25; }
 /* Fiche : champs gris plats, trait cyan */
 html.cine #sheet > :is(input, textarea, select, .box) {
   border: 0 !important;
@@ -2302,22 +2292,69 @@ html.cine nav button:not(.on) { opacity: .9;
 /* Champs : fond plus foncé que listes et boutons */
 html.cine :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
   textarea, select) { background-color: rgba(18, 22, 30, .9) !important; }
-/* Champ en cours d'écriture : contour laser tournant (même recette
-   que l'encart de réflexion), fond du champ inchangé. */
-@property --la { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+/* Champ en cours d'écriture : liseré atténué, laser SVG par-dessus */
 html.cine :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
   textarea):focus,
 html.cine #sheet > :is(input, textarea):focus {
-  border: 1px solid transparent !important;
-  background: linear-gradient(rgb(18, 22, 30), rgb(18, 22, 30)) padding-box,
-    conic-gradient(from var(--la),
-      rgba(69, 195, 255, .25) 0 4%, rgba(69, 195, 255, .7) 16% 28%,
-      rgba(69, 195, 255, .25) 40% 54%, rgba(69, 195, 255, .7) 66% 78%,
-      rgba(69, 195, 255, .25) 90%) border-box !important;
-  animation: laser 4s linear infinite; outline: none; }
-@keyframes laser { to { --la: 360deg; } }
-@media (prefers-reduced-motion: reduce) {
-  html.cine :is(input, textarea):focus { animation: none; } }
+  border: 1px solid rgba(69, 195, 255, .25) !important; outline: none; }
+/* Laser : deux faisceaux SVG qui parcourent le contour à vitesse
+   constante (périmètre normalisé à 100), quelle que soit la forme. */
+svg.lz { position: absolute; left: 0; top: 0; pointer-events: none;
+  overflow: visible; z-index: 3; }
+svg.lz rect { fill: none; stroke: var(--lz, #45C3FF);
+  stroke-dasharray: 12 38; stroke-linecap: round;
+  animation: lz 4.5s cubic-bezier(.4, .2, .6, .8) infinite; }
+svg.lz .g { stroke-width: 5; filter: blur(3px); opacity: var(--lzg, .4); }
+svg.lz .b { stroke-width: 1.5; opacity: var(--lzo, .7); }
+@keyframes lz { to { stroke-dashoffset: -100; } }
+@media (prefers-reduced-motion: reduce) { svg.lz rect { animation: none; } }
+html:not(.cine) svg.lz, button:not(.on) > svg.lz { display: none; }
 </style>
+<script>
+// Laser sur le contour : SVG enfant (encart, bouton) ou flottant (champ).
+const LZ = (() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = () => { const s = document.createElementNS(NS, "svg");
+    s.setAttribute("class", "lz");
+    s.innerHTML = '<rect class="g" pathLength="100"/>'
+      + '<rect class="b" pathLength="100"/>';
+    return s; };
+  const rad = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+  const fit = (s, w, h, r) => {
+    s.setAttribute("width", w); s.setAttribute("height", h);
+    for (const q of s.children) {
+      q.setAttribute("x", .5); q.setAttribute("y", .5);
+      q.setAttribute("width", Math.max(0, w - 1));
+      q.setAttribute("height", Math.max(0, h - 1));
+      q.setAttribute("rx", r); } };
+  const ro = new ResizeObserver(es => es.forEach(({target: el}) =>
+    el._lz && fit(el._lz, el.offsetWidth, el.offsetHeight, rad(el))));
+  const on = el => { if (!el || el._lz) return;
+    el._lz = mk(); el.append(el._lz); ro.observe(el); };
+  // Champ : pas d'enfant possible, SVG fixe qui suit le champ.
+  const f = mk(); f.style.cssText = "position:fixed;z-index:9999;display:none";
+  document.body.append(f);
+  const FIELD = "input:not([type=checkbox]):not([type=radio])"
+    + ":not([type=range]):not([type=button]):not([type=submit]), textarea";
+  let cur = null;
+  const track = () => { if (!cur) return;
+    const b = cur.getBoundingClientRect();
+    f.style.left = b.left + "px"; f.style.top = b.top + "px";
+    fit(f, b.width, b.height, rad(cur)); requestAnimationFrame(track); };
+  document.addEventListener("focusin", e => {
+    if (!e.target.matches?.(FIELD)) return;
+    cur = e.target; f.style.display = ""; track(); });
+  document.addEventListener("focusout", () => {
+    cur = null; f.style.display = "none"; });
+  // Choix sélectionnés de la fiche, recréés au fil des rendus.
+  let q = 0;
+  new MutationObserver(() => { if (q) return;
+    q = requestAnimationFrame(() => { q = 0;
+      document.querySelectorAll("#sheet .seg button.on").forEach(on); });
+  }).observe(document.body, {childList: true, subtree: true,
+    attributes: true, attributeFilter: ["class"]});
+  return on;
+})();
+</script>
 </body>
 </html>
