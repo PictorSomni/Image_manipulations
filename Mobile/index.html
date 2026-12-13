@@ -911,7 +911,13 @@ function taskDetails(row) {
       const v = inp.value.trim();
       if (v !== String(row[key] ?? "")) setProps(row, {[key]: v});
     };
-    return [h("div", {class: "label"}, label), inp];
+    // Date : bouton pour la retirer (le sélecteur iOS ne sait pas vider).
+    const clr = type === "date" && row[key] ? h("button", {
+      class: "btn out", title: "Retirer",
+      style: {float: "right", padding: "2px 8px", minHeight: 0},
+      onclick: () => { inp.value = ""; clr.remove();
+        setProps(row, {[key]: ""}); }}, ic("close")) : null;
+    return [h("div", {class: "label"}, label, clr), inp];
   };
   const title = h("textarea", {rows: 1, style: {fontSize: "18px",
     fontWeight: 700}}, row.Demande || "");
@@ -2243,11 +2249,22 @@ html.cine #sheet .seg button.on {
   font-weight: 600 !important;
   background: color-mix(in srgb, var(--ka) 10%, rgba(10, 13, 19, .92))
     !important;
-  box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--ka) 60%, transparent),
-    inset 0 0 16px -4px color-mix(in srgb, var(--ka) 50%, transparent),
+  box-shadow: inset 0 0 16px -4px color-mix(in srgb, var(--ka) 50%, transparent),
     0 0 10px 0 color-mix(in srgb, var(--ka) 55%, transparent),
-    0 3px 8px rgba(0, 0, 0, .45) !important; }
+    0 3px 8px rgba(0, 0, 0, .45) !important;
+  /* Laser discret, comme les champs, dans la couleur du choix */
+  border: 1px solid transparent !important;
+  background: linear-gradient(
+      color-mix(in srgb, var(--ka) 10%, rgb(10, 13, 19)),
+      color-mix(in srgb, var(--ka) 10%, rgb(10, 13, 19))) padding-box,
+    conic-gradient(from var(--la),
+      color-mix(in srgb, var(--ka) 25%, transparent) 0 8%,
+      color-mix(in srgb, var(--ka) 85%, transparent) 22%,
+      color-mix(in srgb, var(--ka) 25%, transparent) 38% 58%,
+      color-mix(in srgb, var(--ka) 85%, transparent) 72%,
+      color-mix(in srgb, var(--ka) 25%, transparent) 88%) border-box
+    !important;
+  animation: laser 4s linear infinite; }
 /* Fiche : champs gris plats, trait cyan */
 html.cine #sheet > :is(input, textarea, select, .box) {
   border: 0 !important;
@@ -2256,8 +2273,8 @@ html.cine #sheet > :is(input, textarea, select, .box) {
   box-shadow: none !important; }
 html.cine #sheet > :is(input, textarea, select):focus {
   border-bottom: 3px solid #45C3FF !important; outline: none;
-  box-shadow: inset 0 0 24px -8px rgba(69, 195, 255, .5),
-    0 0 20px 0 #45C3FF !important; }
+  box-shadow: inset 0 0 20px -8px rgba(69, 195, 255, .3),
+    0 0 12px 0 rgba(69, 195, 255, .45) !important; }
 /* Trait de couleur : même largeur partout */
 html.cine .m.text:not(.tool) { border-left: var(--bar) solid var(--k); }
 html.cine .m.tool { border-left: 0; }
