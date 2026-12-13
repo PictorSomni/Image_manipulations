@@ -210,7 +210,7 @@ def _hover_glow(e):
             k = GLOW_BLUE
         glow = ft.BoxShadow(blur_radius=14, spread_radius=0,
                             color=ft.Colors.with_opacity(
-                                0.9, "#" + k.lstrip("#")[-6:]))
+                                0.35, "#" + k.lstrip("#")[-6:]))
         _GLOW[id(c)] = (glow, c.shadow)
         c.shadow = glow
     elif glow is not None and c.shadow is glow:
