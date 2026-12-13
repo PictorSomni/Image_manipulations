@@ -968,6 +968,21 @@ html.cine #sheet > :is(input, textarea):focus {
       rgba(69, 195, 255, .8), transparent) border-box,
     linear-gradient(rgba(69, 195, 255, .25), rgba(69, 195, 255, .25)) border-box !important;
   outline: none; }
+/* Champ de Charles : laser violet, aurore violette qui monte. */
+html.cine footer textarea:focus {
+  background: linear-gradient(rgb(18, 22, 30), rgb(18, 22, 30)) padding-box,
+    radial-gradient(circle var(--lr, 40px) at var(--lx, 0) var(--ly, 0),
+      rgba(196, 155, 255, .9), transparent) border-box,
+    radial-gradient(circle var(--lr, 40px) at var(--lx2, 0) var(--ly2, 0),
+      rgba(196, 155, 255, .9), transparent) border-box,
+    linear-gradient(rgba(196, 155, 255, .3), rgba(196, 155, 255, .3))
+      border-box !important; }
+html.cine footer { transition: box-shadow .5s ease; }
+html.cine footer:focus-within {
+  box-shadow: inset 0 0 0 1px rgba(196, 155, 255, .5),
+    inset 0 0 30px -8px rgba(196, 155, 255, .4),
+    0 -30px 70px -10px rgba(196, 155, 255, .55),
+    0 -8px 30px -4px rgba(150, 100, 255, .45) !important; }
 @media (prefers-reduced-motion: reduce) {
   html.cine :is(input, textarea):focus { animation: none; } }
 </style>
