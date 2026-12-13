@@ -467,6 +467,9 @@ def build(ui):
             color=WHITE, disabled=cached_notes is None)
         content_loaded = {"original": cached_notes}
         files_row = _kanban_files_row(row["page_id"], read_only=bool(trash))
+        for f in (demande_field, deadline_field, telephone_field,
+                  email_field, prix_field, content_field):
+            ui_helpers.sheet_field(f)
 
         def _live_fields():
             # Prix/e-mail tapés mais pas encore enregistrés (retour user).

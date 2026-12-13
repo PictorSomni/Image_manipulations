@@ -548,30 +548,43 @@ def seg_cells(labels, width=None):
             for lbl in labels]
 
 
+def sheet_field(field):
+    """Champ de fiche comme Hub mobile : fond presque noir, liseré bleu
+    discret en bas, libellé gris au-dessus."""
+    field.bgcolor = "#12161D"
+    field.filled = True
+    field.border = ft.InputBorder.UNDERLINE
+    field.border_color = "#2C5F80"
+    field.focused_border_color = "#5CC8FF"
+    field.border_radius = 10
+    field.label_style = ft.TextStyle(color="#AEB4BF")
+    return field
+
+
 def seg_paint(btn, cells, colors):
-    """Case active comme la fiche de Hub mobile : fond presque noir à
-    peine teinté, lueur intérieure, halo coloré, texte presque blanc ;
-    les autres transparentes, texte gris clair."""
+    """Comme la fiche de Hub mobile : cases en relief gris bleuté
+    séparées ; l'active en fond sombre teinté, liseré et halo de sa
+    couleur, texte blanc."""
     btn.thumb_color = "#00000000"
+    btn.bgcolor = "#00000000"
+    btn.padding = ft.Padding.all(0)
     for i, c in enumerate(cells):
         on = i == btn.selected_index
         k = colors[i]
-        c.bgcolor = mix(k, "#0A0D13", 0.10) if on else None
-        c.border = (ft.Border.all(1, ft.Colors.with_opacity(0.5, k))
-                    if on else None)
-        c.shadow = ([ft.BoxShadow(blur_radius=12, spread_radius=-4,
-                                  color=ft.Colors.with_opacity(0.5, k),
-                                  blur_style=ft.BlurStyle.INNER),
-                     ft.BoxShadow(blur_radius=10,
-                                  color=ft.Colors.with_opacity(0.55, k)),
-                     ft.BoxShadow(blur_radius=8, offset=ft.Offset(0, 3),
-                                  color=ft.Colors.with_opacity(0.45,
-                                                               "#000000"))]
-                    if on else None)
+        c.bgcolor = mix(k, "#0E1118", 0.18) if on else "#3B4352"
+        c.border = ft.Border.all(1, ft.Colors.with_opacity(0.9, k) if on
+                                 else "#4C5566")
+        c.shadow = ([ft.BoxShadow(blur_radius=12,
+                                  color=ft.Colors.with_opacity(0.5, k)),
+                     ft.BoxShadow(blur_radius=6, offset=ft.Offset(0, 2),
+                                  color="#73000000")] if on else
+                    [ft.BoxShadow(blur_radius=4, offset=ft.Offset(0, 2),
+                                  color="#59000000")])
         c.border_radius = 8
+        c.padding = ft.Padding.symmetric(vertical=10)
         c.animate = ft.Animation(200, ft.AnimationCurve.EASE_OUT)
-        c.content.color = (mix(k, "#FFFFFF", 0.20) if on
-                           else hex_("#C8CDD6"))
+        c.content.color = "#FFFFFF" if on else "#D2D7E0"
+        c.content.size = 13
         c.content.weight = ft.FontWeight.W_600 if on else None
 
 
