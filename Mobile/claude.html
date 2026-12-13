@@ -173,11 +173,12 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
   font-weight: 700; }
 #fv { position: fixed; inset: 0; z-index: 50; display: flex;
   flex-direction: column;
-  /* voile léger : l'aurore animée reste visible derrière */
-  background: rgba(9, 13, 22, .5);
-  backdrop-filter: blur(14px); padding: calc(env(safe-area-inset-top) + 24px)
+  /* pas de voile : la conversation est masquée, le fond reste net */
+  background: none; padding: calc(env(safe-area-inset-top) + 24px)
   10px 10px; animation: msgIn .25s ease-out; }
 #fv.hide { display: none; }
+body:has(#fv:not(.hide)) :is(main, header, footer, nav) {
+  visibility: hidden; }
 .fvbar { display: flex; gap: 8px; margin-bottom: 10px; }
 .fvbar input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px;
   border-radius: 10px; color: #fff; background: rgba(34, 40, 52, .9);
