@@ -1441,9 +1441,9 @@ async function getFile(n, b) {
   const flame = (Fd, x, t) => {
     let f = 0;
     for (const [fr, p, s, q] of Fd)
-      f += Math.pow(.5 + .5 * Math.sin(x * fr + p), 2) *
+      f += Math.pow(.5 + .5 * Math.sin(x * fr + p), 3) *
         (.4 + .6 * (.5 + .5 * Math.sin(t * s + q)));
-    return f / Fd.length;
+    return Math.min(1, f / Fd.length * 2.2);
   };
   const tall = (Wd, x, t) => {  // hauteur propre à chaque zone, 0.3..1
     let h = 0;
@@ -1473,13 +1473,13 @@ async function getFile(n, b) {
     for (let x = 0; x < W; x++) {
       const u = x / (W - 1), lv = lum(CV, WV, x, t), lb = lum(CB, WB, x, t);
       const fv = flame(FV, x, t), fb = flame(FB, x, t);
-      const rv = .2 * tall(HV, x, t) * (.55 + .9 * fv),
-        rb = .16 * tall(HB, x, t) * (.55 + .9 * fb);
+      const rv = .2 * tall(HV, x, t) * (.3 + 1.5 * fv),
+        rb = .16 * tall(HB, x, t) * (.3 + 1.5 * fb);
       const px = u * vw;
       for (let y = 0; y < H; y++) {
         const yy = y / (H - 1), o = (y * W + x) * 4;
-        const v = yy < fy ? lv * (.75 + .5 * fv) * Math.exp(-Math.pow((fy - yy) / rv, 1.3)) : 0;
-        let k = yy * 1 < 1 ? lb * (.75 + .5 * fb) * Math.exp(-Math.pow(yy / rb, 1.3)) : 0;
+        const v = yy < fy ? lv * (.45 + 1 * fv) * Math.exp(-Math.pow((fy - yy) / rv, 1.3)) : 0;
+        let k = yy * 1 < 1 ? lb * (.45 + 1 * fb) * Math.exp(-Math.pow(yy / rb, 1.3)) : 0;
         if (r && bk > .02) {  // halo tout autour, intensité qui varie
           const py = yy * vh;
           const dx = Math.max(r.left - px, 0, px - r.right);
@@ -1492,7 +1492,7 @@ async function getFile(n, b) {
         // couleurs du fond d'écran : violet saturé, bleu ciel, sans blanc
         d[o] = 150 * v + 40 * k; d[o + 1] = 70 * v + 150 * k;
         d[o + 2] = 255 * Math.min(1, v + k);
-        d[o + 3] = Math.min(150, 255 * (v * .6 + k * .55));
+        d[o + 3] = Math.min(185, 255 * (v * .6 + k * .55));
       }
     }
     g.putImageData(img, 0, 0);
