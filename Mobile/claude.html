@@ -17,7 +17,7 @@
   --text: #f4f5f8; --blue: #5CC8FF; --orange: #FFB088; --red: #FF7F8E;
   --green: #5FD38D; --r: 12px; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; height: var(--vvh, 100dvh); background: var(--card);
+html, body { margin: 0; height: 100%; height: 100dvh; background: var(--card);
   color: var(--text); font: 16px -apple-system, system-ui, sans-serif; }
 body { display: flex; flex-direction: column;
   padding-top: calc(32px + env(safe-area-inset-top)); }
@@ -1143,18 +1143,6 @@ html.cine footer:focus-within {
     }
   })(0);
 })();
-</script>
-<script>
-// iOS : la page suit la zone réellement visible (clavier ouvert ou
-// fermé) et revient en haut, sinon bande noire après le clavier.
-if (window.visualViewport) {
-  const vv = visualViewport, fit = () => {
-    document.documentElement.style.setProperty("--vvh", vv.height + "px");
-    if (!vv.offsetTop) window.scrollTo(0, 0);
-  };
-  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit);
-  fit();
-}
 </script>
 </body>
 </html>
