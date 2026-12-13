@@ -772,9 +772,20 @@ html.cine #busy span { color: #BFE6FF;
   text-shadow: 0 0 6px rgba(77, 187, 255, .3); }
 /* Onde radar depuis les points, sur toute la largeur de l'encart */
 #busy { position: relative; min-height: 44px; }
-#busy > svg.lz { position: absolute; z-index: 3; --lzo: 1;
-  --lzg: .6; }
-#busy > svg.lz rect:last-child { stroke: #e8f8ff; }
+/* Laser : deux faisceaux qui tournent sur le contour, sans reflet. */
+@property --la { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+#busy::before { content: ""; position: absolute; inset: 0;
+  border-radius: inherit; pointer-events: none; z-index: 2;
+  background: conic-gradient(from var(--la),
+    transparent 0 4%, #45C3FF 14%, #e8f8ff 18% 26%, #45C3FF 30%,
+    transparent 40% 54%, #45C3FF 64%, #e8f8ff 68% 76%, #45C3FF 80%,
+    transparent 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+#busy::before { padding: 1px; --la: inherit; }
+@keyframes laser { to { --la: 360deg; } }
 
 #busy { overflow: hidden; }
 #busy > :not(canvas) { position: relative; z-index: 1; }
@@ -783,7 +794,7 @@ html.cine #busy span { color: #BFE6FF;
 @keyframes radar { from { scale: 0; opacity: .9; }
   to { scale: 1; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  #busy::before { display: none; } }
+  #busy::before { animation: none; } }
 #busy .bar { display: none; } /* essai : points seuls */
 /* Encart d'attente pleine largeur, aéré, en surimpression + fondu */
 #busy, html.cine #busy { padding: 20px 16px 12px; min-height: 76px;
@@ -941,26 +952,20 @@ html.cine #busy {
     inset 0 0 44px -10px color-mix(in srgb, var(--k) 50%, transparent),
     0 0 40px 0 color-mix(in srgb, var(--k) 65%, transparent),
     0 10px 26px rgba(0, 0, 0, .45) !important; }
-/* Champ en cours d'écriture : liseré atténué, laser SVG par-dessus */
+/* Champ en cours d'écriture : contour laser tournant (même recette
+   que l'encart de réflexion), fond du champ inchangé. */
 html.cine :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
   textarea):focus,
 html.cine #sheet > :is(input, textarea):focus {
-  border: 1px solid rgba(69, 195, 255, .25) !important; outline: none; }
-/* Laser : deux faisceaux SVG qui parcourent le contour à vitesse
-   constante (périmètre normalisé à 100), quelle que soit la forme. */
-svg.lz { position: absolute; left: 0; top: 0; pointer-events: none;
-  overflow: visible; z-index: 3; }
-/* Chaque faisceau = couches centrées de plus en plus courtes et vives :
-   dégradé le long du trait. */
-svg.lz rect { fill: none; stroke: var(--lz, #45C3FF); stroke-width: 1.5;
-  stroke-linecap: round; opacity: calc(var(--a) * var(--lzo, .7));
-  animation: lz 4.5s cubic-bezier(.4, .2, .6, .8) infinite; }
-svg.lz .g { stroke-width: 5; filter: blur(3px);
-  opacity: var(--lzg, .4); }
-@keyframes lz { from { stroke-dashoffset: var(--o); }
-  to { stroke-dashoffset: calc(var(--o) - 100); } }
-@media (prefers-reduced-motion: reduce) { svg.lz rect { animation: none; } }
-html:not(.cine) svg.lz, button:not(.on) > svg.lz { display: none; }
+  border: 1px solid transparent !important;
+  background: linear-gradient(rgb(18, 22, 30), rgb(18, 22, 30)) padding-box,
+    conic-gradient(from var(--la),
+      rgba(69, 195, 255, .25) 0 4%, rgba(69, 195, 255, .7) 16% 28%,
+      rgba(69, 195, 255, .25) 40% 54%, rgba(69, 195, 255, .7) 66% 78%,
+      rgba(69, 195, 255, .25) 90%) border-box !important;
+  outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.cine :is(input, textarea):focus { animation: none; } }
 </style>
 <script>
 (() => {
@@ -1066,53 +1071,30 @@ html:not(.cine) svg.lz, button:not(.on) > svg.lz { display: none; }
 })();
 </script>
 <script>
-// Laser sur le contour : SVG enfant (encart, bouton) ou flottant (champ).
-const LZ = (() => {
-  const NS = "http://www.w3.org/2000/svg";
-  const mk = () => { const s = document.createElementNS(NS, "svg");
-    s.setAttribute("class", "lz");
-    // [longueur, intensité] : la couche la plus courte est la plus vive.
-    s.innerHTML = [[16, 0, "g"], [26, .15], [18, .3], [11, .55], [5, 1]]
-      .map(([l, a, c]) => `<rect pathLength="100" class="${c || ""}"
-        stroke-dasharray="${l} ${50 - l}"
-        style="--a:${a};--o:${l / 2 - 13}"/>`).join("");
-    return s; };
-  const rad = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-  const fit = (s, w, h, r) => {
-    s.setAttribute("width", w); s.setAttribute("height", h);
-    for (const q of s.children) {
-      q.setAttribute("x", .5); q.setAttribute("y", .5);
-      q.setAttribute("width", Math.max(0, w - 1));
-      q.setAttribute("height", Math.max(0, h - 1));
-      q.setAttribute("rx", r); } };
-  const ro = new ResizeObserver(es => es.forEach(({target: el}) =>
-    el._lz && fit(el._lz, el.offsetWidth, el.offsetHeight, rad(el))));
-  const on = el => { if (!el || el._lz) return;
-    el._lz = mk(); el.append(el._lz); ro.observe(el); };
-  // Champ : pas d'enfant possible, SVG frère placé sur le champ
-  // (coordonnées du parent, insensibles au clavier iOS).
-  const f = mk();
-  const FIELD = "input:not([type=checkbox]):not([type=radio])"
-    + ":not([type=range]):not([type=button]):not([type=submit]), textarea";
-  let cur = null;
-  const track = () => { if (!cur) return;
-    f.style.left = cur.offsetLeft + "px"; f.style.top = cur.offsetTop + "px";
-    fit(f, cur.offsetWidth, cur.offsetHeight, rad(cur));
-    requestAnimationFrame(track); };
-  document.addEventListener("focusin", e => {
-    if (!e.target.matches?.(FIELD)) return;
-    cur = e.target; cur.after(f); track(); });
-  document.addEventListener("focusout", () => { cur = null; f.remove(); });
-  // Choix sélectionnés de la fiche, recréés au fil des rendus.
-  let q = 0;
-  new MutationObserver(() => { if (q) return;
-    q = requestAnimationFrame(() => { q = 0;
-      document.querySelectorAll("#sheet .seg button.on").forEach(on); });
-  }).observe(document.body, {childList: true, subtree: true,
-    attributes: true, attributeFilter: ["class"]});
-  return on;
+// Laser : angle du dégradé calculé image par image pour que la lumière
+// parcoure le contour à vitesse constante (une rotation simple file
+// aux coins des formes allongées et traîne au milieu des grands côtés).
+(() => {
+  const T = 6000;
+  const ang = (el, t) => {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    let d = (t % T) / T * 2 * (w + h), x, y;
+    if (d < w) { x = d; y = 0; }
+    else if ((d -= w) < h) { x = w; y = d; }
+    else if ((d -= h) < w) { x = w - d; y = h; }
+    else { x = 0; y = h - (d - w); }
+    return Math.atan2(x - w / 2, h / 2 - y) * 180 / Math.PI - 79;
+  };
+  const SEL = "#busy, #sheet .seg button.on";
+  (function f(t) {
+    requestAnimationFrame(f);
+    const els = [...document.querySelectorAll(SEL)];
+    const a = document.activeElement;
+    if (a && a.matches("input, textarea")) els.push(a);
+    for (const el of els)
+      if (el.offsetWidth) el.style.setProperty("--la", ang(el, t) + "deg");
+  })(0);
 })();
-LZ(document.getElementById("busy"));
 </script>
 </body>
 </html>
