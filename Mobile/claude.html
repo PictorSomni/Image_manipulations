@@ -211,8 +211,9 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 .ft:disabled { opacity: .5; }
 .ft.sel { box-shadow: inset 0 0 0 2px #FF5C7A, 0 0 18px -4px #FF5C7A; }
 .ft.sel .pv { opacity: .55; }
-#fdel { display: none; color: #fff; background: #C8304A; padding: 0 12px;
-  font-weight: 700; }
+#fdel { display: none; color: #fff; background: #C8304A; min-height: 52px;
+  font-size: 18px; font-weight: 700; flex: none; width: 100%;
+  border-radius: 10px; box-shadow: 0 0 18px -4px #FF5C7A; }
 #fv.pick #fdel { display: block; }
 #fv.pick #fpk { color: #fff; background: rgba(255, 92, 122, .35); }
 /* Aurores : faisceaux violets (toi) qui montent, bleus (machine) qui
@@ -258,9 +259,10 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
     onclick="fmode(0)"><span class="ms">grid_view</span></button><button
     id="fli" onclick="fmode(1)"><span class="ms">view_list</span></button>
     </span><button id="fpk" onclick="fpick()"><span class="ms">delete</span>
-    </button><button id="fdel" onclick="fdel()"></button><button
+    </button><button
     onclick="$('fv').classList.add('hide'); fpick(false)">
     <span class="ms">close</span></button></div>
+  <button id="fdel" onclick="fdel()"></button>
   <div id="fgrid"></div>
 </div>
 <main class="hide" id="log"></main>
