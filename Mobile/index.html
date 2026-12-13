@@ -2178,6 +2178,14 @@ html.cine #sheet > :is(.label, .muted, .row, .seg) {
   background: none !important; box-shadow: none !important;
   border: 0 !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
 html.cine #sheet > :is(.label, .muted) { padding: 0 !important; }
+/* Test : champs de la fiche sans liseré, lueurs gardées */
+html.cine #sheet > :is(input, textarea, select, .box) {
+  border: 0 !important;
+  box-shadow: inset 0 0 30px -12px
+      color-mix(in srgb, var(--k, #8a95a8) var(--glow-in-a), transparent),
+    0 0 14px -4px
+      color-mix(in srgb, var(--k, #8a95a8) var(--glow-out-a), transparent),
+    0 8px 22px rgba(0, 0, 0, .35) !important; }
 html.cine :is(.cat, .drawer, .brief > b) {
   color: color-mix(in srgb, var(--k, #8a95a8) 55%, #fff) !important; }
 /* Trait de couleur : même largeur partout */
