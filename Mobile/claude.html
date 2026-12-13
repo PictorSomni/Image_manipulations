@@ -168,7 +168,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
     transition-duration: 1ms !important; }
 }
 /* Fichiers : grille plein écran, aperçus, recherche */
-#filesBtn { margin-top: 6px; }
+
 #fv { position: fixed; inset: 0; z-index: 50; display: flex;
   flex-direction: column;
   background: radial-gradient(120% 45% at 50% -8%,
@@ -226,6 +226,8 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
   <button id="drawer" onclick="drawer()"><span class="ms">build</span>
     <b>Outils</b><span class="ms chev">chevron_right</span></button>
   <div id="tools"><div>
+  <button id="filesBtn" onclick="files()"><span class="ms">folder_open</span>
+    <b>Fichiers</b></button>
   <button id="tts" class="k-vio" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
   <button id="notifBtn" class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
   <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
@@ -233,8 +235,6 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
   <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
   </div></div>
-  <button id="filesBtn" onclick="files()"><span class="ms">folder_open</span>
-    <b>Fichiers</b><span class="ms chev">chevron_right</span></button>
   <div id="upd"></div>
 </header>
 <div id="fv" class="hide">
