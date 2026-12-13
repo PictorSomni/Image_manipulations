@@ -1433,6 +1433,18 @@ async function getFile(n, b) {
   const BW = () => Array.from({length: 5}, () =>
     [R() * .06 + .012, R() * 6.3, R() * .4 + .12, R() * 6.3]);
   const WV = BW(), WB = BW(), HV = BW(), HB = BW();
+  // Flammes : fuseaux moyens ; plus une zone est vive, plus elle monte,
+  // donc les bords s'éteignent plus tôt et chaque fuseau finit en pointe.
+  const FL = () => Array.from({length: 3}, () =>
+    [R() * .25 + .18, R() * 6.3, R() * 1.2 + .5, R() * 6.3]);
+  const FV = FL(), FB = FL();
+  const flame = (Fd, x, t) => {
+    let f = 0;
+    for (const [fr, p, s, q] of Fd)
+      f += Math.pow(.5 + .5 * Math.sin(x * fr + p), 2) *
+        (.4 + .6 * (.5 + .5 * Math.sin(t * s + q)));
+    return f / Fd.length;
+  };
   const tall = (Wd, x, t) => {  // hauteur propre à chaque zone, 0.3..1
     let h = 0;
     for (const [f, p, s, q] of Wd)
@@ -1460,12 +1472,14 @@ async function getFile(n, b) {
     d.fill(0);
     for (let x = 0; x < W; x++) {
       const u = x / (W - 1), lv = lum(CV, WV, x, t), lb = lum(CB, WB, x, t);
-      const rv = .2 * tall(HV, x, t), rb = .16 * tall(HB, x, t);
+      const fv = flame(FV, x, t), fb = flame(FB, x, t);
+      const rv = .2 * tall(HV, x, t) * (.55 + .9 * fv),
+        rb = .16 * tall(HB, x, t) * (.55 + .9 * fb);
       const px = u * vw;
       for (let y = 0; y < H; y++) {
         const yy = y / (H - 1), o = (y * W + x) * 4;
-        const v = yy < fy ? lv * Math.exp(-Math.pow((fy - yy) / rv, 1.3)) : 0;
-        let k = yy * 1 < 1 ? lb * Math.exp(-Math.pow(yy / rb, 1.3)) : 0;
+        const v = yy < fy ? lv * (.75 + .5 * fv) * Math.exp(-Math.pow((fy - yy) / rv, 1.3)) : 0;
+        let k = yy * 1 < 1 ? lb * (.75 + .5 * fb) * Math.exp(-Math.pow(yy / rb, 1.3)) : 0;
         if (r && bk > .02) {  // halo tout autour, intensité qui varie
           const py = yy * vh;
           const dx = Math.max(r.left - px, 0, px - r.right);
