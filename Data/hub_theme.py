@@ -44,7 +44,7 @@ MOBILE_PALETTE = {
 # Teintes sans constante dédiée (codées en dur avant le thème).
 _HEX = {
     "#1a1e26": "#141924",   # base des états actifs (teinte foncée)
-    "#1E222A": "#171C26",   # fond du segmenté de vue (Fichiers)
+    "#1E222A": "#2C3546",   # fond des segmentés (Fichiers) : bleu-gris
     "#2A2E36": "#1D232E",   # onglet inactif
     "#232833": "#1A202B",   # base des événements d'agenda
     "#7A84A0": "#3A4458",   # reflet des miniatures en chargement
@@ -136,7 +136,7 @@ def theme_extras(theme):
         outline=INPUT_LINE, outline_variant=TILE_LINE)
     theme.dialog_theme = ft.DialogTheme(bgcolor=sheet)
     theme.popup_menu_theme = ft.PopupMenuTheme(
-        color=sheet, shape=ft.RoundedRectangleBorder(
+        color="#323B4C", shape=ft.RoundedRectangleBorder(
             radius=RADIUS, side=ft.BorderSide(1, "#3845C3FF")))
     theme.tooltip_theme = ft.TooltipTheme(
         decoration=ft.BoxDecoration(
@@ -152,12 +152,12 @@ def backdrop(page):
 
 
 def files_gradient():
-    """Dégradé lumineux réservé au fond des vignettes (Mobile)."""
+    """Halo bleu discret réservé au fond des vignettes (Mobile)."""
     if not MOBILE:
         return None
     return ft.RadialGradient(
         center=ft.Alignment(0, -0.2), radius=1.1,
-        colors=["#34406A", "#2A3048", "#1E222C"],
+        colors=["#323C54", "#2D3343", "#2A2E36"],
         stops=[0, 0.5, 1])
 
 

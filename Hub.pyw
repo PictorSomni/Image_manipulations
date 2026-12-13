@@ -3741,13 +3741,20 @@ def main(page: ft.Page):
         index = 0 if state["view"] == "grid" else 1
         view_seg.selected_index = index
         for i, icon in enumerate(_view_seg_icons):
-            icon.color = DARK if i == index else WHITE
+            icon.color = _seg_icon_color(i == index)
         view_seg.update()
 
     def _on_view_seg_change(event):
         state["view"] = "grid" if event.control.selected_index == 0 else "list"
         _update_view_seg()
         _render()
+
+    def _seg_icon_color(on):
+        # Mobile : même pastille discrète que le segmenté « Masquer cachés ».
+        if hub_theme.MOBILE:
+            return (ui_helpers.mix(BLUE, "#FFFFFF", 0.6) if on
+                    else LIGHT_GREY)
+        return DARK if on else WHITE
 
     def _seg_label(icon):
         icon_ctrl = ft.Icon(icon, size=CONSTANTS.ICON_SM, color=WHITE)
@@ -3760,10 +3767,14 @@ def main(page: ft.Page):
             _seg_label(ft.Icons.GRID_VIEW),
             _seg_label(ft.Icons.VIEW_LIST),
         ],
-        bgcolor=DARK, thumb_color=BLUE, padding=ft.Padding(4, 6, 4, 6),
+        bgcolor=hub_theme.hex_("#1E222A") if hub_theme.MOBILE else DARK,
+        thumb_color=(ui_helpers.mix(BLUE, ACTIVE_BASE, 0.3)
+                     if hub_theme.MOBILE else BLUE),
+        padding=ft.Padding(4, 6, 4, 6),
         on_change=_on_view_seg_change,
     )
-    _view_seg_icons[0].color = DARK
+    for _i, _ic in enumerate(_view_seg_icons):
+        _ic.color = _seg_icon_color(_i == 0)
     # Container : le widget Cupertino a sa propre hauteur intrinsèque et
     # ignore `height=` posé directement sur lui (même souci que sort_btn/
     # search_field ci-dessus) — le Container extérieur impose CONSTANTS.HUB_TOOLBAR_H.
@@ -3855,7 +3866,9 @@ def main(page: ft.Page):
                     sort_label,
                     ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=CONSTANTS.ICON_SM, color=WHITE),
                 ], spacing=4, tight=True),
-                bgcolor=GREY, border_radius=8, height=CONSTANTS.HUB_TOOLBAR_H,
+                bgcolor=(hub_theme.hex_("#1E222A") if hub_theme.MOBILE
+                         else GREY),
+                border_radius=8, height=CONSTANTS.HUB_TOOLBAR_H,
                 alignment=ft.Alignment(0, 0),
                 padding=ft.Padding(12, 0, 8, 0)),
             items=[
