@@ -214,7 +214,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 /* Aurores : faisceaux violets (toi) qui montent, bleus (machine) qui
    descendent, en arc ; plus vifs quand Claude réfléchit. */
 #aur3 { position: fixed; inset: 0; width: 100%; height: 100%;
-  pointer-events: none; z-index: 3; mix-blend-mode: screen; }
+  pointer-events: none; z-index: 2; }  /* sous header/footer, sur main */
 #aur2 { position: fixed; inset: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 0; }
 #aur { position: fixed; inset: 0; width: 100%; height: 100%;
@@ -222,7 +222,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 </style>
 </head>
 <body>
-<canvas id="aur" width="220" height="160"></canvas><canvas id="aur2"></canvas><canvas id="aur3"></canvas>
+<canvas id="aur" width="220" height="160"></canvas><canvas id="aur2"></canvas><canvas id="aur3" width="160" height="200"></canvas>
 <div id="login">
   <b><span class="ms">lock</span> Claude</b>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -1418,46 +1418,50 @@ async function getFile(n, b) {
   }
   requestAnimationFrame(frame);
 }
-{ // Lumière vive devant : fins faisceaux d'aurore enracinés à la saisie
-  // (violet, vers le haut), au haut d'écran (bleu, vers le bas) et au
-  // rectangle de réflexion (bleu-blanc, des deux côtés). Ils ne voyagent
-  // pas : hauteur et éclat vacillent vite, chacun à son rythme.
-  const c = $("aur3"), g = c.getContext("2d"), R = Math.random;
+{ // Lumière vive devant les messages, sous header et footer. Basse
+  // résolution étirée = continue, sans trous. Violet de la saisie, bleu du
+  // haut et autour de la réflexion. Faisceaux fixes, éclat qui vacille.
+  const c = $("aur3"), g = c.getContext("2d"), W = c.width, H = c.height;
+  const img = g.createImageData(W, H), d = img.data, R = Math.random;
   const ft = document.querySelector("footer");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const set = n => [...Array(n)].map(() => [R(), R() * 3 + 1.5, R() * 2.5 + .8,
-    R() * 6.3, R() * 2.5 + 1.2, R() * 6.3, R() * .6 + .4]);
-  const V = set(90), B = set(70), Z = set(60);
-  let bk = 0;
-  const beams = (L, x0, w, y0, dir, len, rgb, al) => {
-    const t = performance.now() / 1000;
-    for (const [u, bw, s1, p1, s2, p2, m] of L) {
-      const hh = len * m * (.45 + .55 * (.5 + .5 * Math.sin(t * s1 + p1)));
-      const e = Math.pow(.5 + .5 * Math.sin(t * s2 + p2), 2) * al;
-      const y1 = y0 + dir * hh, gr = g.createLinearGradient(0, y0, 0, y1);
-      gr.addColorStop(0, `rgba(${rgb},${e})`);
-      gr.addColorStop(.35, `rgba(${rgb},${e * .55})`);
-      gr.addColorStop(1, `rgba(${rgb},0)`);
-      g.fillStyle = gr;
-      g.fillRect(x0 + u * w, Math.min(y0, y1), bw, hh);
-    }
+  const col = () => Array.from({length: W}, () =>
+    [R() * 2.5 + 1, R() * 6.3, R() * 1.8 + .6, R() * 6.3]);
+  const CV = col(), CB = col();
+  const lum = (C, x, t) => {  // 0.4..1, jamais noir
+    const [s1, p1, s2, p2] = C[x];
+    return .4 + .6 * (.5 + .5 * Math.sin(t * s1 + p1)) *
+      (.6 + .4 * Math.sin(t * s2 + p2));
   };
-  function frame() {
+  let last = 0, bk = 0;
+  function frame(ms) {
     if (!still) requestAnimationFrame(frame);
-    if (document.hidden) return;
-    const W = innerWidth, H = innerHeight;
-    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
-    const fy = ft.getBoundingClientRect().top;
+    if (document.hidden || ms - last < 50) return;
+    last = ms; const t = ms / 1000, vh = innerHeight, vw = innerWidth;
+    const fy = ft.getBoundingClientRect().top / vh;
     const b = $("busy"), on = b && b.offsetParent !== null;
     bk += ((on ? 1 : 0) - bk) * .06;
-    beams(V, 0, W, fy, -1, H * .2, "175,95,255", .32);
-    beams(B, 0, W, 0, 1, H * .16, "90,175,255", .26);
-    if (bk > .02 && on) {
-      const r = b.getBoundingClientRect();
-      beams(Z, r.left, r.width, r.top, -1, 70, "215,240,255", .3 * bk);
-      beams(Z, r.left, r.width, r.bottom, 1, 50, "215,240,255", .22 * bk);
+    const r = on ? b.getBoundingClientRect() : null;
+    d.fill(0);
+    for (let x = 0; x < W; x++) {
+      const u = x / (W - 1), lv = lum(CV, x, t), lb = lum(CB, x, t);
+      const rv = .12 * (.5 + .5 * lv), rb = .1 * (.5 + .5 * lb);
+      const inB = r && u >= r.left / vw && u <= r.right / vw;
+      for (let y = 0; y < H; y++) {
+        const yy = y / (H - 1), o = (y * W + x) * 4;
+        const v = yy < fy ? lv * Math.exp(-Math.pow((fy - yy) / rv, 1.3)) : 0;
+        let k = yy * 1 < 1 ? lb * Math.exp(-Math.pow(yy / rb, 1.3)) : 0;
+        if (inB) {
+          const dt = Math.max(r.top / vh - yy, yy - r.bottom / vh);
+          if (dt > 0) k += bk * lb * Math.exp(-Math.pow(dt / .06, 1.3));
+        }
+        // couleurs du fond d'écran : violet saturé, bleu ciel, sans blanc
+        d[o] = 150 * v + 40 * k; d[o + 1] = 70 * v + 150 * k;
+        d[o + 2] = 255 * Math.min(1, v + k);
+        d[o + 3] = Math.min(150, 255 * (v * .6 + k * .55));
+      }
     }
+    g.putImageData(img, 0, 0);
   }
   requestAnimationFrame(frame);
 }
