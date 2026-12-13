@@ -1533,7 +1533,7 @@ function viewImage() {
       h("label", {class: "switch"}, h("input", {type: "checkbox",
         checked: S.refine && !muse, disabled: muse,
         onchange: e => { S.refine = e.target.checked; }}), "Affiner")),
-    h("button", {class: "go" + (S.busy ? " busy" : ""), disabled: S.busy,
+    h("button", {class: "go gen" + (S.busy ? " busy" : ""), disabled: S.busy,
       onclick: generate}, ic(S.busy ? "hourglass_top" : "auto_awesome"),
       S.busy ? (S.iaStatus || "Génération…") : "Générer"),
     S.busy ? loading() : null,
@@ -2263,6 +2263,26 @@ html.cine #sheet .seg button.on {
     linear-gradient(color-mix(in srgb, var(--ka) 15%, transparent), color-mix(in srgb, var(--ka) 15%, transparent)) border-box
     !important;
   }
+/* Générer : bouton phare, vert vif, halo marqué, laser blanc */
+html.cine button.gen:not(#_) { --g: #5FFFA0; color: #eafff2 !important;
+  font-weight: 700; min-height: 52px; letter-spacing: .02em;
+  border: 1.5px solid transparent !important;
+  background: linear-gradient(rgba(20, 70, 45, .95), rgba(8, 34, 22, .95))
+      padding-box,
+    radial-gradient(circle var(--lr, 40px) at var(--lx, 0) var(--ly, 0),
+      #fff, var(--g) 40%, transparent) border-box,
+    radial-gradient(circle var(--lr, 40px) at var(--lx2, 0) var(--ly2, 0),
+      #fff, var(--g) 40%, transparent) border-box,
+    linear-gradient(rgba(95, 255, 160, .45), rgba(95, 255, 160, .45))
+      border-box !important;
+  box-shadow: inset 0 0 22px -6px rgba(95, 255, 160, .6),
+    0 0 26px 0 rgba(95, 255, 160, .55), 0 4px 12px rgba(0, 0, 0, .5)
+    !important;
+  text-shadow: 0 0 10px rgba(95, 255, 160, .8); }
+html.cine button.gen:not(#_):active { translate: 0 1px;
+  box-shadow: inset 0 0 26px -4px rgba(95, 255, 160, .8),
+    0 0 34px 2px rgba(95, 255, 160, .7) !important; }
+html.cine button.gen.busy:not(#_) { opacity: .75; }
 /* Fiche : champs gris plats, trait cyan */
 html.cine #sheet > :is(input, textarea, select, .box) {
   border: 0 !important;
@@ -2365,7 +2385,7 @@ html.cine #sheet > :is(input, textarea):focus {
     if ((d -= h) < w) return [w - d, h];
     return [0, h - (d - w)];
   };
-  const SEL = "#busy, #sheet .seg button.on";
+  const SEL = "#busy, #sheet .seg button.on, button.gen";
   (function f(t) {
     requestAnimationFrame(f);
     const els = [...document.querySelectorAll(SEL)];
