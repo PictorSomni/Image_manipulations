@@ -47,6 +47,7 @@ nav button.on { color: var(--c, var(--blue)); background: #ffffff14;
   box-shadow: inset 0 3px 0 var(--c, var(--blue)); }
 nav button { transition: color .2s, background .2s, box-shadow .2s; }
 nav button[data-k="home"] { --c: var(--orange); }
+nav button[data-k="mails"] { --c: #EB94FF; }
 nav button[data-k="tasks"] { --c: #6FF0D8; }
 nav button[data-k="agenda"] { --c: #B5D867; }
 nav button[data-k="lists"] { --c: var(--pink); }
@@ -336,7 +337,7 @@ const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi",
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin",
   "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 // Noms Material Symbols (mêmes icônes que Hub).
-const TABS = [["home", "home", "Briefing"],
+const TABS = [["home", "home", "Briefing"], ["mails", "mail", "Mails"],
   ["tasks", "view_kanban", "Tâches"], ["agenda", "calendar_month", "Agenda"],
   ["lists", "checklist", "Liste"], ["ia", "auto_awesome", "IA"],
   ["news", "newspaper", "Actus"]];
@@ -521,7 +522,7 @@ function tab(id) {
   S.tab = id;
   if (id === "lists") loadLists();
   if (id === "ia" && !S.images) loadImages();
-  if (id === "home") loadHome();
+  if (id === "home" || id === "mails") loadHome();
   if (id === "news" && !S.news) loadNews();
   main.scrollTop = 0;
   render();
@@ -673,7 +674,7 @@ async function loadRecentMails() {
   try { S.recentMails = (await api("/api/mail", {action: "recent",
     limit: 80})).ok; }
   catch (e) { toast("Mails : " + e.message, "err"); }
-  if (S.tab === "home") render();
+  if (["home", "mails"].includes(S.tab)) render();
 }
 
 // Rafraîchir : relève la boîte tout de suite (sinon toutes les 15 min).
@@ -1759,8 +1760,8 @@ async function loadHome() {
   if (!S.news) jobs.push(loadNews());
   // Anecdotes à part : écrites par Claude, elles peuvent prendre du temps.
   if (!S.digest || S.digest.pending) api("/api/digest").then(d => {
-    S.digest = d; if (S.tab === "home") render();
-    if (d.pending) setTimeout(() => { if (S.tab === "home") loadHome(); },
+    S.digest = d; if (["home", "mails"].includes(S.tab)) render();
+    if (d.pending) setTimeout(() => { if (["home", "mails"].includes(S.tab)) loadHome(); },
       15000); }).catch(() => {});
   await Promise.allSettled(jobs);
   render();
@@ -1835,43 +1836,6 @@ function viewHome() {
         md(m[2]))));
     }
   }
-  // Mails qui attendent une réponse : rédaction à la demande, envoi validé.
-  // Par défaut tous les récents (à traiter en bleu, répondus en vert,
-  // retirés en gris) ; « À traiter » : mails en attente seulement.
-  const todo = (S.briefing && S.briefing.mails) || [];
-  const all = S.mailAll !== false;
-  if (all && !S.recentMails && !S.mailLoading) {
-    S.mailLoading = true;
-    loadRecentMails().finally(() => { S.mailLoading = false; });
-  }
-  const mails = all ? S.recentMails || [] : todo;
-  out.push(glass(todo.length ? `Mails · ${todo.length}` : "Mails",
-    "+ Nouveau", newMail, h("input", {type: "search", enterkeyhint: "search",
-      placeholder: "🔍 Rechercher un mail", style: {width: "100%"},
-      onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) {
-        e.target.blur(); searchMails(e.target.value.trim()); } }}),
-    h("div", {class: "row", style: {flexWrap: "nowrap"}},
-      h("button", {class: "btn out mailk" + (all ? "" : " on"),
-        onclick: () => { S.mailAll = !all; render(); }},
-        ic("mark_email_unread"), " À traiter"),
-      h("button", {class: "btn out mailk", disabled: !!S.mailFetch,
-        onclick: fetchMails}, ic(S.mailFetch ? "hourglass_top" : "refresh"),
-        S.mailFetch ? " Relève…" : " Rafraîchir")),
-    all && !S.recentMails ? loading() : null,
-    ...mails.map(m => {
-      const open = !m.done;
-      const col = open ? C.blue : m.replied ? C.green : C.grey;
-      return h("div", {class: "slot", onclick: () => open ? replyMail(m)
-        : mailSheet({reply: m})},
-        h("i", {class: "bar2", style: {background: col}}),
-        h("div", {class: "tx", style: open ? null : {color: C.grey}},
-          m.name || m.from, m.files_id ? [" ", ic("attach_file")] : null,
-          h("div", {class: "muted"}, (m.date ? mailDate(m.date) + " · " : "")
-            + (m.summary || m.subject || ""))),
-        open ? h("span", {class: "ms", style: {padding: "4px",
-          cursor: "pointer"}, onclick: e => { e.stopPropagation();
-            dropMail(m); }}, "close") : null);
-    })));
   // Le matin, comme Hub : ce qui part aujourd'hui et ce qui est prêt.
   const live = (S.tasks || []).filter(r => r.Etat !== "Terminé");
   const urgent = live.filter(r =>
@@ -2015,7 +1979,50 @@ function readArticle(it) {
     .catch(() => wait.remove());
 }
 
-const VIEWS = {tasks: viewTasks, agenda: viewAgenda, lists: viewLists,
+// Onglet Mails : sorti du Briefing, où il prenait trop de place.
+function viewMails() {
+  const out = [];
+  // Mails qui attendent une réponse : rédaction à la demande, envoi validé.
+  // Par défaut tous les récents (à traiter en bleu, répondus en vert,
+  // retirés en gris) ; « À traiter » : mails en attente seulement.
+  const todo = (S.briefing && S.briefing.mails) || [];
+  const all = S.mailAll !== false;
+  if (all && !S.recentMails && !S.mailLoading) {
+    S.mailLoading = true;
+    loadRecentMails().finally(() => { S.mailLoading = false; });
+  }
+  const mails = all ? S.recentMails || [] : todo;
+  out.push(glass(todo.length ? `Mails · ${todo.length}` : "Mails",
+    "+ Nouveau", newMail, h("input", {type: "search", enterkeyhint: "search",
+      placeholder: "🔍 Rechercher un mail", style: {width: "100%"},
+      onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) {
+        e.target.blur(); searchMails(e.target.value.trim()); } }}),
+    h("div", {class: "row", style: {flexWrap: "nowrap"}},
+      h("button", {class: "btn out mailk" + (all ? "" : " on"),
+        onclick: () => { S.mailAll = !all; render(); }},
+        ic("mark_email_unread"), " À traiter"),
+      h("button", {class: "btn out mailk", disabled: !!S.mailFetch,
+        onclick: fetchMails}, ic(S.mailFetch ? "hourglass_top" : "refresh"),
+        S.mailFetch ? " Relève…" : " Rafraîchir")),
+    all && !S.recentMails ? loading() : null,
+    ...mails.map(m => {
+      const open = !m.done;
+      const col = open ? C.blue : m.replied ? C.green : C.grey;
+      return h("div", {class: "slot", onclick: () => open ? replyMail(m)
+        : mailSheet({reply: m})},
+        h("i", {class: "bar2", style: {background: col}}),
+        h("div", {class: "tx", style: open ? null : {color: C.grey}},
+          m.name || m.from, m.files_id ? [" ", ic("attach_file")] : null,
+          h("div", {class: "muted"}, (m.date ? mailDate(m.date) + " · " : "")
+            + (m.summary || m.subject || ""))),
+        open ? h("span", {class: "ms", style: {padding: "4px",
+          cursor: "pointer"}, onclick: e => { e.stopPropagation();
+            dropMail(m); }}, "close") : null);
+    })));
+  return out;
+}
+
+const VIEWS = {mails: viewMails, tasks: viewTasks, agenda: viewAgenda, lists: viewLists,
   ia: viewIa, home: viewHome, news: viewNews};
 
 // ── Chargement ───────────────────────────────────────────────────────
@@ -2031,7 +2038,7 @@ async function refresh(force) {
   if (force) {
     if (S.tab === "lists") loadLists();
     if (S.tab === "ia") loadImages();
-    if (S.tab === "home") loadHome();
+    if (["home", "mails"].includes(S.tab)) loadHome();
     if (S.tab === "news") loadNews(true);
   }
   render();
