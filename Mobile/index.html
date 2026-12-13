@@ -2285,6 +2285,22 @@ html.cine nav button:not(.on) { opacity: .9;
 /* Champs : fond plus foncé que listes et boutons */
 html.cine :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
   textarea, select) { background-color: rgba(18, 22, 30, .9) !important; }
+/* Champ en cours d'écriture : contour laser tournant (même recette
+   que l'encart de réflexion), fond du champ inchangé. */
+@property --la { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+html.cine :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  textarea):focus,
+html.cine #sheet > :is(input, textarea):focus {
+  border: 1px solid transparent !important;
+  background: linear-gradient(rgb(18, 22, 30), rgb(18, 22, 30)) padding-box,
+    conic-gradient(from var(--la),
+      rgba(69, 195, 255, .35) 0 8%, #45C3FF 18%, #e8f8ff 22%, #45C3FF 26%,
+      rgba(69, 195, 255, .35) 38% 58%, #45C3FF 68%, #e8f8ff 72%,
+      #45C3FF 76%, rgba(69, 195, 255, .35) 88%) border-box !important;
+  animation: laser 4s linear infinite; outline: none; }
+@keyframes laser { to { --la: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  html.cine :is(input, textarea):focus { animation: none; } }
 </style>
 </body>
 </html>
