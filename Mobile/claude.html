@@ -720,8 +720,17 @@ html.cine textarea:focus, html.cine input:focus { outline: none;
 html.cine button.go { box-shadow: 0 0 16px -2px #5FD38D,
   inset 0 0 0 1px #ffffff55; }
 /* Une seule couleur vive : Outils, points d'attente, messages */
-html.cine #drawer { color: #9FDDFF; background: rgba(16, 40, 72, .8);
-  box-shadow: inset 0 0 0 1px #45C3FF, 0 0 22px -2px #45C3FF; }
+/* Outils : relief de bouton (dégradé, reflet haut, ombre portée),
+   halo extérieur réduit pour ne plus ressembler au champ de saisie. */
+html.cine #drawer { color: #E6F6FF; font-weight: 600;
+  background: linear-gradient(rgba(44, 110, 168, .95),
+    rgba(24, 66, 112, .95));
+  box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .55),
+    inset 0 1px 0 rgba(255, 255, 255, .25),
+    0 3px 8px rgba(0, 0, 0, .5), 0 0 10px -2px rgba(69, 195, 255, .45); }
+html.cine #drawer:active { translate: 0 1px;
+  box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .7),
+    inset 0 2px 6px rgba(0, 0, 0, .35), 0 1px 3px rgba(0, 0, 0, .5); }
 html.cine button.warn { --k: #FF7F8E; }
 html.cine .m.tool { color: #9FDDFF; }
 html.cine .m.tool::before { content: ""; display: inline-block; width: 7px;
