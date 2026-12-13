@@ -730,6 +730,20 @@ html.cine #drawer { color: #E6F6FF; font-weight: 600;
     inset 0 0 16px -4px rgba(69, 195, 255, .5),
     0 0 10px 0 rgba(69, 195, 255, .55),
     0 3px 8px rgba(0, 0, 0, .5); }
+/* Boutons MAJ : même recette que Outils, en orange */
+html.cine #upd button:not(#mail) { --u: var(--orange);
+  color: color-mix(in srgb, var(--u) 25%, #fff) !important;
+  font-weight: 600; border: 0 !important; border-radius: 10px;
+  background: linear-gradient(
+      color-mix(in srgb, var(--u) 22%, rgba(22, 24, 30, .95)),
+      color-mix(in srgb, var(--u) 8%, rgba(12, 14, 19, .95))) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--u) 60%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    inset 0 0 16px -4px color-mix(in srgb, var(--u) 50%, transparent),
+    0 0 10px 0 color-mix(in srgb, var(--u) 50%, transparent),
+    0 3px 8px rgba(0, 0, 0, .5) !important; }
+html.cine #upd button:not(#mail) .ms { color: var(--u); }
+html.cine #upd button:not(#mail):active { translate: 0 1px; }
 html.cine #drawer:active { translate: 0 1px;
   box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .7),
     inset 0 2px 6px rgba(0, 0, 0, .35), 0 1px 3px rgba(0, 0, 0, .5); }
