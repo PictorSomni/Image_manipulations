@@ -1406,13 +1406,19 @@ const PRISM = true;  // false = retour aux aurores
     for (let y = 0; y < H; y++) {
       const yy = y / (H - 1);
       // plus vif vers ta zone (bas), respire lentement
-      const v = (.4 + .6 * Math.exp(-Math.max(0, fy - yy) * 1.6)) *
+      // lumière au ras de ta zone, éteinte vers le tiers de l'écran
+      const v = Math.exp(-Math.max(0, fy - yy) / .17) *
         (.9 + .1 * Math.sin(yy * 5 - t * .5));
+      // fond indigo-bleu qui domine, plus dense en haut
+      const ia = .55 - .25 * yy;
       for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 4, q = x * 5;
-        d[o] = Math.min(255, cols[q] * v); d[o + 1] = Math.min(255, cols[q + 1] * v);
-        d[o + 2] = Math.min(255, cols[q + 2] * v);
-        d[o + 3] = Math.min(200, 160 * cols[q + 3] * v);
+        const la = Math.min(.8, .63 * cols[q + 3] * v), ba = ia * (1 - la);
+        const A = la + ba || 1;
+        d[o] = Math.min(255, (cols[q] * v * la + 22 * ba) / A);
+        d[o + 1] = Math.min(255, (cols[q + 1] * v * la + 34 * ba) / A);
+        d[o + 2] = Math.min(255, (cols[q + 2] * v * la + 92 * ba) / A);
+        d[o + 3] = 255 * (la + ba);
       }
     }
     g.putImageData(img, 0, 0);
@@ -1537,7 +1543,7 @@ const PRISM = true;  // false = retour aux aurores
       gr.addColorStop(1, "rgba(81,156,196,0)");
       g.fillStyle = gr; g.fillRect(0, 0, W, H);
     }
-    for (const o of PRISM ? [] : parts) {  // taches floues qui dérivent : vie, couleur
+    for (const o of parts) {  // taches floues qui dérivent : vie, couleur
       o.y += (o.up ? -o.v : o.v) / 30;
       if (o.y > 1.1) { o.y = -.1; o.x = R(); }
       if (o.y < -.1) { o.y = 1.1; o.x = R(); }
