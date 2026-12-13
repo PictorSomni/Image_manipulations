@@ -473,27 +473,6 @@ def build(ui):
                     "email": (email_field.value or "").strip()
                     or row.get("email")}
 
-        def _phone():
-            return re.sub(r"[^\d+]", "", telephone_field.value
-                          or row.get("telephone") or "")
-
-        def _sms(event):
-            # Comme la webapp : SMS « commande prête » → Prévenu.
-            _mails["sms_client"]({**row, **_live_fields(),
-                                  "telephone": _phone()})
-            _kanban_change_property(row, "Prévenir ?", "prevenu", "Prévenu")
-
-        async def _call(event):
-            number = _phone()
-            if not number:
-                return
-            await ft.Clipboard().set(number)
-            _log_to_terminal(f"[OK] {number} copié", MINT)
-            try:
-                await ft.UrlLauncher().launch_url(f"tel:{number}")
-            except Exception as exc:
-                print(f"[Kanban] tel: {exc}", flush=True)
-
         def _cancel(event):
             dlg.open = False
             page.update()
@@ -641,10 +620,6 @@ def build(ui):
                                  on_click=lambda e: _notify(
                                      row, _live_fields()))]
                        if row.get("email") else []),
-                     *([_dlg_btn("SMS", color=ui.GREEN, on_click=_sms),
-                        _dlg_btn("Appeler", color=ui.BLUE,
-                                 on_click=_call)]
-                       if row.get("telephone") else []),
                      ft.Button("Enregistrer", on_click=_confirm,
                                style=ui_helpers.bright_button_style())],
             # Marge mini garantie avec le haut/bas de l'écran (retour
