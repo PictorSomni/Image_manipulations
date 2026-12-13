@@ -157,7 +157,7 @@ def files_gradient():
         return None
     return ft.RadialGradient(
         center=ft.Alignment(0, -0.2), radius=1.1,
-        colors=["#24435A", "#2B3B4A", "#30353F"],
+        colors=["#1B3042", "#212B37", "#26292F"],
         stops=[0, 0.5, 1])
 
 
