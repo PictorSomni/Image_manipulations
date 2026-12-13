@@ -1381,22 +1381,26 @@ const PRISM = true;  // false = retour aux aurores
     k = (k % NF + NF) % NF;
     const i = k | 0, f = k - i, j = (i + 1) % NF, s = f * f * (3 - 2 * f);
     const v = FIB[i] * (1 - s) + FIB[j] * s;
-    return v * (.6 + .4 * Math.sin(t * FS[i][0] + FS[i][1]));
+    return v * (.25 + .75 * Math.pow(.5 + .5 * Math.sin(t * FS[i][0] * .5 +
+      FS[i][1]), 2));  // apparaît puis s'efface
   };
   const ft = document.querySelector("footer");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cols = new Float32Array(W * 5);
+  const CORES = Array.from({length: 5}, (_, i) =>
+    [(i + .2 + R() * .6) / 5, R() * .25 + .15, R() * 6.3]);
   let last = 0;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
     if (document.hidden || ms - last < 66) return;  // 15 i/s
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
     const fy = (ft.getBoundingClientRect().top - cr.top) / cr.height;
-    const cx = .5 + .18 * Math.sin(t * .09), pulse = .85 + .15 * Math.sin(t * 1.1);
     for (let x = 0; x < W; x++) {  // une fois par colonne
-      const u = x / (W - 1), k = u * NF * .8 + t * .12;
-      const col = pal(u * .55 + t * .012 + .06 * Math.sin(u * 4 - t * .3));
-      const core = Math.exp(-Math.pow((u - cx) / .13, 2)) * pulse;
+      const u = x / (W - 1), k = u * NF * .8;  // fixe : rien ne glisse
+      const col = pal(u * .55 + .06 * Math.sin(u * 4));
+      let core = 0;  // éclats fixes qui s'allument et s'éteignent
+      for (const [px, sp, ph] of CORES) core += Math.exp(-Math.pow((u - px) /
+        .07, 2)) * Math.pow(.5 + .5 * Math.sin(t * sp + ph), 3);
       cols[x * 5] = col[0] * (.45 + 1.1 * fib(k + .45, t)) + 200 * core;
       cols[x * 5 + 1] = col[1] * (.45 + 1.1 * fib(k, t)) + 215 * core;
       cols[x * 5 + 2] = col[2] * (.45 + 1.1 * fib(k - .45, t)) + 240 * core;
