@@ -984,13 +984,13 @@ html.cine #busy {
           const ex = x - v.x, ey = y - v.y, d = Math.hypot(ex, ey) || 1;
           const f = Math.max(0, 1 - Math.abs(d - v.t) / (18 * R))
             * (1 - v.t / (260 * R));
-          if (f > 0) { k = Math.max(k, f); dx += ex / d * f * 3 * R;
-            dy += ey / d * f * 3 * R; }
+          if (f > 0) { k = Math.max(k, f); dx += ex / d * f * 2 * R;
+            dy += ey / d * f * 2 * R; }
         }
-        const c = Math.round(110 + 145 * k);
-        g.fillStyle = `rgba(${c},${Math.min(255, c + 20)},255,${.35 + .6 * k})`;
+        g.fillStyle = `rgba(${Math.round(69 + 120 * k)},${Math.round(
+          150 + 70 * k)},255,${.12 + .3 * k})`;
         g.beginPath();
-        g.arc(x + dx, y + dy, (1 + 1.6 * k) * R, 0, 7); g.fill();
+        g.arc(x + dx, y + dy, (.9 + 1 * k) * R, 0, 7); g.fill();
       }
   }
   requestAnimationFrame(frame);
