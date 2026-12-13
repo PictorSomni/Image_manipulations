@@ -11471,11 +11471,30 @@ def main(page: ft.Page):
         _terminal_btn_sync(active)
 
     def _panel_anim(toggle, e, panel):
-        """Panneaux du bas : ouverture instantanée.
-        ponytail: pas de cascade — Flet perdait l'apparition et le
-        panneau restait vide plusieurs secondes (retour user). Retenter
-        si une version de Flet corrige les mises à jour post-montage."""
+        """Panneaux du bas : glissement d'entrée du panneau entier.
+        ponytail: pas d'opacité 0 — Flet perd la mise à jour qui suit le
+        montage et le panneau restait invisible (retour user). Si le
+        glissement se perd, le panneau reste juste visible."""
+        was = panel.visible
+        if not was:
+            panel.animate_offset = ft.Animation(0)
+            panel.offset = ft.Offset(0, 0.25)
         toggle(e)
+        if was or not panel.visible:
+            return
+
+        def _slide():
+            time.sleep(0.05)
+            for _ in range(2):   # 2e envoi : rattrape une perte
+                panel.animate_offset = ft.Animation(
+                    260, ft.AnimationCurve.EASE_OUT)
+                panel.offset = ft.Offset(0, 0)
+                try:
+                    panel.update()
+                except Exception:
+                    pass
+                time.sleep(0.3)
+        threading.Thread(target=_slide, daemon=True).start()
 
     notes_toggle_btn, _notes_btn_sync = _dock_btn(
         "Notes", ft.Icons.EDIT_NOTE_OUTLINED, VIOLET,
