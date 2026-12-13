@@ -213,6 +213,8 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 .ft:disabled { opacity: .5; }
 /* Aurores : faisceaux violets (toi) qui montent, bleus (machine) qui
    descendent, en arc ; plus vifs quand Claude réfléchit. */
+#aur3 { position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 3; mix-blend-mode: screen; }
 #aur2 { position: fixed; inset: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 0; }
 #aur { position: fixed; inset: 0; width: 100%; height: 100%;
@@ -220,7 +222,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 </style>
 </head>
 <body>
-<canvas id="aur" width="220" height="160"></canvas><canvas id="aur2"></canvas>
+<canvas id="aur" width="220" height="160"></canvas><canvas id="aur2"></canvas><canvas id="aur3"></canvas>
 <div id="login">
   <b><span class="ms">lock</span> Claude</b>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -1283,7 +1285,7 @@ async function getFile(n, b) {
   const c = $("aur"), g = c.getContext("2d"), W = c.width, H = c.height;
   const img = g.createImageData(W, H), d = img.data, R = Math.random;
   const prof = () => {  // intensité fixe par colonne
-    const wv = Array.from({length: 7}, () => [R() * .55 + .06, R() * 6.3,
+    const wv = Array.from({length: 6}, () => [R() * .1 + .02, R() * 6.3,
       R() + .4]);
     return Array.from({length: W}, (_, x) => {
       let v = 0, s = 0;
@@ -1326,7 +1328,7 @@ async function getFile(n, b) {
     for (let x = 0; x < W; x++) {
       const u = x / (W - 1);
       const arc = .45 + .55 * Math.pow(Math.sin(u * Math.PI), 1.5);
-      const rv = .17 * arc * hgt(NV, x, t), v = PV[x] * fine(x, t);
+      const rv = .17 * arc * hgt(NV, x, t), v = PV[x];
       // bleu : seulement au-dessus de l'encart, bords adoucis
       const e = Math.min(1, Math.max(0, Math.min(u - bl, bl + bw - u) / .08));
       const rb = 1, vb = 0;  // bleu : voir calque aur2
@@ -1413,6 +1415,56 @@ async function getFile(n, b) {
       }
     }
     g.globalCompositeOperation = "source-over";
+  }
+  requestAnimationFrame(frame);
+}
+{ // Flux : stries fines et rapides, devant les messages. Violet monte de
+  // la saisie, bleu descend du haut, bleu-blanc jaillit de la réflexion.
+  const c = $("aur3"), g = c.getContext("2d"), R = Math.random;
+  const ft = document.querySelector("footer");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mk = k => ({k, x: R(), y: R(), v: R() * .5 + .35, w: R() * 1.6 + .6,
+    l: R() * .16 + .06, a: R() * .5 + .25});
+  const S = [...Array(46)].map(() => mk(0)), B = [...Array(34)].map(() => mk(1)),
+    Z = [...Array(30)].map(() => mk(2));
+  const COL = ["170,90,255", "80,170,255", "215,240,255"];
+  let last = 0, bk = 0;
+  function frame(ms) {
+    if (!still) requestAnimationFrame(frame);
+    if (document.hidden) return;
+    const dt = Math.min(.1, (ms - last) / 1000); last = ms;
+    const W = innerWidth, H = innerHeight;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
+    const fy = ft.getBoundingClientRect().top;
+    const b = $("busy"), on = b && b.offsetParent !== null;
+    bk += ((on ? 1 : 0) - bk) * .06;
+    const br = on ? b.getBoundingClientRect() : null;
+    const draw = (p, x, y0, dir, len, al) => {
+      const y1 = y0 + dir * len, gr = g.createLinearGradient(0, y0, 0, y1);
+      const fade = Math.sin(Math.PI * Math.min(1, p.y));
+      gr.addColorStop(0, `rgba(${COL[p.k]},0)`);
+      gr.addColorStop(.85, `rgba(${COL[p.k]},${al * fade})`);
+      gr.addColorStop(1, `rgba(${COL[p.k]},0)`);
+      g.fillStyle = gr; g.fillRect(x, Math.min(y0, y1), p.w, Math.abs(len));
+    };
+    for (const p of S) {  // violet : de la saisie vers le haut
+      p.y += p.v * dt * .9; if (p.y > 1) Object.assign(p, mk(0), {y: 0});
+      const reach = fy * .8, head = fy - p.y * reach;
+      draw(p, p.x * W, head + p.l * reach, -1, p.l * reach, p.a * .5);
+    }
+    for (const p of B) {  // bleu : du haut vers le bas
+      p.y += p.v * dt * .9; if (p.y > 1) Object.assign(p, mk(1), {y: 0});
+      const reach = fy * .8, head = p.y * reach;
+      draw(p, p.x * W, head - p.l * reach, 1, p.l * reach, p.a * .45);
+    }
+    if (bk > .02 && br) for (const p of Z) {  // réflexion : vers le haut et le bas
+      p.y += p.v * dt * 1.2; if (p.y > 1) Object.assign(p, mk(2), {y: 0});
+      const up = p.x < .5, x = br.left + (p.x * 2 % 1) * br.width;
+      const reach = 90, d = p.y * reach;
+      if (up) draw(p, x, br.top - d + p.l * reach, -1, p.l * reach, p.a * .55 * bk);
+      else draw(p, x, br.bottom + d - p.l * reach, 1, p.l * reach, p.a * .55 * bk);
+    }
   }
   requestAnimationFrame(frame);
 }
