@@ -213,12 +213,14 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 .ft:disabled { opacity: .5; }
 /* Aurores : faisceaux violets (toi) qui montent, bleus (machine) qui
    descendent, en arc ; plus vifs quand Claude réfléchit. */
+#aur2 { position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 0; }
 #aur { position: fixed; inset: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 0; opacity: .85; }
 </style>
 </head>
 <body>
-<canvas id="aur" width="72" height="160"></canvas>
+<canvas id="aur" width="72" height="160"></canvas><canvas id="aur2"></canvas>
 <div id="login">
   <b><span class="ms">lock</span> Claude</b>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -1318,20 +1320,80 @@ async function getFile(n, b) {
       const rv = .22 * arc * hgt(NV, x, t), v = PV[x];
       // bleu : seulement au-dessus de l'encart, bords adoucis
       const e = Math.min(1, Math.max(0, Math.min(u - bl, bl + bw - u) / .08));
-      const rb = .3 * hgt(NB, x, t * 1.3), vb = PB[x] * e * bk;
+      const rb = 1, vb = 0;  // bleu : voir calque aur2
       for (let y = 0; y < H; y++) {
         const yy = y / (H - 1);
         const av = yy < fy ? v * Math.exp(-Math.pow((fy - yy) / rv, 1.8)) : 0;
         const ab = yy < by ? vb * Math.exp(-Math.pow((by - yy) / rb, 1.8)) : 0;
-        const w = Math.pow(av, 3.5) * .45 + Math.pow(ab, 2.5) * .6;
         const o = (y * W + x) * 4;
-        d[o] = Math.min(255, 255 * (av * .78 + ab * .75 + w));
-        d[o + 1] = Math.min(255, 255 * (av * .5 + ab * .92 + w));
-        d[o + 2] = Math.min(255, 255 * (av * 1.2 + ab * 1.1 + w));
-        d[o + 3] = Math.min(255, 255 * Math.max(av, ab) * 1.4);
+        d[o] = Math.min(150, 255 * av * .58);
+        d[o + 1] = Math.min(95, 255 * av * .34);
+        d[o + 2] = Math.min(255, 255 * av * 1.05);
+        d[o + 3] = Math.min(200, 255 * av * 1.1);
       }
     }
     g.putImageData(img, 0, 0);
+  }
+  requestAnimationFrame(frame);
+}
+{ // Calque net : lueurs bleues qui flânent, particules, et rayons
+  // divins autour de l'encart quand Claude réfléchit.
+  const c = $("aur2"), g = c.getContext("2d"), R = Math.random;
+  const glows = Array.from({length: 4}, () => ({x: R(), y: R() * .7,
+    r: .35 + R() * .3, sx: .02 + R() * .04, sy: .015 + R() * .03,
+    p: R() * 6.3}));
+  const parts = Array.from({length: 46}, () => ({x: R(), y: R(),
+    v: .004 + R() * .01, s: .6 + R() * 1.6, p: R() * 6.3}));
+  const rays = Array.from({length: 28}, (_, i) => ({a: i / 28 * 6.283
+    + R() * .2, w: .03 + R() * .05, sp: .4 + R(), p: R() * 6.3}));
+  let last = 0, bk = 0, W = 0, H = 0;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(ms) {
+    if (!still) requestAnimationFrame(frame);
+    if (document.hidden || ms - last < 33) return;
+    last = ms; const t = ms / 1000;
+    if (W !== innerWidth || H !== innerHeight) {
+      W = c.width = innerWidth; H = c.height = innerHeight; }
+    g.clearRect(0, 0, W, H);
+    g.globalCompositeOperation = "lighter";
+    for (const o of glows) {  // lueurs bleues lentes
+      const x = (o.x + .25 * Math.sin(t * o.sx + o.p)) * W;
+      const y = (o.y + .18 * Math.cos(t * o.sy + o.p * 1.7)) * H;
+      const r = o.r * Math.max(W, H) * .6;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, "rgba(60,150,255,.14)");
+      gr.addColorStop(1, "rgba(60,150,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    }
+    for (const o of parts) {  // particules qui montent et scintillent
+      o.y -= o.v / 30; if (o.y < -.02) { o.y = 1.02; o.x = R(); }
+      const x = (o.x + .01 * Math.sin(t * .7 + o.p)) * W, y = o.y * H;
+      const a = .25 + .35 * (.5 + .5 * Math.sin(t * 1.3 + o.p));
+      g.fillStyle = `rgba(150,215,255,${a})`;
+      g.beginPath(); g.arc(x, y, o.s, 0, 6.283); g.fill();
+    }
+    const b = $("busy"), on = b && b.offsetParent !== null;
+    bk += ((on ? 1 : 0) - bk) * .06;
+    if (bk > .01) {  // rayons divins depuis l'encart, dans tous les sens
+      const br = on ? b.getBoundingClientRect() : c._br;
+      if (br) {
+        c._br = br;
+        const cx = br.left + br.width / 2, cy = br.top + br.height / 2;
+        const L = Math.max(W, H) * .55;
+        for (const o of rays) {
+          const k = .5 + .5 * Math.sin(t * o.sp + o.p);
+          const len = L * (.45 + .55 * k), a = o.a + .05 * Math.sin(t * .3
+            + o.p);
+          const gr = g.createRadialGradient(cx, cy, 0, cx, cy, len);
+          gr.addColorStop(0, `rgba(225,244,255,${.22 * bk * k})`);
+          gr.addColorStop(.35, `rgba(170,225,255,${.12 * bk * k})`);
+          gr.addColorStop(1, "rgba(120,200,255,0)");
+          g.fillStyle = gr; g.beginPath(); g.moveTo(cx, cy);
+          g.arc(cx, cy, len, a - o.w, a + o.w); g.closePath(); g.fill();
+        }
+      }
+    }
+    g.globalCompositeOperation = "source-over";
   }
   requestAnimationFrame(frame);
 }
