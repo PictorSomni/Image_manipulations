@@ -337,7 +337,13 @@ async function login() {
 }
 
 const pending = {};  // messages en file pendant que Claude travaille
-let follow = 0;  // après un envoi : le fil suit, même si on était plus haut
+let follow = Date.now();  // après un envoi (ou au lancement) : le fil suit
+// Au lancement, le fil est rempli avant d'être visible (écran de code,
+// cascade) : on recolle en bas à chaque changement de taille tant qu'on suit.
+const stickRO = new ResizeObserver(() => {
+  if (Date.now() - follow < 20000) log.scrollTop = log.scrollHeight;
+});
+stickRO.observe(log);
 let burst = 0;
 function add(cls, text) {
   const near = log.scrollHeight - log.scrollTop - log.clientHeight < 80
@@ -353,6 +359,7 @@ function add(cls, text) {
   if (!burst++) queueMicrotask(() => { burst = 0; });
   el.style.setProperty("--i", burst - 1);
   log.append(el);
+  if (Date.now() - follow < 20000) stickRO.observe(el);
   if (near) log.scrollTop = log.scrollHeight;
   return el;
 }
