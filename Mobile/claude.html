@@ -190,7 +190,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
   </div></div>
 </header>
 <main class="hide" id="log"></main>
-<div id="busy" class="hide"><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
+<div id="busy" class="hide"><canvas id="neur"></canvas><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
 <footer class="hide">
   <input id="files" type="file" multiple class="hide">
   <button class="k-vio" onclick="$('files').click()"><span class="ms">attach_file</span></button>
@@ -746,7 +746,16 @@ html.cine #busy span { color: #BFE6FF;
 #busy::before { content: ""; position: absolute; left: 50%; top: 50%;
   width: 100%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
   border: 2px solid var(--blue); translate: -50% -50%;
-  animation: radar 2s cubic-bezier(.2,.6,.3,1) infinite; }
+  animation: radar 1.3s cubic-bezier(.2,.6,.3,1) infinite; }
+#busy::after { content: ""; position: absolute; left: 50%; top: 50%;
+  width: 100%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  border: 2px solid #45C3FF; translate: -50% -50%; scale: 0;
+  animation: radar 1.3s .65s cubic-bezier(.2,.6,.3,1) infinite; }
+#busy.hide::after { animation: none; }
+#busy { overflow: hidden; }
+#busy > :not(canvas) { position: relative; z-index: 1; }
+#neur { position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; opacity: .55; }
 html.cine #busy::before { border-color: #45C3FF; }
 @keyframes radar { from { scale: 0; opacity: .9; }
   to { scale: 1; opacity: 0; } }
@@ -950,6 +959,49 @@ html.cine #busy {
   }).observe(document.body, {childList: true, subtree: true});
   document.querySelectorAll(SEL).forEach(roll);
   boot();
+})();
+</script>
+<script>
+/* Réseau neuronal procédural dans l'encart de réflexion */
+(() => {
+  const cv = document.getElementById("neur"), box = cv.parentNode;
+  const g = cv.getContext("2d"); let pts = [], sparks = [];
+  function seed() {
+    const w = cv.width = box.clientWidth * devicePixelRatio;
+    const ht = cv.height = box.clientHeight * devicePixelRatio;
+    const n = Math.max(12, Math.round(w * ht / 9000 / devicePixelRatio));
+    pts = Array.from({length: n}, () => ({x: Math.random() * w,
+      y: Math.random() * ht, vx: (Math.random() - .5) * .25,
+      vy: (Math.random() - .5) * .25}));
+  }
+  function frame() {
+    requestAnimationFrame(frame);
+    if (box.classList.contains("hide") || !box.clientHeight) return;
+    if (cv.width !== box.clientWidth * devicePixelRatio) seed();
+    const w = cv.width, ht = cv.height, d = 90 * devicePixelRatio;
+    g.clearRect(0, 0, w, ht);
+    for (const p of pts) { p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > w) p.vx *= -1;
+      if (p.y < 0 || p.y > ht) p.vy *= -1; }
+    g.lineWidth = devicePixelRatio;
+    for (let i = 0; i < pts.length; i++)
+      for (let j = i + 1; j < pts.length; j++) {
+        const a = pts[i], b = pts[j], l = Math.hypot(a.x - b.x, a.y - b.y);
+        if (l < d) { g.strokeStyle = `rgba(69,195,255,${.35 * (1 - l / d)})`;
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+          if (Math.random() < .004) sparks.push({a, b, t: 0}); }
+      }
+    g.fillStyle = "rgba(150,220,255,.8)";
+    for (const p of pts) { g.beginPath();
+      g.arc(p.x, p.y, 1.6 * devicePixelRatio, 0, 7); g.fill(); }
+    sparks = sparks.filter(s => (s.t += .03) < 1);
+    for (const s of sparks) {
+      const x = s.a.x + (s.b.x - s.a.x) * s.t, y = s.a.y + (s.b.y - s.a.y) * s.t;
+      g.shadowColor = "#45C3FF"; g.shadowBlur = 10 * devicePixelRatio;
+      g.fillStyle = "#dff6ff"; g.beginPath();
+      g.arc(x, y, 2.2 * devicePixelRatio, 0, 7); g.fill(); g.shadowBlur = 0; }
+  }
+  seed(); frame();
 })();
 </script>
 </body>
