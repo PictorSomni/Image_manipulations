@@ -979,7 +979,7 @@ html.cine #busy {
     // Vaguelettes faibles à gauche et à droite, au hasard.
     if (now > next) { const left = Math.random() < .5;
       drop((left ? .05 + Math.random() * .25 : .7 + Math.random() * .25)
-        * w, Math.random() * ht, .35);
+        * w, Math.random() * ht, .7);
       next = now + 700 + Math.random() * 1100; }
     // Battement unique depuis les trois points : traverse tout l'encart.
     if (now > beat) { const d = box.querySelector(".dots").
@@ -1007,8 +1007,9 @@ html.cine #busy {
             Math.round(195 + 45 * h)},255,${.4 + .6 * h})`;
           g.beginPath(); g.arc(px, py, (1 + 1.4 * h) * R, 0, 7); g.fill();
           continue; }
-        g.fillStyle = `rgba(${Math.round(69 + 120 * k)},${Math.round(
-          150 + 70 * k)},255,${.12 + .3 * k})`;
+        // Vaguelettes : gris-bleu peu saturé, sous le cyan du battement.
+        g.fillStyle = `rgba(${Math.round(69 + 130 * k)},${Math.round(
+          150 + 60 * k)},${Math.round(255 - 25 * k)},${.12 + .4 * k})`;
         g.beginPath();
         g.arc(px, py, (.9 + k) * R, 0, 7); g.fill();
       }
