@@ -695,6 +695,8 @@ html.cine #busy .bar { background: rgba(77, 187, 255, .12); }
 html.cine #busy .bar i { background: #45C3FF;
   box-shadow: 0 0 10px #45C3FF; }
 html.cine .dots b { background: #45C3FF; box-shadow: 0 0 6px #45C3FF; }
+html.cine #busy .dots b { background: #eaf8ff;
+  box-shadow: 0 0 8px rgba(215, 242, 255, .8); }
 /* Le fil passe SOUS les barres pour que leur flou se voie */
 html.cine main { margin: -44px 0; padding-top: 56px;
   padding-bottom: 56px; }
@@ -1058,8 +1060,8 @@ html.cine #sheet > :is(input, textarea):focus {
         }
         const px = x + dx, py = y + dy;
         if (h > .05) {
-          g.fillStyle = `rgba(${Math.round(150 + 105 * h)},${
-            Math.round(220 + 35 * h)},255,${.4 + .6 * h})`;
+          g.fillStyle = `rgba(${Math.round(69 + 120 * h)},${
+            Math.round(195 + 45 * h)},255,${.4 + .6 * h})`;
           g.beginPath(); g.arc(px, py, (1 + 1.4 * h) * R, 0, 7); g.fill();
           continue; }
         // Vaguelettes : gris-bleu peu saturé, sous le cyan du battement.
