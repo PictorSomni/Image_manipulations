@@ -544,7 +544,9 @@ function taskCard(row, withEtat) {
   const info = [dl && "⏰ " + dayLabel(dl),
     row.Prix != null && row.Prix !== "" && row.Prix + " €",
     row["Téléphone"]].filter(Boolean);
-  return h("div", {class: "card",
+  const late = dl && etat !== "Terminé" &&
+    dl.slice(0, 10) < new Date().toLocaleDateString("sv");
+  return h("div", {class: "card" + (late ? " acc urgent" : ""),
     style: {background: alpha(etatColor(etat), .18)},
     onclick: () => taskDetails(row)},
     h("div", {style: {fontSize: "16px"}}, row.Demande || "(sans titre)",
@@ -578,7 +580,7 @@ function viewTasks() {
   for (const [etat, color] of ETATS) {
     const rows = S.tasks.filter(r => (r.Etat || "À faire") === etat);
     const open = S.open === etat;
-    out.push(h("div", {class: "drawer", style: {background:
+    out.push(h("div", {class: "drawer" + (open ? " acc" : ""), style: {background:
       alpha(color, .85), borderColor: color, "--k": color},
       onclick: () => {
         S.open = open ? null : etat; render(); }},
@@ -2125,14 +2127,10 @@ html.cine input:focus, html.cine textarea:focus, html.cine select:focus {
 /* Header en verre dépoli */
 html.cine header { background: rgba(32, 35, 42, .5);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 0 0 var(--line) #45C3FF, 0 0 26px 0 #45C3FFaa,
-    inset 0 0 46px -8px #45C3FF66, 0 12px 32px rgba(0, 6, 16, .6);
   padding-bottom: 14px; }
 /* Dock = zone de Charles : violet */
 html.cine nav { background: rgba(12, 16, 26, .45);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  box-shadow: inset 0 0 0 var(--line) #C49BFF88, inset 0 0 46px -8px #C49BFF55,
-    0 0 18px -4px #C49BFF66; }
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 /* Barre de chargement : bleu lumineux, comme l'attente de Claude Pi */
 html.cine .bar { background: rgba(69, 195, 255, .12); height: 5px; }
 html.cine .bar::after { background: #45C3FF; box-shadow: 0 0 12px #45C3FF; }
@@ -2152,9 +2150,7 @@ html.cine main > .card + .card { margin-top: 12px; }
 html.cine body { padding-top: calc(32px + env(safe-area-inset-top)); }
 html.cine main { margin: -50px 0 -90px; padding-top: 62px;
   padding-bottom: 100px; }
-html.cine .go { --k: #3FD8B0; width: 100%;
-  box-shadow: inset 0 0 0 1px var(--k), inset 0 0 22px -6px var(--k),
-    0 0 18px color-mix(in srgb, var(--k) 55%, transparent) !important; }
+html.cine .go { --k: #3FD8B0; width: 100%; }
 html.cine button.tk { width: 46px; height: 46px; padding: 0;
   border-radius: 10px !important; background: rgba(14, 18, 28, .85) !important;
   box-shadow: inset 0 0 0 1px #45C3FF, 0 0 12px #45C3FF66 !important;
@@ -2205,6 +2201,29 @@ html.cine :is(nav button.on, .seg button.on, #tools button.on,
   box-shadow: inset 0 0 0 var(--line)
       color-mix(in srgb, var(--ka) 60%, transparent),
     0 0 12px color-mix(in srgb, var(--ka) 35%, transparent) !important; }
+/* === Tier accentué, identique Claude Pi / Hub mobile === */
+html.cine { --acc-bg: 18%; --acc-line-a: 70%; --acc-glow-in-a: 55%;
+  --acc-glow-out-a: 50%; }
+html.cine :is(header, #busy) { --k: #45C3FF; }
+html.cine :is(footer, nav) { --k: #C49BFF; }
+html.cine .acc.urgent { --k: #FF7F8E; }
+html.cine :is(.acc, header, footer, nav, #busy, .brief, main .go) {
+  background: color-mix(in srgb, var(--k) var(--acc-bg), var(--tile))
+    !important;
+  box-shadow: inset 0 0 0 var(--line)
+      color-mix(in srgb, var(--k) var(--acc-line-a), transparent),
+    inset 0 0 40px -12px
+      color-mix(in srgb, var(--k) var(--acc-glow-in-a), transparent),
+    0 0 22px -4px
+      color-mix(in srgb, var(--k) var(--acc-glow-out-a), transparent),
+    0 10px 26px rgba(0, 0, 0, .4) !important; }
+/* Barres : fond translucide plus sombre pour lire le fil qui passe dessous */
+html.cine :is(header, footer, nav) {
+  background: color-mix(in srgb, var(--k) var(--acc-bg), rgba(12, 16, 26, .5))
+    !important; }
+html.cine :is(.acc, .brief) > b, html.cine .drawer.acc,
+html.cine header :is(h1, h2) {
+  color: color-mix(in srgb, var(--k) 40%, #fff) !important; }
 </style>
 </body>
 </html>
