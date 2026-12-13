@@ -1482,6 +1482,7 @@ async function getFile(n, b) {
     }
     const b = $("busy"), on = b && b.offsetParent !== null;
     bk += ((on ? 1 : 0) - bk) * .06;
+    if (!$("fv").classList.contains("hide")) bk = 0;  // Fichiers : net
     if (bk > .01) {  // rayons divins depuis l'encart, dans tous les sens
       const br = on ? b.getBoundingClientRect() : c._br;
       if (br) {
@@ -1536,6 +1537,7 @@ async function getFile(n, b) {
     const vh = cr.height, vw = cr.width;  // repère du canvas, pas la fenêtre
     const b = $("busy"), on = b && b.offsetParent !== null;
     bk += ((on ? 1 : 0) - bk) * .06;
+    if (!$("fv").classList.contains("hide")) bk = 0;  // Fichiers : net
     if (bk < .02) { if (!on) g.clearRect(0, 0, W, H); return; }
     const r0 = on ? b.getBoundingClientRect() : null;
     const r = r0 && {left: r0.left - cr.left, right: r0.right - cr.left,
