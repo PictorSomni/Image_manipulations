@@ -36,9 +36,6 @@ MOBILE = False
 # texte #F7F9FC, gris #C8D0DC, accent bleu #45C3FF, violet #C49BFF.
 # Les couleurs de zone (--k) sont déjà celles de Hub : inchangées.
 MOBILE_PALETTE = {
-    "COLOR_DARK": "#80121722",        # puits : champs de saisie
-    "COLOR_BACKGROUND": "#4D1C2330",  # fond de page et barres
-    "COLOR_GREY": "#2B3343",        # tuiles, boutons neutres
     "COLOR_LIGHT_GREY": "#C8D0DC",
     "COLOR_WHITE": "#F7F9FC",
     "COLOR_BLUE": "#45C3FF",
@@ -151,14 +148,17 @@ def theme_extras(theme):
 
 
 def backdrop(page):
-    """Fond de page : dégradé sombre vertical, à la place du fond uni
-    (html.cine body #0d1118)."""
+    """Mobile : le reste de l'interface garde le gris classique."""
+
+
+def files_gradient():
+    """Dégradé lumineux réservé au fond des vignettes (Mobile)."""
     if not MOBILE:
-        return
-    page.decoration = ft.BoxDecoration(gradient=ft.LinearGradient(
-        begin=ft.Alignment(0, -1), end=ft.Alignment(0, 1),
-        colors=["#4A72C4", "#2C3956", "#283250", "#5A4690"],
-        stops=[0, 0.35, 0.7, 1]))
+        return None
+    return ft.LinearGradient(
+        begin=ft.Alignment(-1, -1), end=ft.Alignment(1, 1),
+        colors=["#3F6FD0", "#2E3F6E", "#4B3A86", "#8A5CD0"],
+        stops=[0, 0.4, 0.7, 1])
 
 
 def _patch_containers():

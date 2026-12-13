@@ -992,7 +992,8 @@ def main(page: ft.Page):
     # Conteneur échangeable (jamais de Stack ici : expand ne s'y propage pas
     # aux enfants -> zone effondrée, cf. incident précédent). On échange le
     # contenu, comme Dashboard.
-    files_body = ft.Container(content=files_list, expand=True)
+    files_body = ft.Container(content=files_list, expand=True,
+                              gradient=hub_theme.files_gradient())
     files_veil = ui_helpers.busy_veil("Lecture du dossier…", BLUE)
     # Saisie posée sur Fichiers seulement : le tiroir des mails reste net
     # et lisible pour recopier un nom (retour user).
