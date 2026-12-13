@@ -6730,9 +6730,7 @@ def main(page: ft.Page):
             if col == _LISTE_GROUP_COLUMN:
                 continue   # affichée en titre de groupe (_liste_render)
             if col == _LISTE_DONE_COLUMN:
-                # "Fait" + case à cocher (agrandie) groupés tout à droite,
-                # avant le séparateur qui précède le bouton supprimer
-                # (retour user).
+                # Case à cocher (agrandie), placée en tête de ligne.
                 # Libellé « Fait » retiré (retour user : gris sur gris,
                 # illisible) — la case suffit.
                 done_group = ft.Row([
@@ -6799,9 +6797,9 @@ def main(page: ft.Page):
                 # le survol couvre toute la hauteur de la ligne (retour user).
                 padding=ft.Padding(10, 8, 6, 8), border_radius=6,
                 on_click=lambda e, t=value: _liste_copy(t)))
-        row_controls = [*cells]
-        if done_group is not None:
-            row_controls.append(done_group)
+        # Case à gauche, comme Hub mobile (retour user : harmoniser).
+        row_controls = ([ft.Container(done_group, padding=ft.Padding(
+            8, 0, 0, 0))] if done_group is not None else []) + cells
         row_controls.append(
             # BLUE : en GREY, l'icône disparaissait sur le fond GREY.
             ft.IconButton(ft.Icons.EDIT_OUTLINED, icon_size=CONSTANTS.ICON_SM,
