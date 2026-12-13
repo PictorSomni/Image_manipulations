@@ -654,6 +654,8 @@ def build(ui):
         page.update()
         _ai_generate(prompt, refine=image_mode["i"] < 2)
         _ai_gal_clear_selection()  # pièces jointes parties avec la demande
+        ai_pending_images.clear()  # prêt pour la capture suivante
+        ui._ai_refresh_attach_row()
 
     image_mode_buttons = [
         _side_btn(label, icon, BLUE, lambda e, k=k: _image_pick(k),
