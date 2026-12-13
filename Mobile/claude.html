@@ -167,7 +167,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 #filesBtn { margin-top: 6px; }
 #fv { position: fixed; inset: 0; z-index: 50; display: flex;
   flex-direction: column; background: rgba(8, 12, 20, .96);
-  backdrop-filter: blur(14px); padding: max(10px, env(safe-area-inset-top))
+  backdrop-filter: blur(14px); padding: calc(env(safe-area-inset-top) + 24px)
   10px 10px; animation: msgIn .25s ease-out; }
 #fv.hide { display: none; }
 .fvbar { display: flex; gap: 8px; margin-bottom: 10px; }
