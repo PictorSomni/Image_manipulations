@@ -690,6 +690,11 @@ def main(page: ft.Page):
     # Même arrondi sur tous les boutons (retour user).
     _btn_style = ft.ButtonStyle(shape=ft.RoundedRectangleBorder(
         radius=CONSTANTS.BUTTON_RADIUS))
+    # Liseré fin et léger : les boutons se lisent comme des boutons
+    # (retour user).
+    _btn_outlined = ft.ButtonStyle(
+        shape=ft.RoundedRectangleBorder(radius=CONSTANTS.BUTTON_RADIUS),
+        side=ft.BorderSide(1, ft.Colors.with_opacity(0.14, "#FFFFFF")))
     # Flou derrière tous les dialogues (retour user, même flou que
     # ui_helpers.busy_veil) : AlertDialog n'a pas de flou de barrière, donc
     # une couche floutée en fond d'overlay, synchronisée à chaque
@@ -713,11 +718,11 @@ def main(page: ft.Page):
     object.__setattr__(page, "update", _update_with_blur)
 
     page.dark_theme = page.theme = ft.Theme(
-        button_theme=ft.ButtonTheme(style=_btn_style),
+        button_theme=ft.ButtonTheme(style=_btn_outlined),
         icon_button_theme=ft.IconButtonTheme(style=_btn_style),
         outlined_button_theme=ft.OutlinedButtonTheme(style=_btn_style),
         text_button_theme=ft.TextButtonTheme(style=_btn_style),
-        filled_button_theme=ft.FilledButtonTheme(style=_btn_style),
+        filled_button_theme=ft.FilledButtonTheme(style=_btn_outlined),
         segmented_button_theme=ft.SegmentedButtonTheme(style=_btn_style))
     page.bgcolor    = BACKGROUND
     page.padding    = 0
@@ -3149,21 +3154,22 @@ def main(page: ft.Page):
             is_active = tab["id"] == active_id
             label = ft.Text(
                 label_fn(tab), size=CONSTANTS.TEXT_SM,
-                color=DARK if is_active else WHITE, no_wrap=True,
+                no_wrap=True,
                 max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, width=140)
             close_btn = ft.IconButton(
-                ft.Icons.CLOSE, icon_size=14,
-                icon_color=DARK if is_active else LIGHT_GREY,
+                ft.Icons.CLOSE, icon_size=14, icon_color=LIGHT_GREY,
                 tooltip="Fermer l'onglet", visible=len(tabs_list) > 1,
                 on_click=lambda e, tid=tab["id"]: close_fn(tid),
                 style=ft.ButtonStyle(padding=0), width=22, height=22)
-            row.controls.append(ft.Container(
+            box = ft.Container(
                 content=ft.Row(
                     [label, close_btn], spacing=2, tight=True,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                padding=ft.Padding(10, 6, 4, 6), border_radius=6,
-                bgcolor=BLUE if is_active else GREY, ink=True,
-                on_click=lambda e, tid=tab["id"]: select_fn(tid)))
+                padding=ft.Padding(10, 6, 4, 6), ink=True,
+                on_click=lambda e, tid=tab["id"]: select_fn(tid))
+            # Actif néon, inactifs neutres (retour user).
+            ui_helpers.neon_tab(box, label, is_active)
+            row.controls.append(box)
         row.controls.append(ft.IconButton(
             ft.Icons.ADD, icon_size=16, icon_color=BLUE,
             tooltip="Nouvel onglet", on_click=new_fn))
@@ -3495,8 +3501,10 @@ def main(page: ft.Page):
             _render()
 
     def _style_view_filter():
-        for k, t in enumerate(view_filter_texts):
-            t.color = DARK if k == view_filter.selected_index else WHITE
+        view_filter.thumb_color = "#00000000"
+        for k, c in enumerate(view_filter_cells):
+            ui_helpers.neon_tab(c, c.content,
+                                k == view_filter.selected_index)
 
     def _toggle_tariff(event):
         state["tariff_mode"] = "PRINTS" if event.control.value else "STUDIOS"
@@ -5326,10 +5334,12 @@ def main(page: ft.Page):
     # recolore l'icône et le fond séparément selon l'état actif.
     order_mode_icon = order_mode_btn.content
 
-    view_filter_texts = [ft.Text(label, size=CONSTANTS.TEXT_SM)
-                         for label, _h, _o in VIEW_FILTERS]
+    view_filter_cells = [
+        ft.Container(ft.Text(label, size=CONSTANTS.TEXT_SM),
+                     padding=ft.Padding(10, 4, 10, 4))
+        for label, _h, _o in VIEW_FILTERS]
     view_filter = ft.CupertinoSlidingSegmentedButton(
-        selected_index=0, controls=view_filter_texts, thumb_color=BLUE,
+        selected_index=0, controls=view_filter_cells, thumb_color=BLUE,
         on_change=_on_view_filter_change)
     _style_view_filter()
 
@@ -5360,14 +5370,20 @@ def main(page: ft.Page):
 
     # _open_actions est défini plus loin dans main() (avec le dialogue
     # Actions) : lambda pour différer la résolution du nom jusqu'au clic.
+    # Recette « actif discret », cohérente avec les onglets (retour user).
     actions_btn = ft.Button(
         content=ft.Row([
-            ft.Text("ACTIONS", size=CONSTANTS.TEXT_SM, color=DARK,
-                    weight=ft.FontWeight.W_800),
-            ft.Icon(ft.Icons.BOLT_OUTLINED, color=DARK, size=CONSTANTS.ICON_SM),
+            ft.Text("Actions", size=CONSTANTS.TEXT_SM,
+                    color=ui_helpers.mix(ORANGE, "#FFFFFF", 0.45),
+                    weight=ft.FontWeight.W_700),
+            ft.Icon(ft.Icons.BOLT_OUTLINED, color=ORANGE,
+                    size=CONSTANTS.ICON_SM),
         ], spacing=6, tight=True),
-        style=ft.ButtonStyle(bgcolor=ORANGE, padding=ft.Padding(14, 10, 14, 10),
-                             shape=ft.RoundedRectangleBorder(radius=CONSTANTS.BUTTON_RADIUS)),
+        style=ft.ButtonStyle(
+            bgcolor=ui_helpers.mix(ORANGE, "#1a1e26", 0.25),
+            padding=ft.Padding(14, 10, 14, 10),
+            side=ft.BorderSide(1, ft.Colors.with_opacity(0.6, ORANGE)),
+            shape=ft.RoundedRectangleBorder(radius=10)),
         height=CONSTANTS.HUB_STATUSBAR_TAP_HEIGHT, on_click=lambda e: _open_actions(e),
     )
 
@@ -7726,18 +7742,20 @@ def main(page: ft.Page):
 
     def _rail_style(key, active):
         tab, accent = rail_tabs[key], SURFACE_ACCENT.get(key, BLUE)
+        # « Actif discret » + barre colorée ; inactifs neutres (retour
+        # user).
         tab["bar"].bgcolor = accent if active else ft.Colors.TRANSPARENT
-        tab["container"].bgcolor = (ft.Colors.with_opacity(0.16, accent)
+        tab["container"].bgcolor = (ui_helpers.mix(accent, "#1a1e26", 0.25)
                                     if active else None)
-        # Halo sur l'onglet actif (thème Cinéma).
-        tab["bar"].shadow = (ft.BoxShadow(
-            blur_radius=6, color=ft.Colors.with_opacity(0.35, accent))
+        tab["container"].border = (
+            ft.Border.all(1, ft.Colors.with_opacity(0.6, accent))
             if active else None)
-        # Icône toujours dans la couleur de son onglet, atténuée hors
-        # sélection : on repère l'onglet sans lire (retour user).
-        tab["icon"].color = (accent if active
-                             else ft.Colors.with_opacity(0.85, accent))
-        tab["label"].color = WHITE if active else LIGHT_GREY
+        tab["container"].shadow = (ft.BoxShadow(
+            blur_radius=10, color=ft.Colors.with_opacity(0.35, accent))
+            if active else None)
+        tab["icon"].color = accent if active else LIGHT_GREY
+        tab["label"].color = (ui_helpers.mix(accent, "#FFFFFF", 0.45)
+                              if active else LIGHT_GREY)
         tab["label"].weight = (ft.FontWeight.W_700 if active
                                else ft.FontWeight.NORMAL)
 
@@ -7768,7 +7786,7 @@ def main(page: ft.Page):
             # Toute la hauteur, partagée à parts égales (retour user).
             expand=1, alignment=ft.Alignment.CENTER,
             margin=ft.Margin.symmetric(horizontal=8, vertical=4),
-            border_radius=8,
+            border_radius=10,
             ink=True, on_click=lambda e, k=key: _select_surface(k),
         )
         rail_tabs[key] = {"container": tab, "icon": icon_ctrl,
@@ -11380,28 +11398,29 @@ def main(page: ft.Page):
         # icône colorée, ouvert = fond teinté + trait plein en bas
         # (retour user).
         text = ft.Text(label, size=CONSTANTS.TEXT_SM, color=LIGHT_GREY)
-        ico = ft.Icon(icon, size=CONSTANTS.ICON_SM,
-                      color=ft.Colors.with_opacity(0.85, color))
+        ico = ft.Icon(icon, size=CONSTANTS.ICON_SM, color=LIGHT_GREY)
         btn = ft.Container(
             ft.Row([text, ico], spacing=6, tight=True),
             height=CONSTANTS.HUB_STATUSBAR_TAP_HEIGHT,
-            padding=ft.Padding(12, 0, 12, 0), border_radius=6, ink=True,
+            padding=ft.Padding(12, 0, 12, 0), border_radius=10, ink=True,
             alignment=ft.Alignment(0, 0), on_click=on_click,
             tooltip=tooltip,
-            border=ft.Border(top=ft.BorderSide(3, ft.Colors.TRANSPARENT)),
+            border=ft.Border.all(1, ft.Colors.TRANSPARENT),
             animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
 
         def sync(active):
-            btn.bgcolor = (ft.Colors.with_opacity(0.16, color) if active
-                           else None)
-            btn.border = ft.Border(top=ft.BorderSide(
-                3, color if active else ft.Colors.TRANSPARENT))
+            # Même recette que le rail gauche (retour user).
+            btn.bgcolor = (ui_helpers.mix(color, "#1a1e26", 0.25)
+                           if active else None)
+            btn.border = ft.Border.all(
+                1, ft.Colors.with_opacity(0.6, color) if active
+                else ft.Colors.TRANSPARENT)
             btn.shadow = (ft.BoxShadow(
-                blur_radius=6, color=ft.Colors.with_opacity(0.3, color))
+                blur_radius=10, color=ft.Colors.with_opacity(0.35, color))
                 if active else None)
-            ico.color = (color if active
-                         else ft.Colors.with_opacity(0.85, color))
-            text.color = WHITE if active else LIGHT_GREY
+            ico.color = color if active else LIGHT_GREY
+            text.color = (ui_helpers.mix(color, "#FFFFFF", 0.45) if active
+                          else LIGHT_GREY)
             text.weight = (ft.FontWeight.W_700 if active
                            else ft.FontWeight.NORMAL)
             try:
@@ -11975,6 +11994,13 @@ print("[délai dépassé]")
         (ft.Icons.TERMINAL, "Parler à Claude",
          VIOLET, _toggle_claude_mode),
     ]
+    # Boutons carrés neutres, icône colorée, liseré fin (retour user).
+    _TOOL_BTN_STYLE = ft.ButtonStyle(
+        bgcolor={ft.ControlState.HOVERED: ui_helpers.mix(
+                     "#FFFFFF", GREY, 0.08),
+                 ft.ControlState.DEFAULT: GREY},
+        shape=ft.RoundedRectangleBorder(radius=10),
+        side=ft.BorderSide(1, ft.Colors.with_opacity(0.14, WHITE)))
     accessory_row = ft.Container(
         content=ft.Row([
             (lambda b, h: _files_drop(ft.GestureDetector(
@@ -11983,10 +12009,10 @@ print("[délai dépassé]")
              if h is _launch_print else b)(ft.IconButton(
                 icon, icon_size=CONSTANTS.ICON_LG,
                 height=CONSTANTS.HUB_TITLEBAR_TAP_HEIGHT,
-                icon_color=color, on_click=handler, tooltip=tip), handler)
+                icon_color=color, on_click=handler, tooltip=tip,
+                style=_TOOL_BTN_STYLE), handler)
             for icon, tip, color, handler in _TITLEBAR_ACCESSORY_TOOLS
-        ], spacing=0, tight=True),
-        border=ft.Border.all(1, ORANGE), border_radius=8,
+        ], spacing=6, tight=True),
         margin=ft.Margin(0, 0, 8, 0),
     )
     accessory_menu = ft.Container(

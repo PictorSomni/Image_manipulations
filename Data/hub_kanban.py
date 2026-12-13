@@ -556,7 +556,8 @@ def build(ui):
                                  on_click=lambda e: _notify(
                                      row, _live_fields()))]
                        if row.get("email") else []),
-                     _dlg_btn("Enregistrer", "primary", on_click=_confirm)],
+                     ft.Button("Enregistrer", on_click=_confirm,
+                               style=ui_helpers.bright_button_style())],
             # Marge mini garantie avec le haut/bas de l'écran (retour
             # user : "rajouter une marge au dessus") — évite que le
             # dialogue vienne toucher le bord de la fenêtre.

@@ -619,3 +619,28 @@ def cine_button_style(color, primary=False):
         text_style=ft.TextStyle(weight=ft.FontWeight.W_600),
         side=ft.BorderSide(1, ft.Colors.with_opacity(0.6, color)),
         elevation=3, shadow_color=ft.Colors.with_opacity(0.5, color))
+
+
+def bright_button_style(color="#38B6FF"):
+    """Unique bouton principal lumineux (fond plein, texte sombre)."""
+    return ft.ButtonStyle(
+        bgcolor={ft.ControlState.HOVERED: mix("#FFFFFF", color, 0.15),
+                 ft.ControlState.DEFAULT: color},
+        color="#0E1420", shape=ft.RoundedRectangleBorder(radius=CINE_RADIUS),
+        text_style=ft.TextStyle(weight=ft.FontWeight.W_700),
+        elevation=4, shadow_color=ft.Colors.with_opacity(0.6, color))
+
+
+def neon_tab(box, text, on, color="#38B6FF"):
+    """Onglet : actif néon (comme le dock de Hub mobile), inactif
+    neutre grisé à liseré léger."""
+    box.bgcolor = mix(color, "#1a1e26", 0.3) if on else "#2A2E36"
+    box.border = ft.Border.all(
+        1, ft.Colors.with_opacity(0.7, color) if on
+        else ft.Colors.with_opacity(0.10, "#FFFFFF"))
+    box.shadow = (ft.BoxShadow(blur_radius=14,
+                               color=ft.Colors.with_opacity(0.5, color))
+                  if on else None)
+    box.border_radius = 10
+    text.color = mix(color, "#FFFFFF", 0.4) if on else "#B4BAC6"
+    text.weight = ft.FontWeight.W_600 if on else None

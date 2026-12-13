@@ -107,7 +107,7 @@ ROTATABLE_EXTS = frozenset({
 # Palette utilisée dans le terminal intégré et les éléments d'interface.
 
 COLOR_DARK         = "#222429"
-COLOR_BACKGROUND   = "#373d4a"
+COLOR_BACKGROUND   = "#30353f"
 COLOR_GREY         = "#2C3038"
 COLOR_LIGHT_GREY   = "#B4BAC6"
 COLOR_BLUE         = "#5CC8FF"

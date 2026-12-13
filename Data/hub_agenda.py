@@ -134,7 +134,7 @@ def build(ui):
                                     max_lines=1,
                                     overflow=ft.TextOverflow.ELLIPSIS),
                     bgcolor=ft.Colors.with_opacity(0.85, etat_color),
-                    border_radius=4, padding=ft.Padding(5, 1, 5, 1),
+                    border_radius=10, padding=ft.Padding(7, 1, 7, 1),
                     visible=bool(etat)),
                 ft.Text(loue, size=11, color=WHITE, max_lines=2,
                         overflow=ft.TextOverflow.ELLIPSIS,
@@ -142,9 +142,20 @@ def build(ui):
                 ft.Text(" · ".join(sub), size=11, color=LIGHT_GREY,
                         visible=bool(sub), max_lines=1),
             ], spacing=2, tight=True),
-            bgcolor=ft.Colors.with_opacity(0.22, ev["color"]),
-            border=ft.Border(left=ft.BorderSide(3, ev["color"])),
-            border_radius=6, padding=ft.Padding(8, 6, 8, 6), ink=True,
+            # Carte sombre teintée + barre colorée : ressort sur la grille
+            # (retour user).
+            bgcolor=ui_helpers.mix(ev["color"], "#232833", 0.22),
+            border=ft.Border(
+                left=ft.BorderSide(4, ev["color"]),
+                top=ft.BorderSide(1, ft.Colors.with_opacity(0.3,
+                                                            ev["color"])),
+                right=ft.BorderSide(1, ft.Colors.with_opacity(0.3,
+                                                              ev["color"])),
+                bottom=ft.BorderSide(1, ft.Colors.with_opacity(
+                    0.3, ev["color"]))),
+            shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(
+                0.35, "#000000")),
+            border_radius=8, padding=ft.Padding(8, 6, 8, 6), ink=True,
             tooltip=ev["source"], expand=expand,
             # Vue d'ensemble (retour user) : terminé = estompé,
             # ce qui reste à faire ressort.
@@ -320,8 +331,9 @@ def build(ui):
                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
                     expand=True, padding=6,
                     # Sans teinte en semaine, légère teinte le weekend.
-                    bgcolor=(ft.Colors.with_opacity(0.06, WHITE)
-                             if day.weekday() >= 5 else None),
+                    # Grille un peu plus sombre : les cartes ressortent.
+                    bgcolor=ft.Colors.with_opacity(
+                        0.04 if day.weekday() >= 5 else 0.12, "#000000"),
                     # Aujourd'hui : case entière cerclée de rouge.
                     border=(ft.Border.all(2, RED) if day == today
                             else ft.Border(right=line, bottom=line)),
