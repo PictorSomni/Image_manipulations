@@ -157,7 +157,7 @@ def files_gradient():
         return None
     return ft.RadialGradient(
         center=ft.Alignment(0, -0.2), radius=1.1,
-        colors=["#153B4D", "#182A33", "#1B1D23"],
+        colors=["#111D2A", "#161B24", "#1B1D23"],
         stops=[0, 0.5, 1])
 
 
@@ -188,7 +188,7 @@ def _patch_containers():
 
 
 # Lueur de survol : bleu franc (moins turquoise que #45C3FF).
-GLOW_BLUE = "#4A86E8"
+GLOW_BLUE = "#111D2A"
 _GLOW = {}   # id(conteneur) -> (lueur posée, ombre d'avant)
 
 
@@ -210,7 +210,7 @@ def _hover_glow(e):
             k = GLOW_BLUE
         glow = ft.BoxShadow(blur_radius=14, spread_radius=0,
                             color=ft.Colors.with_opacity(
-                                0.22, "#" + k.lstrip("#")[-6:]))
+                                0.9, "#" + k.lstrip("#")[-6:]))
         _GLOW[id(c)] = (glow, c.shadow)
         c.shadow = glow
     elif glow is not None and c.shadow is glow:
