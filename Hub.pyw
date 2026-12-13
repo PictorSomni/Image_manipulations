@@ -675,8 +675,8 @@ def main(page: ft.Page):
 
     # Couleur par valeur, comme dans Notion (cf. _kanban_prop_menu).
     KANBAN_PROJET_COLORS = {"Pas de projet": LIGHT_GREY, "Faire projet": BLUE,
-                            "Projet envoyé": YELLOW, "Projet validé": GREEN,
-                            "Fichiers prêts": CARAMEL}
+                            "Projet envoyé": YELLOW, "Projet validé": VIOLET,
+                            "Fichiers prêts": VIOLET}
     KANBAN_PAYE_COLORS = {"Non payé": RED, "Payé": GREEN}
     KANBAN_PREVENU_COLORS = {"Appeler quand prêt": BLUE,
                              "Pas de messagerie": ORANGE,

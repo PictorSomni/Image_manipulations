@@ -549,20 +549,28 @@ def seg_cells(labels, width=None):
 
 
 def seg_paint(btn, cells, colors):
-    """Case active : fond sombre teinté, liseré léger, petit halo, texte
-    presque blanc teinté ; les autres transparentes, texte gris clair."""
+    """Case active comme la fiche de Hub mobile : fond presque noir à
+    peine teinté, lueur intérieure, halo coloré, texte presque blanc ;
+    les autres transparentes, texte gris clair."""
     btn.thumb_color = "#00000000"
     for i, c in enumerate(cells):
         on = i == btn.selected_index
         k = colors[i]
-        c.bgcolor = mix(k, hex_("#1a1e26"), 0.25) if on else None
-        c.border = (ft.Border.all(1, ft.Colors.with_opacity(0.6, k))
+        c.bgcolor = mix(k, "#0A0D13", 0.10) if on else None
+        c.border = (ft.Border.all(1, ft.Colors.with_opacity(0.5, k))
                     if on else None)
-        c.shadow = (ft.BoxShadow(blur_radius=10,
-                                 color=ft.Colors.with_opacity(0.35, k))
+        c.shadow = ([ft.BoxShadow(blur_radius=12, spread_radius=-4,
+                                  color=ft.Colors.with_opacity(0.5, k),
+                                  blur_style=ft.BlurStyle.INNER),
+                     ft.BoxShadow(blur_radius=10,
+                                  color=ft.Colors.with_opacity(0.55, k)),
+                     ft.BoxShadow(blur_radius=8, offset=ft.Offset(0, 3),
+                                  color=ft.Colors.with_opacity(0.45,
+                                                               "#000000"))]
                     if on else None)
         c.border_radius = 8
-        c.content.color = (mix(k, "#FFFFFF", 0.45) if on
+        c.animate = ft.Animation(200, ft.AnimationCurve.EASE_OUT)
+        c.content.color = (mix(k, "#FFFFFF", 0.20) if on
                            else hex_("#C8CDD6"))
         c.content.weight = ft.FontWeight.W_600 if on else None
 
