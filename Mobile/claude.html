@@ -821,7 +821,8 @@ html.cine #busy span { color: #BFE6FF;
   font-variant-numeric: tabular-nums; }
 #busy span small:nth-child(2) { font-size: inherit; opacity: 1;
   white-space: normal; text-align: center; }
-html.cine #busy span small:nth-child(2) { color: #c4ecff; }
+html.cine #busy span small:nth-child(2) { color: #f2fbff;
+  font-weight: 600; text-shadow: 0 0 8px rgba(215, 242, 255, .55); }
 #busy span small:last-child { text-align: right; }
 #busy span small:first-child { text-align: left; }
 html.cine h1, html.cine h2, html.cine h3 { font-weight: 300;
@@ -834,7 +835,7 @@ html.cine h1 { font-size: 24px; color: #E6F1F3;
    t1 fort : fond rempli, liseré net, halo visible */
 :where(html.cine) :where(.m, .ask, .item, .event, .slot, .box, .grid div) {
   --k: #8a95a8; }
-html.cine .m.text { --k: #45C3FF; }
+html.cine .m.text { --k: #c4ecff; }
 html.cine .m.user, html.cine .user { --k: #C49BFF; }
 html.cine .glass h3 a { --k: #45C3FF; }
 html.cine :is(header, #busy) { --k: #45C3FF; }
@@ -1057,8 +1058,8 @@ html.cine #sheet > :is(input, textarea):focus {
         }
         const px = x + dx, py = y + dy;
         if (h > .05) {
-          g.fillStyle = `rgba(${Math.round(69 + 120 * h)},${
-            Math.round(195 + 45 * h)},255,${.4 + .6 * h})`;
+          g.fillStyle = `rgba(${Math.round(150 + 105 * h)},${
+            Math.round(220 + 35 * h)},255,${.4 + .6 * h})`;
           g.beginPath(); g.arc(px, py, (1 + 1.4 * h) * R, 0, 7); g.fill();
           continue; }
         // Vaguelettes : gris-bleu peu saturé, sous le cyan du battement.
