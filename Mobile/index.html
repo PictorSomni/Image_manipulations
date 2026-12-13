@@ -1554,7 +1554,7 @@ async function generate() {
   S.busy = true; S.iaStatus = "…"; render();
   try {
     const {id} = await api("/api/generate", {prompt: text,
-      sources: muse ? S.sources.slice(0, 1) : S.sources, model: S.model, format: S.format,
+      sources: S.sources, model: S.model, format: S.format,
       quality: S.quality, count: S.count, refine: S.refine});
     for (;;) {
       await new Promise(r => setTimeout(r, 2000));
