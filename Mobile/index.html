@@ -1571,17 +1571,21 @@ async function generate() {
 function viewGallery() {
   const imgs = S.images || [];
   const n = S.picked.size;
-  const head = n ? h("div", {class: "row", style: {alignItems: "center"}},
+  const head = n || S.pickMode ? h("div", {class: "row", style: {alignItems: "center"}},
     h("div", {style: {flex: 1}}, `${n} sélectionnée(s)`),
     h("button", {class: "btn txt", onclick: () => {
       imgs.slice(0, S.shown).forEach(i => S.picked.add(i.path)); render();
     }}, "Tout"),
     h("button", {class: "btn txt", onclick: () => {
-      S.picked.clear(); render(); }}, "Annuler"),
+      S.picked.clear(); S.pickMode = false; render(); }}, "Annuler"),
     h("button", {class: "btn fill-red", onclick: () =>
       trash([...S.picked])}, "Supprimer")) :
-    h("div", {class: "muted", style: {fontWeight: 700}},
-      `${imgs.length} images`);
+    h("div", {class: "row", style: {alignItems: "center"}},
+      h("div", {class: "muted", style: {fontWeight: 700, flex: 1}},
+        `${imgs.length} images`),
+      h("button", {class: "btn out", onclick: () => {
+        S.pickMode = true; render(); }},
+        ic("delete"), " Sélectionner"));
   const grid = h("div", {class: "grid"});
   for (const it of imgs.slice(0, S.shown)) {
     let timer = null, long = false;
@@ -1595,7 +1599,7 @@ function viewGallery() {
       tile.addEventListener(ev, () => clearTimeout(timer));
     tile.addEventListener("contextmenu", e => e.preventDefault());
     tile.onclick = () => { if (long) return;
-      S.picked.size ? pick() : openImage(it); };
+      S.picked.size || S.pickMode ? pick() : openImage(it); };
     grid.append(tile);
   }
   const out = [head, grid];
@@ -1607,7 +1611,7 @@ function viewGallery() {
 async function trash(paths) {
   try { await api("/api/trash", {paths}); }
   catch (e) { S.status = "Suppression impossible : " + e.message; }
-  S.picked.clear(); closeSheet(); loadImages();
+  S.picked.clear(); S.pickMode = false; closeSheet(); loadImages();
 }
 
 function openImage(it) {

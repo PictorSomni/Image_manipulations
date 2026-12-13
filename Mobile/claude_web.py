@@ -518,6 +518,14 @@ class Handler(BaseHTTPRequestHandler):
             push.subscribe(data)
             push.send("Claude", "Notifications activées")
             return self._send(200, {"ok": True})
+        if self.path == "/trash":  # Fichiers : corbeille du Pi, jamais rm
+            for n in data.get("names", []):
+                n = os.path.basename(str(n))
+                f = os.path.join(OUTBOX, n)
+                if n and not n.startswith(".") and os.path.isfile(f):
+                    subprocess.run(["gio", "trash", f], capture_output=True,
+                                   timeout=10)
+            return self._send(200, {"ok": True})
         if self.path == "/send":
             text = str(data.get("text", "")).strip()
             if text:
