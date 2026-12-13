@@ -248,7 +248,7 @@ html.prism #aur { display: none; }
 </style>
 </head>
 <body>
-<canvas id="prism" width="150" height="260"></canvas><canvas id="aur" width="220" height="160"></canvas><canvas id="aur2"></canvas><canvas id="aur3" width="160" height="200"></canvas>
+<canvas id="prism" width="320" height="36"></canvas><canvas id="aur" width="220" height="160"></canvas><canvas id="aur2"></canvas><canvas id="aur3" width="160" height="200"></canvas>
 <div id="login">
   <b><span class="ms">lock</span> Claude</b>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -1363,50 +1363,56 @@ const PRISM = true;  // false = retour aux aurores
   if (PRISM) document.documentElement.classList.add("prism");
   const c = $("prism"), g = c.getContext("2d"), W = c.width, H = c.height;
   const img = g.createImageData(W, H), d = img.data, R = Math.random;
-  const NF = 97, FIB = Array.from({length: NF}, () => Math.pow(R(), 2.2));
-  const FS = FIB.map(() => [R() * 1.8 + .4, R() * 6.3]);
-  const PAL = [[40, 30, 140], [103, 69, 165], [170, 70, 200],
-    [124, 72, 176], [57, 107, 160], [97, 181, 212], [60, 80, 190]];
+  // Faisceaux VERTICAUX plein écran (on est dedans, pas de point
+  // source) : la couleur ne dépend que de la colonne, le canvas est donc
+  // large et très bas, étiré en hauteur = lisse, sans crénelage.
+  const NF = 53, FIB = Array.from({length: NF}, () => Math.pow(R(), 1.8));
+  const FS = FIB.map(() => [R() * 1.2 + .3, R() * 6.3]);
+  const PAL = [[48, 36, 140], [103, 69, 165], [140, 72, 190],
+    [124, 72, 176], [70, 100, 170], [80, 150, 200], [60, 80, 180]];
   const pal = k => {
     k = (k % 1 + 1) % 1 * PAL.length;
     const i = k | 0, f = k - i, a = PAL[i], b = PAL[(i + 1) % PAL.length];
-    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f,
-      a[2] + (b[2] - a[2]) * f];
+    const s = f * f * (3 - 2 * f);
+    return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s,
+      a[2] + (b[2] - a[2]) * s];
   };
   const fib = (k, t) => {  // fibre lissée qui scintille
     k = (k % NF + NF) % NF;
     const i = k | 0, f = k - i, j = (i + 1) % NF, s = f * f * (3 - 2 * f);
     const v = FIB[i] * (1 - s) + FIB[j] * s;
-    return v * (.55 + .45 * Math.sin(t * FS[i][0] + FS[i][1]));
+    return v * (.6 + .4 * Math.sin(t * FS[i][0] + FS[i][1]));
   };
   const ft = document.querySelector("footer");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cols = new Float32Array(W * 5);
   let last = 0;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
     if (document.hidden || ms - last < 66) return;  // 15 i/s
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
-    const vw = cr.width, vh = cr.height;
-    const sx = vw * (.5 + .08 * Math.sin(t * .13));
-    const sy = ft.getBoundingClientRect().top - cr.top + 14;
-    const pulse = .85 + .15 * Math.sin(t * 1.3);
+    const fy = (ft.getBoundingClientRect().top - cr.top) / cr.height;
+    const cx = .5 + .18 * Math.sin(t * .09), pulse = .85 + .15 * Math.sin(t * 1.1);
+    for (let x = 0; x < W; x++) {  // une fois par colonne
+      const u = x / (W - 1), k = u * NF * .8 + t * .12;
+      const col = pal(u * .55 + t * .012 + .06 * Math.sin(u * 4 - t * .3));
+      const core = Math.exp(-Math.pow((u - cx) / .13, 2)) * pulse;
+      cols[x * 5] = col[0] * (.45 + 1.1 * fib(k + .45, t)) + 200 * core;
+      cols[x * 5 + 1] = col[1] * (.45 + 1.1 * fib(k, t)) + 215 * core;
+      cols[x * 5 + 2] = col[2] * (.45 + 1.1 * fib(k - .45, t)) + 240 * core;
+      cols[x * 5 + 3] = .45 + .75 * fib(k, t) + core;
+      cols[x * 5 + 4] = core;
+    }
     for (let y = 0; y < H; y++) {
-      const dy = (y + .5) / H * vh - sy;
+      const yy = y / (H - 1);
+      // plus vif vers ta zone (bas), respire lentement
+      const v = (.4 + .6 * Math.exp(-Math.max(0, fy - yy) * 1.6)) *
+        (.9 + .1 * Math.sin(yy * 5 - t * .5));
       for (let x = 0; x < W; x++) {
-        const dx = (x + .5) / W * vw - sx, o = (y * W + x) * 4;
-        const r = Math.hypot(dx, dy) / vh, a = Math.atan2(dx, -dy) / Math.PI;
-        const cone = Math.pow(Math.max(0, Math.cos(a * Math.PI * .5)), .9);
-        const fall = (.25 + .75 * Math.exp(-r * .9)) * cone;
-        const k = a * 34 + t * .25;  // fibres + aberration RVB
-        const fr = fib(k + .35, t), fg = fib(k, t), fb = fib(k - .35, t);
-        const col = pal(a * 1.7 + t * .015 + .1 * Math.sin(r * 3 - t * .4));
-        const core = Math.exp(-Math.pow(r / .13, 2)) * pulse * .85;
-        const ir = fall * (.55 + 1.1 * fr), ig = fall * (.55 + 1.1 * fg),
-          ib = fall * (.55 + 1.1 * fb);
-        d[o] = Math.min(255, col[0] * ir + 210 * core);
-        d[o + 1] = Math.min(255, col[1] * ig + 225 * core);
-        d[o + 2] = Math.min(255, col[2] * ib + 255 * core);
-        d[o + 3] = Math.min(225, 255 * (fall * (.5 + .7 * fg) + core));
+        const o = (y * W + x) * 4, q = x * 5;
+        d[o] = Math.min(255, cols[q] * v); d[o + 1] = Math.min(255, cols[q + 1] * v);
+        d[o + 2] = Math.min(255, cols[q + 2] * v);
+        d[o + 3] = Math.min(200, 160 * cols[q + 3] * v);
       }
     }
     g.putImageData(img, 0, 0);
