@@ -3502,9 +3502,16 @@ def main(page: ft.Page):
 
     def _style_view_filter():
         view_filter.thumb_color = "#00000000"
+        view_filter.bgcolor = "#1E222A"  # un seul bloc, segments collés
         for k, c in enumerate(view_filter_cells):
-            ui_helpers.neon_tab(c, c.content,
-                                k == view_filter.selected_index)
+            on = k == view_filter.selected_index
+            c.bgcolor = ui_helpers.mix(BLUE, "#1a1e26", 0.3) if on else None
+            c.border = (ft.Border.all(1, ft.Colors.with_opacity(0.6, BLUE))
+                        if on else None)
+            c.border_radius = 8
+            c.content.color = (ui_helpers.mix(BLUE, "#FFFFFF", 0.6) if on
+                               else "#B4BAC6")
+            c.content.weight = ft.FontWeight.W_600 if on else None
 
     def _toggle_tariff(event):
         state["tariff_mode"] = "PRINTS" if event.control.value else "STUDIOS"
