@@ -667,8 +667,9 @@ function mailTask(m) {
 }
 
 // Recherche dans toute la boîte (reçus + envoyés), réponse possible.
-function searchMails() {
-  const q = h("input", {type: "search", placeholder: "Nom, adresse, objet…"});
+function searchMails(init) {
+  const q = h("input", {type: "search", placeholder: "Nom, adresse, objet…",
+                        value: init || ""});
   const list = h("div");
   const go = async () => {
     if (!q.value.trim()) return;
@@ -708,7 +709,7 @@ function searchMails() {
   openSheet([h("b", {}, "Rechercher un mail"), q,
     h("div", {class: "row"}, h("button", {class: "btn mailk", onclick: go},
       ic("search"), " Chercher")), list], true);
-  q.focus();
+  if (init) go(); else q.focus();
 }
 
 function newMail(addr) {
@@ -1705,9 +1706,10 @@ function viewHome() {
   // Mails qui attendent une réponse : rédaction à la demande, envoi validé.
   const mails = (S.briefing && S.briefing.mails) || [];
   out.push(glass(mails.length ? `Mails · ${mails.length}` : "Mails",
-    "+ Nouveau", newMail, h("div", {class: "slot", onclick: searchMails},
-      h("i", {class: "bar2", style: {background: C.blue}}),
-      h("div", {class: "tx"}, ic("search"), " Rechercher un mail")),
+    "+ Nouveau", newMail, h("input", {type: "search", enterkeyhint: "search",
+      placeholder: "🔍 Rechercher un mail", style: {width: "100%"},
+      onkeydown: e => { if (e.key === "Enter" && e.target.value.trim()) {
+        e.target.blur(); searchMails(e.target.value.trim()); } }}),
     ...mails.map(m => h("div", {class: "slot",
       onclick: () => replyMail(m)},
       h("i", {class: "bar2", style: {background: C.blue}}),
