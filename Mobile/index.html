@@ -373,7 +373,7 @@ function h(tag, attrs = {}, ...kids) {
     else if (k === "html") el.innerHTML = v;
     else el.setAttribute(k, v === true ? "" : v);
   }
-  for (const k of kids.flat()) {
+  for (const k of kids.flat(Infinity)) {
     if (k == null || k === false) continue;
     el.append(k instanceof Node ? k : document.createTextNode(k));
   }
