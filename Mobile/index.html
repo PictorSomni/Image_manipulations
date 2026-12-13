@@ -2181,11 +2181,15 @@ html.cine #sheet > :is(.label, .muted) { padding: 0 !important; }
 /* Fiche : choix non sélectionnés sans liseré */
 html.cine #sheet .seg button:not(.on) {
   border: 0 !important; box-shadow: none !important;
-  background: rgba(58, 64, 76, .55) !important;
-  color: #c8d0dc !important; }
+  background: linear-gradient(rgba(96, 104, 120, .55),
+    rgba(70, 77, 90, .55)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 1px 3px rgba(0, 0, 0, .35) !important;
+  color: #d4dae4 !important; font-weight: 500 !important; }
 /* Test : champs de la fiche sans liseré, lueurs gardées */
 html.cine #sheet > :is(input, textarea, select, .box) {
   border: 0 !important;
+  background: rgba(12, 15, 21, .75) !important;
   box-shadow: inset 0 0 30px -12px
       color-mix(in srgb, var(--k, #8a95a8) var(--glow-in-a), transparent),
     0 0 14px -4px
