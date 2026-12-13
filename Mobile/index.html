@@ -546,7 +546,7 @@ function taskCard(row, withEtat) {
     row["Téléphone"]].filter(Boolean);
   const late = dl && etat !== "Terminé" &&
     dl.slice(0, 10) < new Date().toLocaleDateString("sv");
-  return h("div", {class: "card" + (late ? " acc urgent" : ""),
+  return h("div", {class: "card" + (late ? " t1 urgent" : ""),
     style: {background: alpha(etatColor(etat), .18)},
     onclick: () => taskDetails(row)},
     h("div", {style: {fontSize: "16px"}}, row.Demande || "(sans titre)",
@@ -580,7 +580,7 @@ function viewTasks() {
   for (const [etat, color] of ETATS) {
     const rows = S.tasks.filter(r => (r.Etat || "À faire") === etat);
     const open = S.open === etat;
-    out.push(h("div", {class: "drawer" + (open ? " acc" : ""), style: {background:
+    out.push(h("div", {class: "drawer" + (open ? " t2" : ""), style: {background:
       alpha(color, .85), borderColor: color, "--k": color},
       onclick: () => {
         S.open = open ? null : etat; render(); }},
@@ -2155,50 +2155,93 @@ html.cine button.tk { width: 46px; height: 46px; padding: 0;
   border-radius: 10px !important; background: rgba(14, 18, 28, .85) !important;
   box-shadow: inset 0 0 0 1px #45C3FF, 0 0 12px #45C3FF66 !important;
   color: #9FDDFF; }
-/* === Recette universelle, identique Claude Pi / Hub mobile === */
+/* === Recette universelle, 3 niveaux, identique Claude Pi / Hub mobile ===
+   t3 présence (défaut) : liseré blanc-bleu, pas de lueur
+   t2 lisible : liseré 30 % de --k, petite lueur
+   t1 fort : fond rempli, liseré net, halo visible */
 :where(html.cine) :where(.m, .ask, .item, .event, .slot, .box, .grid div) {
   --k: #8a95a8; }
 html.cine .m.text { --k: #45C3FF; }
 html.cine .m.user, html.cine .user { --k: #C49BFF; }
 html.cine .glass h3 a { --k: #45C3FF; }
-/* Tuile */
-html.cine :is(.m, .card, .ask, #sheet > *, .item, .event, .pane, .slot,
+html.cine :is(header, #busy) { --k: #45C3FF; }
+html.cine footer { --k: #C49BFF; }
+:where(html.cine) :where(button.go:not([class*="k-"])) { --k: #5FD38D; }
+html.cine .urgent { --k: #FF7F8E; }
+/* Tier 3, présence : tout ce qui est tuile par défaut */
+html.cine :is(.t3, .m, .card, .ask, #sheet > *, .item, .event, .pane, .slot,
   .glass, .box, .toast, .cat, .drawer, .grid div, .seg) {
   background: color-mix(in srgb, var(--k, #8a95a8) 10%, var(--tile))
     !important; border-radius: 10px !important;
-  box-shadow: inset 0 0 0 var(--line)
-      color-mix(in srgb, var(--k, #8a95a8) var(--line-a), transparent),
-    inset 0 0 30px -12px
-      color-mix(in srgb, var(--k, #8a95a8) var(--glow-in-a), transparent),
-    0 0 14px -4px
-      color-mix(in srgb, var(--k, #8a95a8) var(--glow-out-a), transparent),
-    0 8px 22px rgba(0, 0, 0, .35) !important; }
-/* Fiche : libellés et conteneurs en texte nu, seuls les contrôles marqués */
+  box-shadow: inset 0 0 0 1px rgba(200, 215, 240, .1),
+    0 2px 6px rgba(0, 0, 0, .45) !important; }
+/* Tier 2, lisible : à lire (tâches, messages, briefing, événements) */
+html.cine :is(.t2, .m, .card, .ask, .item, .event, .slot, .toast, .brief) {
+  background: color-mix(in srgb, var(--k, #8a95a8) 10%, var(--tile))
+    !important;
+  box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--k, #8a95a8) 30%, transparent),
+    inset 0 0 20px -12px
+      color-mix(in srgb, var(--k, #8a95a8) 20%, transparent),
+    0 0 10px -2px color-mix(in srgb, var(--k, #8a95a8) 14%, transparent),
+    0 4px 12px rgba(0, 0, 0, .35) !important; }
+/* Tier 2 sélectionné : actif discret */
+html.cine :is(button.on, .seg button.on, nav button.on, #tools button.on) {
+  --ka: var(--c, var(--k, #45C3FF)); opacity: 1;
+  background: color-mix(in srgb, var(--ka) 25%, #1a1e26) !important;
+  color: color-mix(in srgb, var(--ka) 45%, #fff) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--ka) 30%, transparent),
+    0 0 12px color-mix(in srgb, var(--ka) 35%, transparent) !important; }
+/* Tier 1, fort : action principale, urgent, barres */
+html.cine :is(.t1, header, footer, #busy, main .go, button.go, .card.urgent) {
+  background: color-mix(in srgb, var(--k) 16%, var(--tile)) !important;
+  box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--k) 60%, transparent),
+    inset 0 0 40px -12px color-mix(in srgb, var(--k) 34%, transparent),
+    0 0 22px -4px color-mix(in srgb, var(--k) 30%, transparent),
+    0 10px 26px rgba(0, 0, 0, .4) !important; }
+html.cine :is(main .go, button.go) {
+  background: color-mix(in srgb, var(--k) 30%, var(--tile)) !important;
+  color: color-mix(in srgb, var(--k) 35%, #fff) !important;
+  box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--k) 75%, transparent),
+    0 0 20px -2px color-mix(in srgb, var(--k) 55%, transparent),
+    0 6px 16px rgba(0, 0, 0, .4) !important; }
+/* Barres : fond translucide plus sombre pour lire le fil qui passe dessous */
+html.cine :is(header, footer) {
+  background: color-mix(in srgb, var(--k) 14%, rgba(12, 16, 26, .5))
+    !important; }
+html.cine :is(.t1, .brief) > b, html.cine .drawer.t2,
+html.cine header :is(h1, h2) {
+  color: color-mix(in srgb, var(--k) 40%, #fff) !important; }
+html.cine :is(.cat, .drawer, .brief > b) {
+  color: color-mix(in srgb, var(--k, #8a95a8) 55%, #fff) !important; }
+/* Fiche (référence t2/t3) : libellés et conteneurs en texte nu */
 html.cine #sheet > :is(.label, .muted, .row, .seg) {
   background: none !important; box-shadow: none !important;
   border: 0 !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
 html.cine #sheet > :is(.label, .muted) { padding: 0 !important; }
-/* Fiche : choix non sélectionnés sans liseré */
+/* Fiche : choix non sélectionnés = t3 */
 html.cine #sheet .seg button:not(.on) {
-  border: 0 !important; box-shadow: none !important;
+  border: 0 !important;
   background: linear-gradient(rgba(96, 104, 120, .55),
     rgba(70, 77, 90, .55)) !important;
   box-shadow: inset 0 0 0 1px rgba(200, 215, 240, .1),
     inset 0 1px 0 rgba(255, 255, 255, .1),
     0 2px 6px rgba(0, 0, 0, .45) !important;
   color: #d4dae4 !important; font-weight: 500 !important; }
-html.cine #sheet > :is(input, textarea, select):focus {
-  border-bottom: 3px solid #45C3FF !important; outline: none;
-  box-shadow: inset 0 0 24px -8px rgba(69, 195, 255, .5),
-    0 0 20px 0 #45C3FF !important; }
-/* Test : champs de la fiche sans liseré, lueurs gardées */
+/* Fiche : champs gris plats, trait cyan */
 html.cine #sheet > :is(input, textarea, select, .box) {
   border: 0 !important;
   background: rgba(36, 42, 54, .8) !important;
   border-bottom: 2px solid rgba(69, 195, 255, .45) !important;
   box-shadow: none !important; }
-html.cine :is(.cat, .drawer, .brief > b) {
-  color: color-mix(in srgb, var(--k, #8a95a8) 55%, #fff) !important; }
+html.cine #sheet > :is(input, textarea, select):focus {
+  border-bottom: 3px solid #45C3FF !important; outline: none;
+  box-shadow: inset 0 0 24px -8px rgba(69, 195, 255, .5),
+    0 0 20px 0 #45C3FF !important; }
 /* Trait de couleur : même largeur partout */
 html.cine .m.text:not(.tool) { border-left: var(--bar) solid var(--k); }
 html.cine .m.tool { border-left: 0; }
@@ -2212,59 +2255,17 @@ html.cine :is(.badge:not([style*="background"]), .cat > b, .glass h3 a) {
   background: rgba(20, 24, 32, .7) !important; border: 0 !important;
   border-radius: 999px !important;
   color: color-mix(in srgb, var(--k, #8a95a8) 70%, #fff) !important;
-  box-shadow: inset 0 0 0 var(--line)
-      color-mix(in srgb, var(--k, #8a95a8) var(--line-a), transparent),
-    0 0 14px -4px
-      color-mix(in srgb, var(--k, #8a95a8) var(--glow-out-a), transparent)
-    !important; }
-/* Actif discret */
-html.cine :is(nav button.on, .seg button.on, #tools button.on,
-  #tools button.go) { --ka: var(--c, var(--k, #45C3FF)); opacity: 1;
-  background: color-mix(in srgb, var(--ka) 25%, #1a1e26) !important;
-  color: color-mix(in srgb, var(--ka) 45%, #fff) !important;
-  box-shadow: inset 0 0 0 var(--line)
-      color-mix(in srgb, var(--ka) 60%, transparent),
-    0 0 12px color-mix(in srgb, var(--ka) 35%, transparent) !important; }
-/* Fiche : choix actif sans liseré, halo gardé */
-html.cine #sheet .seg button.on { border: 0 !important;
   box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--ka) 30%, transparent),
-    0 0 12px color-mix(in srgb, var(--ka) 35%, transparent)
-    !important; }
-/* === Tier accentué, identique Claude Pi / Hub mobile === */
-html.cine { --acc-bg: 14%; --acc-line-a: 60%; --acc-glow-in-a: 34%;
-  --acc-glow-out-a: 30%; }
-html.cine :is(header, #busy) { --k: #45C3FF; }
-html.cine :is(footer, nav) { --k: #C49BFF; }
-html.cine .acc.urgent { --k: #FF7F8E; }
-html.cine :is(.acc, header, footer, nav, #busy, .brief, main .go) {
-  background: color-mix(in srgb, var(--k) var(--acc-bg), var(--tile))
-    !important;
-  box-shadow: inset 0 0 0 var(--line)
-      color-mix(in srgb, var(--k) var(--acc-line-a), transparent),
-    inset 0 0 40px -12px
-      color-mix(in srgb, var(--k) var(--acc-glow-in-a), transparent),
-    0 0 22px -4px
-      color-mix(in srgb, var(--k) var(--acc-glow-out-a), transparent),
-    0 10px 26px rgba(0, 0, 0, .4) !important; }
-/* Barres : fond translucide plus sombre pour lire le fil qui passe dessous */
-html.cine :is(header, footer, nav) {
-  background: color-mix(in srgb, var(--k) var(--acc-bg), rgba(12, 16, 26, .5))
-    !important; }
-html.cine :is(.acc, .brief) > b, html.cine .drawer.acc,
-html.cine header :is(h1, h2) {
-  color: color-mix(in srgb, var(--k) 40%, #fff) !important; }
-/* Dock en niveau normal, neutre : les icônes ressortent */
+      color-mix(in srgb, var(--k, #8a95a8) 30%, transparent) !important; }
+/* Dock : présence, neutre, les icônes ressortent */
 html.cine nav { --k: #8a95a8;
-  background: color-mix(in srgb, var(--k) 10%, var(--tile)) !important;
-  box-shadow: inset 0 0 0 var(--line)
-      color-mix(in srgb, var(--k) var(--line-a), transparent),
-    inset 0 0 30px -12px color-mix(in srgb, var(--k) var(--glow-in-a),
-      transparent),
-    0 0 14px -4px color-mix(in srgb, var(--k) var(--glow-out-a), transparent),
-    0 8px 22px rgba(0, 0, 0, .35) !important; }
+  background: color-mix(in srgb, var(--k) 10%, rgba(12, 16, 26, .5))
+    !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 215, 240, .1),
+    0 2px 6px rgba(0, 0, 0, .45) !important; }
 html.cine nav button:not(.on) { opacity: .9;
-  color: color-mix(in srgb, var(--c) 45%, #c8d0dc); }
+  color: color-mix(in srgb, var(--c, #8a95a8) 45%, #c8d0dc); }
+/* === fin recette universelle === */
 </style>
 </body>
 </html>
