@@ -730,8 +730,8 @@ html.cine #drawer { color: #E6F6FF; font-weight: 600;
     inset 0 0 16px -4px rgba(69, 195, 255, .5),
     0 0 10px 0 rgba(69, 195, 255, .55),
     0 3px 8px rgba(0, 0, 0, .5); }
-/* Boutons MAJ : même recette que Outils, en orange */
-html.cine #upd button:not(#mail) { --u: var(--orange);
+/* Boutons MAJ : même recette que Outils, cyan, point lumineux */
+html.cine #upd button:not(#mail) { --u: #45C3FF;
   color: color-mix(in srgb, var(--u) 25%, #fff) !important;
   font-weight: 600; border: 0 !important; border-radius: 10px;
   background: linear-gradient(
@@ -742,7 +742,10 @@ html.cine #upd button:not(#mail) { --u: var(--orange);
     inset 0 0 16px -4px color-mix(in srgb, var(--u) 50%, transparent),
     0 0 10px 0 color-mix(in srgb, var(--u) 50%, transparent),
     0 3px 8px rgba(0, 0, 0, .5) !important; }
-html.cine #upd button:not(#mail) .ms { color: var(--u); }
+html.cine #upd button:not(#mail) .ms { display: none; }
+html.cine #upd button:not(#mail)::before { content: ""; width: 7px;
+  height: 7px; border-radius: 50%; background: var(--u);
+  box-shadow: 0 0 8px var(--u); margin-right: 8px; flex: none; }
 html.cine #upd button:not(#mail):active { translate: 0 1px; }
 html.cine #drawer:active { translate: 0 1px;
   box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .7),
@@ -752,8 +755,9 @@ html.cine .m.tool { color: #9FDDFF; }
 html.cine .m.tool::before { content: ""; display: inline-block; width: 7px;
   height: 7px; border-radius: 50%; background: #45C3FF; margin-right: 8px;
   box-shadow: 0 0 8px #45C3FF; vertical-align: middle; }
-html.cine #ctx .bar i { background: linear-gradient(90deg, #2a8fd8, #45C3FF);
-  box-shadow: 0 0 8px rgba(69, 195, 255, .6); }
+html.cine #ctx .bar i { background: linear-gradient(90deg, #2a8fd8,
+    #45C3FF) !important;
+  box-shadow: 0 0 10px rgba(69, 195, 255, .8); }
 /* Barre du haut : bloc qui se détache du fil */
 html.cine header { background: rgba(32, 35, 42, .5);
   backdrop-filter: blur(10px);
