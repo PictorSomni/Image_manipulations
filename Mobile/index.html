@@ -1627,9 +1627,7 @@ function viewImage() {
   return [
     pane("var(--yellow)", "edit", "Demande", prompt, src),
     pane("var(--violet)", "tune", "Réglages", h("div", {class: "opts"},
-      h("div", {class: "muted"}, "Modèle"),
-      seg([["gemini", "Gemini", C.blue], ["muse", "Muse", C.pink]],
-        S.model, set("model")),
+      // Muse masqué : modèle Gemini seul, sélecteur caché.
       h("div", {class: "muted"}, "Format"),
       seg([["Auto", "Auto"], ["1:1", "Carré"], ["2:3", "Portrait"],
         ["3:2", "Paysage"]]
@@ -1671,7 +1669,7 @@ async function generate() {
   S.busy = true; S.iaStatus = "…"; render();
   try {
     const {id} = await api("/api/generate", {prompt: text,
-      sources: S.sources, model: S.model, format: await aspectOf(),
+      sources: S.sources, model: "gemini", format: await aspectOf(),
       quality: S.quality, count: S.count, refine: S.refine});
     for (;;) {
       await new Promise(r => setTimeout(r, 2000));
