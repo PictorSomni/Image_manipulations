@@ -962,7 +962,9 @@ html.cine #busy {
   const cv = document.getElementById("neur"), box = cv.parentNode;
   const g = cv.getContext("2d"), R = devicePixelRatio || 1, GAP = 13 * R;
   let waves = [], next = 0;
-  const drop = (x, y, a = .45) => waves.push({x, y, t: 0, a});
+  // m = portée max de l'onde, hb = onde du battement de cœur.
+  const drop = (x, y, a = .45, m = 260 * R, hb = false) =>
+    waves.push({x, y, t: 0, a, m, hb});
   let beat = 0;
   box.addEventListener("pointerdown", e => {
     const r = cv.getBoundingClientRect();
@@ -979,32 +981,40 @@ html.cine #busy {
       drop((left ? .05 + Math.random() * .25 : .7 + Math.random() * .25)
         * w, Math.random() * ht, .35);
       next = now + 700 + Math.random() * 1100; }
-    // Battement de cœur depuis les trois points : double pulsation forte.
+    // Battement de cœur depuis les trois points : traverse tout l'encart.
     if (now > beat) { const d = box.querySelector(".dots").
         getBoundingClientRect(), r = cv.getBoundingClientRect();
       const cx = (d.left + d.width / 2 - r.left) * R,
-        cy = (d.top + d.height / 2 - r.top) * R;
-      drop(cx, cy, 2.2); setTimeout(() => drop(cx, cy, 1.2), 240);
+        cy = (d.top + d.height / 2 - r.top) * R, m = Math.hypot(w, ht);
+      drop(cx, cy, 1, m, true);
+      setTimeout(() => drop(cx, cy, .6, m, true), 240);
       beat = now + 2000; }
-    waves = waves.filter(v => (v.t += 1.6 * R) < 260 * R);
+    waves = waves.filter(v => (v.t += (v.hb ? 3 : 1.6) * R) < v.m);
     g.clearRect(0, 0, w, ht);
     for (let y = GAP / 2; y < ht; y += GAP)
       for (let x = GAP / 2; x < w; x += GAP) {
-        let k = 0, dx = 0, dy = 0;
+        let k = 0, h = 0, dx = 0, dy = 0;
         for (const v of waves) {
           const ex = x - v.x, ey = y - v.y, d = Math.hypot(ex, ey) || 1;
           let f = Math.max(0, 1 - Math.abs(d - v.t) / (18 * R))
-            * (1 - v.t / (260 * R));
-          if (f > 0) { f *= v.a; k = Math.max(k, f); dx += ex / d * f * 2 * R;
-            dy += ey / d * f * 2 * R; }
+            * (1 - .7 * v.t / v.m);
+          if (f > 0) { f *= v.a;
+            if (v.hb) h = Math.max(h, f); else k = Math.max(k, f);
+            dx += ex / d * f * 2 * R; dy += ey / d * f * 2 * R; }
         }
-        // k > 1 = battement de cœur : presque blanc, opaque, plus gros.
-        const lo = Math.min(k, 1), hi = Math.min(Math.max(k - 1, 0), 1.2);
-        g.fillStyle = `rgba(${Math.round(69 + 120 * lo + 55 * hi)},${
-          Math.round(150 + 70 * lo + 30 * hi)},255,${.12 + .3 * lo
-          + .45 * hi})`;
+        const px = x + dx, py = y + dy;
+        if (h > .05) {
+          // Halo cyan, même bleu lumineux que les trois points.
+          g.fillStyle = `rgba(69,195,255,${.35 * h})`;
+          g.beginPath(); g.arc(px, py, (2 + 4 * h) * R, 0, 7); g.fill();
+          g.fillStyle = `rgba(${Math.round(69 + 120 * h)},${
+            Math.round(195 + 45 * h)},255,${.4 + .6 * h})`;
+          g.beginPath(); g.arc(px, py, (1 + 1.4 * h) * R, 0, 7); g.fill();
+          continue; }
+        g.fillStyle = `rgba(${Math.round(69 + 120 * k)},${Math.round(
+          150 + 70 * k)},255,${.12 + .3 * k})`;
         g.beginPath();
-        g.arc(x + dx, y + dy, (.9 + lo + 1.1 * hi) * R, 0, 7); g.fill();
+        g.arc(px, py, (.9 + k) * R, 0, 7); g.fill();
       }
   }
   requestAnimationFrame(frame);
