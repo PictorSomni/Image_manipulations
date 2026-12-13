@@ -1439,21 +1439,21 @@ async function getFile(n, b) {
   // Flammes : fuseaux moyens ; plus une zone est vive, plus elle monte,
   // donc les bords s'éteignent plus tôt et chaque fuseau finit en pointe.
   const FL = () => Array.from({length: 8}, () =>
-    [R() * .3 + .3, R() * 6.3, R() * 1.2 + .5, R() * 6.3]);
+    [R() * .3 + .3, R() * 6.3, R() * 2 + 1.5, R() * 6.3]);
   const FV = FL(), FB = FL();
   const flame = (Fd, x, t) => {
     let f = 0;
     for (const [fr, p, s, q] of Fd)
       f += Math.pow(.5 + .5 * Math.sin(x * fr + p), 2) *
-        (.4 + .6 * (.5 + .5 * Math.sin(t * s + q)));
-    return Math.min(1, f / Fd.length * 2);  // serrés : un seul feu
+        (.15 + .85 * (.5 + .5 * Math.sin(t * s + q)));
+    return Math.min(1, f / Fd.length * 2.3);  // serrés : un seul feu
   };
   const tall = (Wd, x, t) => {  // hauteur propre à chaque zone, 0.3..1
     let h = 0;
     for (const [f, p, s, q] of Wd)
-      h += (.5 + .5 * Math.sin(x * f * 1.4 + p + t * s * .3)) *
-        (.6 + .4 * Math.sin(t * s + q));
-    return .3 + .7 * Math.min(1, h / Wd.length * 1.6);
+      h += (.5 + .5 * Math.sin(x * f * 1.4 + p)) *
+        (.6 + .4 * Math.sin(t * s * 3 + q));
+    return .65 + .35 * Math.min(1, h / Wd.length * 1.6);
   };
   const lum = (C, Wd, x, t) => {
     let w = 0;
@@ -1476,7 +1476,7 @@ async function getFile(n, b) {
     for (let x = 0; x < W; x++) {
       const u = x / (W - 1), lv = lum(CV, WV, x, t), lb = lum(CB, WB, x, t);
       const fv = flame(FV, x, t), fb = flame(FB, x, t);
-      const rv = .2 * tall(HV, x, t) * (.5 + 1.1 * fv),
+      const rv = .13 * tall(HV, x, t) * (.7 + .6 * fv),
         rb = .16 * tall(HB, x, t) * (.5 + 1.1 * fb);
       const px = u * vw;
       for (let y = 0; y < H; y++) {
