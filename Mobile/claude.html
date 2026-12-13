@@ -166,7 +166,11 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 /* Fichiers : grille plein écran, aperçus, recherche */
 #filesBtn { margin-top: 6px; }
 #fv { position: fixed; inset: 0; z-index: 50; display: flex;
-  flex-direction: column; background: rgba(8, 12, 20, .96);
+  flex-direction: column;
+  background: radial-gradient(120% 45% at 50% -8%,
+    rgba(69, 140, 255, .38), transparent 70%),
+    radial-gradient(120% 40% at 50% 108%, rgba(150, 100, 255, .32),
+    transparent 70%), rgba(9, 13, 22, .97);
   backdrop-filter: blur(14px); padding: calc(env(safe-area-inset-top) + 24px)
   10px 10px; animation: msgIn .25s ease-out; }
 #fv.hide { display: none; }
@@ -179,8 +183,22 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
   align-content: start;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .ft { display: flex; flex-direction: column; gap: 4px; padding: 6px;
-  border-radius: 10px; background: rgba(34, 40, 52, .82); color: #E6F6FF;
-  text-align: left; box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .35); }
+  border-radius: 10px; color: #E6F6FF; text-align: left;
+  background: linear-gradient(rgba(30, 52, 72, .95), rgba(12, 20, 30, .95));
+  box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .6),
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    inset 0 0 16px -4px rgba(69, 195, 255, .5),
+    0 0 18px -4px rgba(69, 195, 255, .45), 0 4px 12px rgba(0, 0, 0, .5); }
+.fseg { display: flex; border-radius: 10px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(69, 195, 255, .4); }
+.fseg button { width: 44px; border-radius: 0; background: transparent;
+  color: #8b929e; box-shadow: none; }
+.fseg button.on { color: #fff; background: rgba(69, 195, 255, .3);
+  box-shadow: inset 0 0 12px -2px rgba(69, 195, 255, .7); }
+#fgrid.list { grid-template-columns: 1fr; gap: 8px; }
+#fgrid.list .ft { display: grid; grid-template-columns: 64px 1fr;
+  column-gap: 10px; align-items: center; }
+#fgrid.list .pv { grid-row: span 2; font-size: 13px; }
 .ft .pv { aspect-ratio: 1; border-radius: 8px; background: #0b1018
   center / cover no-repeat; display: grid; place-items: center;
   font-size: 22px; font-weight: 700; color: #45C3FF; }
@@ -217,7 +235,10 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 </header>
 <div id="fv" class="hide">
   <div class="fvbar"><input id="fq" type="search" placeholder="Rechercher"
-    oninput="drawFiles()"><button onclick="$('fv').classList.add('hide')">
+    oninput="drawFiles()"><span class="fseg"><button id="fgr"
+    onclick="fmode(0)"><span class="ms">grid_view</span></button><button
+    id="fli" onclick="fmode(1)"><span class="ms">view_list</span></button>
+    </span><button onclick="$('fv').classList.add('hide')">
     <span class="ms">close</span></button></div>
   <div id="fgrid"></div>
 </div>
@@ -1183,6 +1204,12 @@ html.cine footer:focus-within {
 // de partage iOS (Enregistrer l'image, Fichiers, AirDrop…).
 // ponytail: aperçus = fichiers entiers, vignettes serveur si trop lent.
 let FL = [], thumbs = {};
+function fmode(l) {
+  $("fgrid").classList.toggle("list", !!l);
+  $("fgr").classList.toggle("on", !l); $("fli").classList.toggle("on", !!l);
+  try { localStorage.setItem("fmode", l ? "1" : "0"); } catch (e) {}
+}
+try { fmode(localStorage.getItem("fmode") === "1"); } catch (e) { fmode(0); }
 async function files() {
   drawer(false);
   try { FL = await call("/files"); } catch (e) { return add("tool", e.message); }
