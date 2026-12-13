@@ -993,7 +993,7 @@ html.cine #busy {
         let k = 0, dx = 0, dy = 0;
         for (const v of waves) {
           const ex = x - v.x, ey = y - v.y, d = Math.hypot(ex, ey) || 1;
-          const f = Math.max(0, 1 - Math.abs(d - v.t) / (18 * R))
+          let f = Math.max(0, 1 - Math.abs(d - v.t) / (18 * R))
             * (1 - v.t / (260 * R));
           if (f > 0) { f *= v.a; k = Math.max(k, f); dx += ex / d * f * 2 * R;
             dy += ey / d * f * 2 * R; }
