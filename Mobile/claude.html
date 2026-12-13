@@ -33,6 +33,10 @@ header button { min-height: 48px; padding: 6px; white-space: normal;
   overflow: hidden; }
 #ctx .bar i { display: block; height: 100%; background: var(--green); }
 main { flex: 1; overflow-y: auto; overflow-x: hidden; background: var(--bg); padding: 12px 16px; }
+/* Pavé dicté : boutons gardent leur taille en bas, le champ
+   plafonne à 35 % de l'écran puis défile. */
+footer button { align-self: flex-end; min-height: 46px; }
+#msg { max-height: 35dvh; overflow-y: auto; }
 footer { display: flex; gap: 8px; padding: 8px 12px
   max(13px, calc(env(safe-area-inset-bottom) - 19px)); }
 button { font: inherit; border: 0; border-radius: var(--r); color: var(--text);
