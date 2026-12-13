@@ -2257,12 +2257,11 @@ html.cine #sheet .seg button.on {
   background: linear-gradient(
       color-mix(in srgb, var(--ka) 10%, rgb(10, 13, 19)),
       color-mix(in srgb, var(--ka) 10%, rgb(10, 13, 19))) padding-box,
-    conic-gradient(from var(--la),
-      color-mix(in srgb, var(--ka) 15%, transparent) 0 4%,
-      color-mix(in srgb, var(--ka) 55%, transparent) 16% 28%,
-      color-mix(in srgb, var(--ka) 15%, transparent) 40% 54%,
-      color-mix(in srgb, var(--ka) 55%, transparent) 66% 78%,
-      color-mix(in srgb, var(--ka) 15%, transparent) 90%) border-box
+    radial-gradient(circle var(--lr, 40px) at var(--lx, 0) var(--ly, 0),
+      color-mix(in srgb, var(--ka) 65%, transparent), transparent) border-box,
+    radial-gradient(circle var(--lr, 40px) at var(--lx2, 0) var(--ly2, 0),
+      color-mix(in srgb, var(--ka) 65%, transparent), transparent) border-box,
+    linear-gradient(color-mix(in srgb, var(--ka) 15%, transparent), color-mix(in srgb, var(--ka) 15%, transparent)) border-box
     !important;
   }
 /* Fiche : champs gris plats, trait cyan */
@@ -2310,29 +2309,27 @@ html.cine :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),
 html.cine #sheet > :is(input, textarea):focus {
   border: 1px solid transparent !important;
   background: linear-gradient(rgb(18, 22, 30), rgb(18, 22, 30)) padding-box,
-    conic-gradient(from var(--la),
-      rgba(69, 195, 255, .25) 0 4%, rgba(69, 195, 255, .7) 16% 28%,
-      rgba(69, 195, 255, .25) 40% 54%, rgba(69, 195, 255, .7) 66% 78%,
-      rgba(69, 195, 255, .25) 90%) border-box !important;
+    radial-gradient(circle var(--lr, 40px) at var(--lx, 0) var(--ly, 0),
+      rgba(69, 195, 255, .8), transparent) border-box,
+    radial-gradient(circle var(--lr, 40px) at var(--lx2, 0) var(--ly2, 0),
+      rgba(69, 195, 255, .8), transparent) border-box,
+    linear-gradient(rgba(69, 195, 255, .25), rgba(69, 195, 255, .25)) border-box !important;
   outline: none; }
 @keyframes laser { to { --la: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
   html.cine :is(input, textarea):focus { animation: none; } }
 </style>
 <script>
-// Laser : angle du dégradé calculé image par image pour que la lumière
-// parcoure le contour à vitesse constante (une rotation simple file
-// aux coins des formes allongées et traîne au milieu des grands côtés).
+// Laser : deux taches de lumière (dégradé radial) qui parcourent le
+// contour à vitesse constante, aux deux points opposés du périmètre.
 (() => {
   const T = 6000;
-  const ang = (el, t) => {
-    const w = el.offsetWidth, h = el.offsetHeight;
-    let d = (t % T) / T * 2 * (w + h), x, y;
-    if (d < w) { x = d; y = 0; }
-    else if ((d -= w) < h) { x = w; y = d; }
-    else if ((d -= h) < w) { x = w - d; y = h; }
-    else { x = 0; y = h - (d - w); }
-    return Math.atan2(x - w / 2, h / 2 - y) * 180 / Math.PI - 79;
+  const pt = (w, h, d) => {
+    d %= 2 * (w + h);
+    if (d < w) return [d, 0];
+    if ((d -= w) < h) return [w, d];
+    if ((d -= h) < w) return [w - d, h];
+    return [0, h - (d - w)];
   };
   const SEL = "#busy, #sheet .seg button.on";
   (function f(t) {
@@ -2340,8 +2337,15 @@ html.cine #sheet > :is(input, textarea):focus {
     const els = [...document.querySelectorAll(SEL)];
     const a = document.activeElement;
     if (a && a.matches("input, textarea")) els.push(a);
-    for (const el of els)
-      if (el.offsetWidth) el.style.setProperty("--la", ang(el, t) + "deg");
+    for (const el of els) {
+      const w = el.offsetWidth, h = el.offsetHeight, p = 2 * (w + h);
+      if (!w) continue;
+      const d = (t % T) / T * p, s = el.style;
+      const [x, y] = pt(w, h, d), [x2, y2] = pt(w, h, d + p / 2);
+      s.setProperty("--lx", x + "px"); s.setProperty("--ly", y + "px");
+      s.setProperty("--lx2", x2 + "px"); s.setProperty("--ly2", y2 + "px");
+      s.setProperty("--lr", Math.max(30, p * .1) + "px");
+    }
   })(0);
 })();
 </script>
