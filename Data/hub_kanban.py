@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import thumb_cache
 import ui_helpers
 
@@ -778,6 +779,13 @@ def build(ui):
         card = ft.Container(
             content=ft.Column(rows, spacing=4, tight=True),
             border_radius=8, padding=10, **look)
+        if row["page_id"] == kanban_state.get("moved"):
+            # Carte qui vient d'être déposée : elle arrive en glissant
+            # (révélée par _kanban_slide_in après le montage).
+            card.opacity, card.offset = 0, ft.Offset(0, -0.25)
+            card.animate_opacity = card.animate_offset = ft.Animation(
+                320, ft.AnimationCurve.EASE_OUT_BACK)
+            kanban_state["moved_card"] = card
         # Chaque carte est aussi une cible : un trait apparaît au-dessus
         # pendant le survol pour montrer où la carte glissée sera posée
         # (retour user, comme la démo Flet « Trolli »).
@@ -857,6 +865,20 @@ def build(ui):
                 on_leave=lambda e, m=marker: _kanban_mark(m, False),
                 on_accept=lambda e, m=marker, t=etat: (
                     _kanban_mark(m, False), _kanban_drop(e, t))))
+        if kanban_state.pop("moved", None):
+            threading.Thread(target=_kanban_slide_in, daemon=True).start()
+
+    def _kanban_slide_in():
+        """2e mise à jour, après montage (sinon perdue par Flet)."""
+        time.sleep(0.12)
+        card = kanban_state.pop("moved_card", None)
+        if card is None:
+            return
+        card.opacity, card.offset = 1, ft.Offset(0, 0)
+        try:
+            card.update()
+        except Exception:   # animation seulement
+            pass
 
     def _kanban_parse_rows(raw_json_str):
         data = json.loads(raw_json_str)
@@ -1476,6 +1498,7 @@ def build(ui):
         if row is None:
             return
         _kanban_move(page_id, new_etat, before)
+        kanban_state["moved"] = page_id
         if row["etat"] != new_etat:
             _kanban_change_property(row, "Etat", "etat", new_etat)
         else:

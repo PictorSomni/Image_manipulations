@@ -5,6 +5,8 @@ Lu une seule fois, au démarrage, AVANT que Hub et ses modules ne lisent
 les couleurs de CONSTANTS : changer de thème demande de relancer Hub.
 En Classique rien n'est touché (apparence identique à avant).
 """
+import asyncio
+
 import flet as ft
 
 import CONSTANTS
@@ -183,13 +185,46 @@ def _patch_containers():
             kwargs.setdefault("animate", ft.Animation(
                 180, ft.AnimationCurve.EASE_OUT))
             kwargs["on_hover"] = _hover_glow
+            kwargs.setdefault("animate_scale", ft.Animation(
+                110, ft.AnimationCurve.EASE_OUT))
+            kwargs["on_click"] = _press(self, kwargs["on_click"])
         init(self, *args, **kwargs)
     ft.Container.__init__ = _init
 
 
 # Lueur de survol : bleu franc (moins turquoise que #45C3FF).
 GLOW_BLUE = "#111D2A"
-_GLOW = {}   # id(conteneur) -> (lueur posée, ombre d'avant)
+_GLOW = {}
+
+
+def _press(ctrl, cb):
+    """Clic : la tuile s'enfonce (0,96) puis revient, avant l'action."""
+    def _down():
+        ctrl.scale = 0.96
+        try:
+            ctrl.update()
+            ctrl.page.run_task(_up)
+        except Exception:   # animation seulement
+            pass
+
+    async def _up():
+        await asyncio.sleep(0.09)
+        ctrl.scale = 1
+        try:
+            ctrl.update()
+        except Exception:
+            pass
+
+    if asyncio.iscoroutinefunction(cb):
+        async def _aclick(e):
+            _down()
+            return await cb(e)
+        return _aclick
+
+    def _click(e):
+        _down()
+        return cb(e)
+    return _click   # id(conteneur) -> (lueur posée, ombre d'avant)
 
 
 def _hover_glow(e):

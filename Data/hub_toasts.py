@@ -104,7 +104,7 @@ class Toasts:
             border=ft.Border.all(1, ft.Colors.with_opacity(0.35, color)),
             shadow=ft.BoxShadow(blur_radius=18, spread_radius=1,
                                 color=ft.Colors.with_opacity(0.45, "#000000")),
-            opacity=0, offset=ft.Offset(0.15, 0), scale=1,
+            opacity=0, offset=ft.Offset(0.15, 0), scale=0.85,
             animate_opacity=_DUR, animate_offset=_DUR,
             animate_scale=ft.Animation(260, ft.AnimationCurve.EASE_OUT_BACK),
             on_click=lambda e: page_run(self._drop, e.control))
@@ -121,7 +121,7 @@ class Toasts:
             self.col.controls.remove(old)
         self.page.update(self.col)
         await asyncio.sleep(0.02)
-        card.opacity, card.offset = 1, ft.Offset(0, 0)
+        card.opacity, card.offset, card.scale = 1, ft.Offset(0, 0), 1
         self.page.update(self.col)
 
     async def _drop(self, card):
