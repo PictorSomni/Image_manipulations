@@ -1418,52 +1418,45 @@ async function getFile(n, b) {
   }
   requestAnimationFrame(frame);
 }
-{ // Flux : stries fines et rapides, devant les messages. Violet monte de
-  // la saisie, bleu descend du haut, bleu-blanc jaillit de la réflexion.
+{ // Lumière vive devant : fins faisceaux d'aurore enracinés à la saisie
+  // (violet, vers le haut), au haut d'écran (bleu, vers le bas) et au
+  // rectangle de réflexion (bleu-blanc, des deux côtés). Ils ne voyagent
+  // pas : hauteur et éclat vacillent vite, chacun à son rythme.
   const c = $("aur3"), g = c.getContext("2d"), R = Math.random;
   const ft = document.querySelector("footer");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const mk = k => ({k, x: R(), y: R(), v: R() * .5 + .35, w: R() * 1.6 + .6,
-    l: R() * .16 + .06, a: R() * .5 + .25});
-  const S = [...Array(46)].map(() => mk(0)), B = [...Array(34)].map(() => mk(1)),
-    Z = [...Array(30)].map(() => mk(2));
-  const COL = ["170,90,255", "80,170,255", "215,240,255"];
-  let last = 0, bk = 0;
-  function frame(ms) {
+  const set = n => [...Array(n)].map(() => [R(), R() * 3 + 1.5, R() * 2.5 + .8,
+    R() * 6.3, R() * 2.5 + 1.2, R() * 6.3, R() * .6 + .4]);
+  const V = set(90), B = set(70), Z = set(60);
+  let bk = 0;
+  const beams = (L, x0, w, y0, dir, len, rgb, al) => {
+    const t = performance.now() / 1000;
+    for (const [u, bw, s1, p1, s2, p2, m] of L) {
+      const hh = len * m * (.45 + .55 * (.5 + .5 * Math.sin(t * s1 + p1)));
+      const e = Math.pow(.5 + .5 * Math.sin(t * s2 + p2), 2) * al;
+      const y1 = y0 + dir * hh, gr = g.createLinearGradient(0, y0, 0, y1);
+      gr.addColorStop(0, `rgba(${rgb},${e})`);
+      gr.addColorStop(.35, `rgba(${rgb},${e * .55})`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr;
+      g.fillRect(x0 + u * w, Math.min(y0, y1), bw, hh);
+    }
+  };
+  function frame() {
     if (!still) requestAnimationFrame(frame);
     if (document.hidden) return;
-    const dt = Math.min(.1, (ms - last) / 1000); last = ms;
     const W = innerWidth, H = innerHeight;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
     const fy = ft.getBoundingClientRect().top;
     const b = $("busy"), on = b && b.offsetParent !== null;
     bk += ((on ? 1 : 0) - bk) * .06;
-    const br = on ? b.getBoundingClientRect() : null;
-    const draw = (p, x, y0, dir, len, al) => {
-      const y1 = y0 + dir * len, gr = g.createLinearGradient(0, y0, 0, y1);
-      const fade = Math.sin(Math.PI * Math.min(1, p.y));
-      gr.addColorStop(0, `rgba(${COL[p.k]},0)`);
-      gr.addColorStop(.85, `rgba(${COL[p.k]},${al * fade})`);
-      gr.addColorStop(1, `rgba(${COL[p.k]},0)`);
-      g.fillStyle = gr; g.fillRect(x, Math.min(y0, y1), p.w, Math.abs(len));
-    };
-    for (const p of S) {  // violet : de la saisie vers le haut
-      p.y += p.v * dt * .9; if (p.y > 1) Object.assign(p, mk(0), {y: 0});
-      const reach = fy * .8, head = fy - p.y * reach;
-      draw(p, p.x * W, head + p.l * reach, -1, p.l * reach, p.a * .5);
-    }
-    for (const p of B) {  // bleu : du haut vers le bas
-      p.y += p.v * dt * .9; if (p.y > 1) Object.assign(p, mk(1), {y: 0});
-      const reach = fy * .8, head = p.y * reach;
-      draw(p, p.x * W, head - p.l * reach, 1, p.l * reach, p.a * .45);
-    }
-    if (bk > .02 && br) for (const p of Z) {  // réflexion : vers le haut et le bas
-      p.y += p.v * dt * 1.2; if (p.y > 1) Object.assign(p, mk(2), {y: 0});
-      const up = p.x < .5, x = br.left + (p.x * 2 % 1) * br.width;
-      const reach = 90, d = p.y * reach;
-      if (up) draw(p, x, br.top - d + p.l * reach, -1, p.l * reach, p.a * .55 * bk);
-      else draw(p, x, br.bottom + d - p.l * reach, 1, p.l * reach, p.a * .55 * bk);
+    beams(V, 0, W, fy, -1, H * .2, "175,95,255", .32);
+    beams(B, 0, W, 0, 1, H * .16, "90,175,255", .26);
+    if (bk > .02 && on) {
+      const r = b.getBoundingClientRect();
+      beams(Z, r.left, r.width, r.top, -1, 70, "215,240,255", .3 * bk);
+      beams(Z, r.left, r.width, r.bottom, 1, 50, "215,240,255", .22 * bk);
     }
   }
   requestAnimationFrame(frame);
