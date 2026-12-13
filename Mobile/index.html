@@ -2188,8 +2188,8 @@ html.cine #sheet .seg button:not(.on) {
   color: #d4dae4 !important; font-weight: 500 !important; }
 html.cine #sheet > :is(input, textarea, select):focus {
   border-bottom: 3px solid #45C3FF !important; outline: none;
-  box-shadow: inset 0 0 30px -12px rgba(69, 195, 255, .35),
-    0 0 14px -4px rgba(69, 195, 255, .3) !important; }
+  box-shadow: inset 0 0 24px -8px rgba(69, 195, 255, .5),
+    0 0 20px 0 #45C3FF !important; }
 /* Test : champs de la fiche sans liseré, lueurs gardées */
 html.cine #sheet > :is(input, textarea, select, .box) {
   border: 0 !important;
@@ -2224,6 +2224,10 @@ html.cine :is(nav button.on, .seg button.on, #tools button.on,
   box-shadow: inset 0 0 0 var(--line)
       color-mix(in srgb, var(--ka) 60%, transparent),
     0 0 12px color-mix(in srgb, var(--ka) 35%, transparent) !important; }
+/* Fiche : choix actif sans liseré, halo gardé */
+html.cine #sheet .seg button.on { border: 0 !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ka) 35%, transparent)
+    !important; }
 /* === Tier accentué, identique Claude Pi / Hub mobile === */
 html.cine { --acc-bg: 14%; --acc-line-a: 60%; --acc-glow-in-a: 34%;
   --acc-glow-out-a: 30%; }
