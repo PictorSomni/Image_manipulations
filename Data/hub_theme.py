@@ -36,9 +36,9 @@ MOBILE = False
 # texte #F7F9FC, gris #C8D0DC, accent bleu #45C3FF, violet #C49BFF.
 # Les couleurs de zone (--k) sont déjà celles de Hub : inchangées.
 MOBILE_PALETTE = {
-    "COLOR_DARK": "#0A0D13",        # puits : champs de saisie
-    "COLOR_BACKGROUND": "#11151D",  # fond de page et barres
-    "COLOR_GREY": "#212733",        # tuiles, boutons neutres
+    "COLOR_DARK": "#80121722",        # puits : champs de saisie
+    "COLOR_BACKGROUND": "#4D1C2330",  # fond de page et barres
+    "COLOR_GREY": "#2B3343",        # tuiles, boutons neutres
     "COLOR_LIGHT_GREY": "#C8D0DC",
     "COLOR_WHITE": "#F7F9FC",
     "COLOR_BLUE": "#45C3FF",
@@ -157,7 +157,8 @@ def backdrop(page):
         return
     page.decoration = ft.BoxDecoration(gradient=ft.LinearGradient(
         begin=ft.Alignment(0, -1), end=ft.Alignment(0, 1),
-        colors=["#151B27", "#0F131B", "#0B0E14"]))
+        colors=["#4A72C4", "#2C3956", "#283250", "#5A4690"],
+        stops=[0, 0.35, 0.7, 1]))
 
 
 def _patch_containers():
