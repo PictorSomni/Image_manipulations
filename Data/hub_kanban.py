@@ -330,7 +330,7 @@ def build(ui):
         """Champ Deadline : calendrier (DatePicker) plutôt que saisie
         libre (retour user). Valeur texte AAAA-MM-JJ, lue comme avant."""
         field = ft.TextField(
-            label=label, value=(value or "")[:10], width=560,
+            label=label, value=(value or "")[:10], width=680,
             read_only=True, bgcolor=DARK,
             border=CONSTANTS.input_border(GREY), color=WHITE)
 
@@ -376,19 +376,19 @@ def build(ui):
         # Depuis l'Agenda (ou ailleurs) : on bascule d'abord sur Tâches.
         ui.late__select_surface("kanban")
         demande_field = ft.TextField(
-            label="Demande", value=row["demande"], width=560,
+            label="Demande", value=row["demande"], width=680,
             bgcolor=DARK, border=CONSTANTS.input_border(GREY), color=WHITE)
         deadline_field = _kanban_deadline_field(row["deadline"])
         telephone_field = ft.TextField(
-            label="Téléphone", value=row["telephone"], width=560,
+            label="Téléphone", value=row["telephone"], width=680,
             bgcolor=DARK, border=CONSTANTS.input_border(GREY), color=WHITE)
         email_field = ft.TextField(
-            label="E-mail", value=row["email"], width=560,
+            label="E-mail", value=row["email"], width=680,
             bgcolor=DARK, border=CONSTANTS.input_border(GREY), color=WHITE)
         prix_field = ft.TextField(
             label="Prix", value=(f"{row['prix']:g}"
                                  if row["prix"] not in (None, "") else ""),
-            width=560, bgcolor=DARK,
+            width=680, bgcolor=DARK,
             border=CONSTANTS.input_border(GREY), color=WHITE)
 
         # Etat + Payé ? + Projet ? directement dans l'overlay (retour
@@ -399,7 +399,7 @@ def build(ui):
         def _seg(labels, values, index, colors, key, fallback):
             """Segmenté de la fiche (style central ui_helpers.seg_paint)."""
             cols = [colors.get(v, fallback) for v in values]
-            cells = ui_helpers.seg_cells(labels, 560)
+            cells = ui_helpers.seg_cells(labels, 680)
 
             def _change(event):
                 seg_touched[key] = True
@@ -407,7 +407,7 @@ def build(ui):
                 btn.update()
             btn = ft.CupertinoSlidingSegmentedButton(
                 selected_index=index, controls=cells,
-                on_change=_change, width=560)
+                on_change=_change, width=680)
             ui_helpers.seg_paint(btn, cells, cols)
             return btn
 
@@ -463,7 +463,7 @@ def build(ui):
         content_field = ft.TextField(
             value=cached_notes if cached_notes is not None else "Chargement…",
             multiline=True, min_lines=8, max_lines=20,
-            width=560, bgcolor=DARK, border=CONSTANTS.input_border(GREY),
+            width=680, bgcolor=DARK, border=CONSTANTS.input_border(GREY),
             color=WHITE, disabled=cached_notes is None)
         content_loaded = {"original": cached_notes}
         files_row = _kanban_files_row(row["page_id"], read_only=bool(trash))
@@ -633,7 +633,7 @@ def build(ui):
             # espacements internes du dialogue ne sont pas comptés dans
             # cette hauteur de contenu, sous peine de continuer à déborder.
             ], tight=True, spacing=8, scroll=ft.ScrollMode.AUTO,
-               width=600,
+               width=720,
                height=max(300, min(680, (page.height or 900) - 220))),
             actions=[_dlg_btn("Restaurer", color=SURFACE_ACCENT["kanban"],
                               on_click=lambda e: (
@@ -928,20 +928,20 @@ def build(ui):
             return
         prefill = prefill or {}
         title_field = ft.TextField(
-            label="Demande", autofocus=True, width=560, bgcolor=DARK,
+            label="Demande", autofocus=True, width=680, bgcolor=DARK,
             value=prefill.get("demande", ""),
             border=CONSTANTS.input_border(GREY), color=WHITE)
         deadline_field = _kanban_deadline_field(prefill.get("deadline", ""))
         telephone_field = ft.TextField(
-            label="Téléphone", width=560, bgcolor=DARK,
+            label="Téléphone", width=680, bgcolor=DARK,
             value=prefill.get("telephone", ""),
             border=CONSTANTS.input_border(GREY), color=WHITE)
         email_field = ft.TextField(
-            label="E-mail", width=560, bgcolor=DARK,
+            label="E-mail", width=680, bgcolor=DARK,
             value=prefill.get("email", ""),
             border=CONSTANTS.input_border(GREY), color=WHITE)
         prix_field = ft.TextField(
-            label="Prix", width=560, bgcolor=DARK,
+            label="Prix", width=680, bgcolor=DARK,
             value=prefill.get("prix", ""),
             border=CONSTANTS.input_border(GREY), color=WHITE)
         # Notes envoyées directement dans le contenu de la page Notion
@@ -951,7 +951,7 @@ def build(ui):
         notes_field = ft.TextField(
             label="Notes (contenu de la page)", multiline=True,
             value=prefill.get("notes", ""),
-            min_lines=4, max_lines=10, width=560, bgcolor=DARK,
+            min_lines=4, max_lines=10, width=680, bgcolor=DARK,
             border=CONSTANTS.input_border(GREY), color=WHITE)
         # Mêmes boutons glissants que la fiche détaillée (retour user :
         # interfaces identiques). Défauts : À faire / Pas de projet /
@@ -972,7 +972,7 @@ def build(ui):
 
         def _make_seg(options, colors, default):
             cells = ui_helpers.seg_cells(
-                [ETAT_SEG_LABELS.get(o, o) for o in options], 560)
+                [ETAT_SEG_LABELS.get(o, o) for o in options], 680)
             cols = [colors.get(o, VIOLET) for o in options]
             index = options.index(default) if default in options else 0
 
@@ -982,7 +982,7 @@ def build(ui):
 
             seg = ft.CupertinoSlidingSegmentedButton(
                 selected_index=index, controls=cells,
-                on_change=_on_change, width=560)
+                on_change=_on_change, width=680)
             ui_helpers.seg_paint(seg, cells, cols)
             return seg
 
@@ -1109,7 +1109,7 @@ def build(ui):
                 ft.Divider(height=1, color=GREY),
                 notes_field,
             ], tight=True, spacing=8, scroll=ft.ScrollMode.AUTO,
-               width=600,
+               width=720,
                height=max(300, min(640, (page.height or 900) - 220))),
             actions=[slip_btn,
                      _dlg_btn("Annuler", "cancel", on_click=_cancel),

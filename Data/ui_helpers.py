@@ -542,10 +542,13 @@ def seg_cells(labels, width=None):
     """Libellés d'un segmenté, chacun dans une case stylable par
     seg_paint (width = largeur totale du segmenté)."""
     w = (width / len(labels) - 10) if width and labels else None
-    return [ft.Container(ft.Text(lbl, size=11), width=w, border_radius=7,
-                         alignment=ft.Alignment.CENTER,
-                         padding=ft.Padding.symmetric(vertical=4))
-            for lbl in labels]
+    # Case extérieure transparente : écart entre les boutons en relief.
+    return [ft.Container(ft.Container(
+        ft.Text(lbl, size=11), border_radius=7,
+        alignment=ft.Alignment.CENTER,
+        padding=ft.Padding.symmetric(vertical=4)), width=w,
+        padding=ft.Padding.symmetric(horizontal=3))
+        for lbl in labels]
 
 
 def sheet_field(field):
@@ -571,6 +574,7 @@ def seg_paint(btn, cells, colors):
     for i, c in enumerate(cells):
         on = i == btn.selected_index
         k = colors[i]
+        c = c.content
         c.bgcolor = mix(k, "#0E1118", 0.18) if on else "#3B4352"
         c.border = ft.Border.all(1, ft.Colors.with_opacity(0.9, k) if on
                                  else "#4C5566")
