@@ -981,14 +981,13 @@ html.cine #busy {
       drop((left ? .05 + Math.random() * .25 : .7 + Math.random() * .25)
         * w, Math.random() * ht, .35);
       next = now + 700 + Math.random() * 1100; }
-    // Battement de cœur depuis les trois points : traverse tout l'encart.
+    // Battement unique depuis les trois points : traverse tout l'encart.
     if (now > beat) { const d = box.querySelector(".dots").
         getBoundingClientRect(), r = cv.getBoundingClientRect();
       const cx = (d.left + d.width / 2 - r.left) * R,
         cy = (d.top + d.height / 2 - r.top) * R, m = Math.hypot(w, ht);
-      drop(cx, cy, 1, m, true);
-      setTimeout(() => drop(cx, cy, .6, m, true), 240);
-      beat = now + 2000; }
+      drop(cx, cy, .85, m, true);
+      beat = now + 1800; }
     waves = waves.filter(v => (v.t += (v.hb ? 3 : 1.6) * R) < v.m);
     g.clearRect(0, 0, w, ht);
     for (let y = GAP / 2; y < ht; y += GAP)
@@ -1004,9 +1003,6 @@ html.cine #busy {
         }
         const px = x + dx, py = y + dy;
         if (h > .05) {
-          // Halo cyan, même bleu lumineux que les trois points.
-          g.fillStyle = `rgba(69,195,255,${.35 * h})`;
-          g.beginPath(); g.arc(px, py, (2 + 4 * h) * R, 0, 7); g.fill();
           g.fillStyle = `rgba(${Math.round(69 + 120 * h)},${
             Math.round(195 + 45 * h)},255,${.4 + .6 * h})`;
           g.beginPath(); g.arc(px, py, (1 + 1.4 * h) * R, 0, 7); g.fill();
