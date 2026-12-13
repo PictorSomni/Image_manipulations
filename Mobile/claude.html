@@ -211,10 +211,26 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 .ft:disabled { opacity: .5; }
 .ft.sel { box-shadow: inset 0 0 0 2px #FF5C7A, 0 0 18px -4px #FF5C7A; }
 .ft.sel .pv { opacity: .55; }
-#fdel { display: none; color: #fff; background: #C8304A; min-height: 52px;
-  font-size: 18px; font-weight: 700; flex: none; width: 100%;
-  border-radius: 10px; box-shadow: 0 0 18px -4px #FF5C7A; }
-#fv.pick #fdel { display: block; }
+/* Supprimer : même recette que « Générer » de Hub mobile, en rouge */
+#fdel:not(#_) { display: none; color: #ffecef !important; min-height: 52px;
+  font-size: 17px; font-weight: 700; letter-spacing: .02em; flex: none;
+  width: 100%; border-radius: 10px; border: 1.5px solid transparent !important;
+  background: linear-gradient(rgba(80, 18, 30, .95), rgba(36, 8, 14, .95))
+      padding-box,
+    radial-gradient(circle var(--lr, 40px) at var(--lx, 0) var(--ly, 0),
+      #fff, #FF5C7A 40%, transparent) border-box,
+    radial-gradient(circle var(--lr, 40px) at var(--lx2, 0) var(--ly2, 0),
+      #fff, #FF5C7A 40%, transparent) border-box,
+    linear-gradient(rgba(255, 92, 122, .45), rgba(255, 92, 122, .45))
+      border-box !important;
+  box-shadow: inset 0 0 22px -6px rgba(255, 92, 122, .6),
+    0 0 26px 0 rgba(255, 92, 122, .55), 0 4px 12px rgba(0, 0, 0, .5)
+    !important;
+  text-shadow: 0 0 10px rgba(255, 92, 122, .8); }
+#fdel:not(#_):active { translate: 0 1px;
+  box-shadow: inset 0 0 26px -4px rgba(255, 92, 122, .8),
+    0 0 34px 2px rgba(255, 92, 122, .7) !important; }
+#fv.pick #fdel:not(#_) { display: block; }
 #fv.pick #fpk { color: #fff; background: rgba(255, 92, 122, .35); }
 /* Aurores : faisceaux violets (toi) qui montent, bleus (machine) qui
    descendent, en arc ; plus vifs quand Claude réfléchit. */
@@ -1215,7 +1231,7 @@ html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
     if ((d -= h) < w) return [w - d, h];
     return [0, h - (d - w)];
   };
-  const SEL = "#busy, #sheet .seg button.on";
+  const SEL = "#busy, #sheet .seg button.on, #fdel";
   (function f(t) {
     requestAnimationFrame(f);
     const els = [...document.querySelectorAll(SEL)];
