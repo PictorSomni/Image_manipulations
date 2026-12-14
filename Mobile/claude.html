@@ -1956,8 +1956,8 @@ async function getFile(n, b) {
         const fr = fb(x + 2, t), fg = fb(x, t), fbb = fb(x - 2, t);
         const e = .35 + 1.3 * fg, h = HU[x], m = Math.min(1, fg * 1.6) * .22;  // bleu-blanc
         // bleu-blanc de base -> couleur du spectre sur les fibres vives
-        d[o] = Math.min(255, 150 + (h[0] - 150) * m + 90 * fr * k);
-        d[o + 1] = Math.min(255, 185 + (h[1] - 185) * m + 50 * fg * k);
+        d[o] = Math.min(255, 205 + (h[0] - 205) * m + 90 * fr * k);
+        d[o + 1] = Math.min(255, 226 + (h[1] - 226) * m + 50 * fg * k);
         d[o + 2] = Math.min(255, 255 + (h[2] - 255) * m + 60 * fbb);
         if (sp > .05) { const w = Math.min(1, sp);  // cœur blanc
           d[o] += (240 - d[o]) * w; d[o + 1] += (248 - d[o + 1]) * w;
