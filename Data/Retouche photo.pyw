@@ -3910,6 +3910,9 @@ def main(page: ft.Page):
                       _add_mask("radial")),
             _rect_btn("Linéaire", ft.Icons.GRADIENT, BLUE,
                       _add_mask("linear")),
+        ]),
+        # Deux par deux : à quatre, les libellés étaient coupés.
+        ft.Row([
             _rect_btn("Profondeur", ft.Icons.LANDSCAPE, GREEN,
                       _add_mask("depth")),
             _rect_btn("IA", ft.Icons.AUTO_AWESOME, PINK,
