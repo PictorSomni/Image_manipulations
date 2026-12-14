@@ -155,7 +155,9 @@ def backdrop(page):
 
 def files_gradient():
     """Halo du bleu des icônes (#45C3FF à 30 % de luminosité), réservé au fond des vignettes (Mobile)."""
-    if not MOBILE:
+    # ponytail: gris neutre demandé (le bleu fausse la lecture des
+    # photos) ; halo gardé ci-dessous, désactivé.
+    if True:
         return None
     return ft.RadialGradient(
         center=ft.Alignment(0, -0.2), radius=1.1,

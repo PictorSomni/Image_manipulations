@@ -1472,7 +1472,8 @@ def main(page: ft.Page):
                            fit=ft.BoxFit.CONTAIN if fit_contain else ft.BoxFit.COVER,
                            expand=True, border_radius=ft.BorderRadius.all(6))
         else:
-            img = ft.Container(content=_shimmer(), bgcolor=GREY,
+            img = ft.Container(content=_shimmer(), bgcolor=GREY, border=None,
+                               shadow=None,
                                expand=True,
                                border_radius=ft.BorderRadius.all(6))
             pending[path] = img
@@ -1483,6 +1484,7 @@ def main(page: ft.Page):
         # (retour user : montrer la miniature entière plutôt que recadrée).
         img_zone = ft.Container(content=img, expand=True, border_radius=6,
                                 bgcolor=GREY if fit_contain else None,
+                                border=None, shadow=None,
                                 ink=True, tooltip=os.path.basename(path),
                                 on_click=lambda e, p=path: _open_viewer(p))
         is_ordered = path in order
