@@ -1895,7 +1895,9 @@ function popen(title, ...kids) {
   $("pvback").style.visibility = o.back ? "visible" : "hidden";
   $("pvback").onclick = o.back || null;
   $("pvx").replaceChildren(...(o.extra || []));
-  $("pvt").textContent = title; $("pvb").replaceChildren(...kids);
+  $("pvt").textContent = title;  // ignore null/false/0 (enfants optionnels)
+  $("pvb").replaceChildren(...kids.filter(k => k instanceof Node
+    || typeof k === "string"));
   $("pvb").scrollTop = 0; $("pv").classList.remove("hide");
   if (!$("fv").classList.contains("hide")) {
     $("fv").classList.add("hide"); fpick(false); } }
@@ -1907,7 +1909,8 @@ function pclose() { $("pv").classList.add("hide");
     document.getElementById(b.dataset.home).append(b); }
 const el = (tag, props, ...kids) => {
   const e = Object.assign(document.createElement(tag), props || {});
-  e.append(...kids.filter(k => k != null)); return e; };
+  e.append(...kids.filter(k => k instanceof Node || typeof k === "string"
+    || typeof k === "number" && k)); return e; };
 let NEWS = null, NCAT = null;
 async function news(force) {
   popen("Actus", el("div", {className: "muted"}, "Chargement des flux…"));
