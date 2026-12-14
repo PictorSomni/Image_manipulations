@@ -1595,7 +1595,9 @@ async function getFile(n, b) {
     if (!still) requestAnimationFrame(frame);
     if (document.hidden || ms - last < 66) return;  // 15 i/s
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
-    const fy = (ft.getBoundingClientRect().top - cr.top) / cr.height;
+    // offsetTop ignore la translation : les aurores ne suivent pas la
+    // barre du bas quand elle monte à l'ouverture.
+    const fy = (ft.offsetTop - cr.top) / cr.height;
     for (let x = 0; x < W; x++) {  // une fois par colonne
       const u = x / (W - 1), k = u * NF * .8;  // fixe : rien ne glisse
       const col = pal(u * .55 + .06 * Math.sin(u * 4));
