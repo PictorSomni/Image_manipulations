@@ -687,8 +687,16 @@ function say(t) {
   if (!tts) return;
   const u = new SpeechSynthesisUtterance(t.replace(/[*`#_>|]/g, ""));
   u.lang = "fr-FR";
+  // Nouvelle réponse : coupe la précédente (iOS les jouait en parallèle).
+  hush();
+  talking = u; u.onend = u.onerror = () => { if (talking === u)
+    talking = null; };
   speechSynthesis.speak(u);
 }
+// ponytail: notre propre état ; speechSynthesis.speaking n'est pas fiable
+// sur iOS (faux pendant la lecture), d'où la relecture au lieu de l'arrêt.
+let talking = null;
+function hush() { talking = null; speechSynthesis.cancel(); }
 function drawTts() {
   $("tts").innerHTML = `<span class="ms">${tts ? "volume_up" :
     "volume_off"}</span> Lecture`;
@@ -718,12 +726,11 @@ for (const ev of ["touchend", "click"])
 log.addEventListener("click", e => {
   const m = e.target.closest(".text");
   if (!m) return;
-  if (speechSynthesis.speaking || speechSynthesis.pending)
-    return speechSynthesis.cancel();
+  if (talking || speechSynthesis.speaking) return hush();
   say(m.textContent);  // seulement si Lecture est activée
 });
 // Toucher la zone de saisie coupe aussi la lecture.
-$("msg").addEventListener("pointerdown", () => speechSynthesis.cancel());
+$("msg").addEventListener("pointerdown", hush);
 
 // Notifications sur l'iPhone et la montre (page en HTTPS, ajoutée à
 // l'écran d'accueil) : Claude a répondu, ou attend ton accord.
