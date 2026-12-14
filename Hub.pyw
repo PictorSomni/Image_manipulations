@@ -1582,28 +1582,45 @@ def main(page: ft.Page):
         # redémarrage, retour user). Jamais la même clé d'un rendu à
         # l'autre : Flet « gèle » les contrôles appariés par clé, et toute
         # modif ultérieure (sélection...) plantait (« Frozen controls »).
+        # Position de la souris dans la tuile : Flet ne règle pas l'ancre
+        # du glisser, la pastille est donc décalée d'autant (retour user).
+        grab = {"x": 0, "y": 0}
+
+        def _hover(e, g=grab):
+            pos = getattr(e, "local_position", None)
+            if pos is not None:
+                g["x"], g["y"] = pos.x, pos.y
         tile = ft.GestureDetector(
             on_secondary_tap_up=lambda e, p=path: _on_ctx_menu(p, e),
-            content=control)
+            on_hover=_hover, content=control)
         # Glisser vers Tâches/IA/Mails/Imprimer ou un dossier (audit D1-D5).
         # Taille et décoration explicites : hors Material, Flutter
         # affichait le texte énorme et souligné de jaune.
-        label = ft.Text(_drag_label(path), size=14, style=ft.TextStyle(
+        label = ft.Text(_drag_label(path), size=18, style=ft.TextStyle(
             color=DARK, weight=ft.FontWeight.W_700,
             decoration=ft.TextDecoration.NONE))
+
+        feedback = ft.Container(ft.Card(
+            ft.Container(ft.Row([
+                ft.Icon(ft.Icons.COPY_ALL, color=DARK, size=22), label],
+                spacing=8, tight=True),
+                padding=ft.Padding.symmetric(horizontal=16, vertical=10)),
+            bgcolor=BLUE, elevation=8,
+            shape=ft.RoundedRectangleBorder(radius=10)))
 
         def _start(e, p=path, t=label):
             # Compté au départ du glisser : la sélection a pu changer
             # depuis le rendu de la tuile (retour user).
             t.value = _drag_label(p)
+            # Pastille collée au pointeur (légèrement en bas à droite).
+            feedback.padding = ft.Padding(max(0, grab["x"] - 6),
+                                          max(0, grab["y"] - 6), 0, 0)
             t.update()
+            feedback.update()
         drag = ft.Draggable(
             key=f"{state['render_gen']}|{path}", group="files", data=path,
             on_drag_start=_start,
-            content=tile, content_feedback=ft.Card(
-                ft.Container(label, padding=ft.Padding.symmetric(
-                    horizontal=12, vertical=6)),
-                bgcolor=BLUE, shape=ft.RoundedRectangleBorder(radius=14)))
+            content=tile, content_feedback=feedback)
         if os.path.isdir(path):
             return _files_drop(drag, lambda ps, d=path: _drop_move(ps, d))
         return drag
