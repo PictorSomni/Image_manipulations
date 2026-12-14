@@ -1171,7 +1171,7 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
   /* Comme à l'époque : UNE animation (arrivée droite puis rotation),
      dupliquée par icône avec un petit délai. Accélère jusqu à la butée
      (chaque segment), arrêt sec. */
-  animation: railIn .5s cubic-bezier(.6, 0, 1, 1) backwards;
+  animation: railIn .65s cubic-bezier(.6, 0, 1, 1) backwards;
   animation-delay: calc(var(--i) * 200ms + 80ms); }
 .rail button .ms { font-size: 26px; }
 .rail.l button { rotate: y 22deg; transform-origin: left; }
@@ -1179,7 +1179,8 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
 .rail button:is(:hover, :active) { rotate: y 0deg; scale: 1.06; }
 @keyframes railIn { 0% { opacity: 0; translate: var(--from) 0;
     rotate: y 0deg; }
-  50% { opacity: 1; translate: 0 0; rotate: y 0deg; } }
+  /* 0,25 s arrivée, 0,15 s de pause droite, 0,25 s rotation. */
+  38%, 62% { opacity: 1; translate: 0 0; rotate: y 0deg; } }
 .rail.l { --from: -140%; --spin: 90deg; }
 .rail.r { --from: 140%; --spin: -90deg; }
 @media (prefers-reduced-motion: reduce) {
