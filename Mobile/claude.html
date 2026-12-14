@@ -1923,6 +1923,7 @@ async function getFile(n, b) {
     // N'apparaît qu'une fois l'encart formé (entrée nova = 0,85 s).
     if (!on) c._t0 = 0; else if (!c._t0) c._t0 = ms;
     const up = on && !busy.out && ms - c._t0 > 900;
+    if (up && c._fo) { c._fo.cancel(); c._fo = null; }  // fondu de sortie
     bk += ((up ? 1 : 0) - bk) * (up ? .06 : .3);  // s'éteint en ~0,4 s
     if (!$("fv").classList.contains("hide")) bk = 0;  // Fichiers : net
     if (bk < .02) { if (!on || busy.out) g.clearRect(0, 0, W, H); return; }
@@ -2324,6 +2325,12 @@ function nova(b) {
 // se referme vers le centre (trait lumineux), courte pause, la largeur se
 // referme en point, qui s'éteint. Renvoie l'animation de l'encart.
 function novaOut(b) {
+  // Aurores de l'encart : fondu synchronisé avec la sortie (le canvas
+  // garde sa dernière image sinon, à 15 i/s).
+  const au = $("aur3");
+  au._fo?.cancel();
+  au._fo = au.animate([{opacity: 1}, {opacity: 0}],
+    {duration: 300, easing: "ease-out", fill: "forwards"});
   // Sortie : l'encart remonte vers la réponse et s'éteint ; pas de flash.
   return b.animate([{transform: "none", opacity: 1},
     {transform: "translateY(-60px)", opacity: 0}],
