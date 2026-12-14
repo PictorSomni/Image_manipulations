@@ -2267,7 +2267,7 @@ function novaOut(b) {
   // Sortie : l'encart remonte vers la réponse et s'éteint ; pas de flash.
   return b.animate([{transform: "none", opacity: 1},
     {transform: "translateY(-60px)", opacity: 0}],
-    {duration: 380, easing: "cubic-bezier(.6, 0, 1, 1)"});  // = rails
+    {duration: 380, easing: "cubic-bezier(0, 0, .4, 1)"});  // ease-out (essai)
 }
 </script>
 <script>
