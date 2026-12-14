@@ -1313,11 +1313,13 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 .trow > span { flex: 1; color: #f2fbff; font-size: 16px; }
 .trow small { color: #9FB4C8; font-size: 13px; white-space: nowrap; }
 .trow.done > span { color: #7d8a99; text-decoration: line-through; }
-.trow button { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.trow button { width: 40px; height: 40px; border-radius: 10px; flex: none;
+  display: grid; place-items: center; padding: 0; }
 .trow.late small { color: #FF8FA3; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .cal b { text-align: center; color: #8FD4FF; font-size: 12px; }
-.cal button { aspect-ratio: 1; border-radius: 10px; font-size: 15px;
+.cal { max-width: 420px; width: 100%; align-self: center; }
+.cal button { height: 40px; border-radius: 10px; font-size: 15px;
   position: relative; padding: 0; }
 .cal button.out { opacity: .35; }
 .cal button.today { box-shadow: inset 0 0 0 2px #6FF0D8; }
@@ -1966,11 +1968,11 @@ function drawTodo() {
       PERSO.tasks.filter(t => (t.cat || "Tâches") === c && !t.done)
         .length})));
   const txt = el("input", {placeholder: "Ajouter…", enterKeyHint: "done"});
-  const dt = el("input", {type: "date"}), hr = el("input", {type: "time"});
   const add = () => {
     if (!txt.value.trim()) return;
+    const n = new Date();  // date de création, posée d'office
     PERSO.tasks.unshift({id: pid(), t: txt.value.trim(), cat: TCAT,
-      d: dt.value || "", h: dt.value ? hr.value : ""});
+      c: iso(n) + " " + n.toTimeString().slice(0, 5)});
     psave(); drawTodo();
   };
   txt.onkeydown = e => { if (e.key === "Enter") add(); };
@@ -1980,17 +1982,15 @@ function drawTodo() {
     ib(t.done ? "check_circle" : "radio_button_unchecked", () => {
       t.done = !t.done; psave(); drawTodo(); }, "k-vio"),
     el("span", {textContent: t.t}),
-    t.d ? el("small", {textContent: fdate(t.d) + (t.h ? " " + t.h : "")})
-      : null,
+    t.c || t.d ? el("small", {textContent: t.c ? fdate(t.c.slice(0, 10))
+      + " " + t.c.slice(11) : fdate(t.d) + (t.h ? " " + t.h : "")}) : null,
     ib("delete", () => {
       PERSO.tasks = PERSO.tasks.filter(x => x !== t); psave(); drawTodo();
     }));
-  const open = all.filter(t => !t.done).sort((a, b) =>
-    (a.d || "9") < (b.d || "9") ? -1 : (a.d || "9") > (b.d || "9") ? 1 : 0);
+  const open = all.filter(t => !t.done);  // plus récentes en haut
   const done = all.filter(t => t.done);
   popen("Tâches", chips,
     el("div", {className: "padd"}, txt,
-      ...(TCAT === "Tâches" ? [dt, hr] : []),
       el("button", {className: "k-vio", onclick: add},
         el("span", {className: "ms", textContent: "add"}))),
     ...open.map(row),
@@ -2007,7 +2007,7 @@ async function agenda() {
     n.getMonth(), 1); AGD = iso(n); }
   drawAgenda();
 }
-function drawAgenda() {
+function drawAgenda(focus) {
   const today = iso(new Date());
   const days = new Set(PERSO.events.map(e => e.d));
   const first = new Date(AGM), start = new Date(first);
@@ -2021,14 +2021,14 @@ function drawAgenda() {
     grid.append(el("button", {textContent: d.getDate(), className:
       [d.getMonth() !== AGM.getMonth() && "out", s === today && "today",
        s === AGD && "on", days.has(s) && "ev"].filter(Boolean).join(" "),
-      onclick: () => { AGD = s; drawAgenda(); }}));
+      onclick: () => { AGD = s; drawAgenda(true); }}));
   }
   const mv = n => { AGM = new Date(AGM.getFullYear(), AGM.getMonth() + n,
     1); drawAgenda(); };
   const nav = el("div", {className: "calnav"}, ib("chevron_left",
     () => mv(-1)), el("b", {textContent: AGM.toLocaleDateString("fr-BE",
     {month: "long", year: "numeric"})}), ib("chevron_right", () => mv(1)));
-  const txt = el("input", {placeholder: "Nouvel événement",
+  const txt = el("input", {placeholder: "Ajouter le " + fdate(AGD),
     enterKeyHint: "done"});
   const hr = el("input", {type: "time"});
   const add = () => {
@@ -2050,13 +2050,14 @@ function drawAgenda() {
   const dayEv = PERSO.events.filter(e => e.d === AGD).sort(byTime);
   const next = PERSO.events.filter(e => e.d > AGD).sort(byTime)
     .slice(0, 8);
-  popen("Agenda", nav, grid, el("h4", {textContent: fdate(AGD)}),
-    el("div", {className: "padd"}, txt, hr, el("button",
-      {className: "k-mint", onclick: add},
-      el("span", {className: "ms", textContent: "add"}))),
+  popen("Agenda", nav, el("div", {className: "padd"}, txt, hr,
+      el("button", {className: "k-mint", onclick: add},
+        el("span", {className: "ms", textContent: "add"}))),
+    grid, el("h4", {textContent: fdate(AGD)}),
     ...dayEv.map(e => row(e)),
     next.length ? el("h4", {textContent: "Ensuite"}) : null,
     ...next.map(e => row(e, true)));
+  if (focus) txt.focus();
 }
 </script>
 </body>
