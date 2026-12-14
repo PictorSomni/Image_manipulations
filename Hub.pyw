@@ -11191,9 +11191,10 @@ def main(page: ft.Page):
         if not (path and os.path.isdir(path)
                 and shell_term.get("write")):
             return
-        q = ("'" + path.replace("'", "''") + "'" if os.name == "nt"
-             else shlex.quote(path))
-        shell_term["write"](f"cd {q}\r".encode())
+        # PowerShell : -LiteralPath, sinon [ ] dans un nom = joker.
+        cmd = ("Set-Location -LiteralPath '" + path.replace("'", "''")
+               + "'" if os.name == "nt" else "cd " + shlex.quote(path))
+        shell_term["write"]((cmd + "\r").encode())
 
     terminal_cd_button = ft.IconButton(
         ft.Icons.DRIVE_FOLDER_UPLOAD, icon_color=BLUE,
