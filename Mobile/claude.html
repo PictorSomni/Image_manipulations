@@ -1215,6 +1215,10 @@ body.rails #pv { margin-inline: 104px; }
 .art { line-height: 1.55; font-size: 16px; color: #E6F6FF;
   white-space: pre-wrap; }
 .art a { color: #8FD4FF; }
+.art { white-space: normal; }
+.art img { display: block; width: 100%; height: auto; border-radius: 10px;
+  margin: 12px 0; }
+.art h3 { font-size: 18px; margin: 16px 0 6px; }
 #pvb .opt { display: grid; gap: 10px;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 #pvb .opt button { min-height: 56px; height: auto; padding: 8px 10px;
@@ -1753,6 +1757,30 @@ function drawNews() {
         onerror: e => e.target.remove()}) : null));
   popen("Actus", chips, ...items);
 }
+// Markdown minimal de l'article (trafilatura) : images, titres, liens,
+// gras. Construit en DOM (pas d'innerHTML : contenu externe).
+function mdArt(text) {
+  const box = el("div", {className: "art"});
+  for (const raw of text.split(/\n{2,}/)) {
+    const t = raw.trim(); if (!t) continue;
+    const imgs = [...t.matchAll(/!\[[^\]]*\]\((\S+?)(?:\s+"[^"]*")?\)/g)];
+    imgs.forEach(m => box.append(el("img", {src: m[1], loading: "lazy",
+      alt: "", onerror: e => e.target.remove()})));
+    const rest = t.replace(/!\[[^\]]*\]\([^)]*\)/g, "").trim();
+    if (!rest) continue;
+    const h = rest.match(/^#{1,6}\s+(.*)/);
+    const p = el(h ? "h3" : "p");
+    for (const part of (h ? h[1] : rest).split(
+        /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/)) {
+      const l = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+      const g = part.match(/^\*\*([^*]+)\*\*$/);
+      p.append(l ? el("a", {href: l[2], target: "_blank", rel: "noopener",
+        textContent: l[1]}) : g ? el("b", {textContent: g[1]}) : part);
+    }
+    box.append(p);
+  }
+  return box;
+}
 async function article(it) {
   const body = el("div", {className: "art",
     textContent: it.full || "Chargement de l'article…"});
@@ -1761,11 +1789,11 @@ async function article(it) {
       el("a", {className: "go", href: it.link, target: "_blank",
         rel: "noopener", textContent: "↗ Ouvrir",
         style: "padding: 8px 14px; border-radius: 10px"})), body);
-  if (it.full) return;
+  if (it.full) return body.replaceWith(mdArt(it.full));
   try { const d = await call("/article?url=" + encodeURIComponent(it.link));
     it.full = d.text || it.summary || ""; }
   catch { it.full = it.summary || ""; }
-  body.textContent = it.full;
+  body.replaceWith(mdArt(it.full));
 }
 // Options : préférences + Pi, empruntés au tiroir (même boutons, mêmes ids).
 function options() {
