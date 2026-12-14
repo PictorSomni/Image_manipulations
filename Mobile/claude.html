@@ -1436,6 +1436,18 @@ button.spin .ms { animation: spin 1s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
 #pvt.ren { cursor: pointer; text-decoration: underline dotted #FFE07A;
   text-underline-offset: 4px; }
+.jt .jr { display: flex; gap: 8px; align-items: center; padding: 3px 0 3px
+  14px; } .jt .jr > .k { flex: none; min-width: 2em; text-align: right; }
+.jt input { flex: 1; min-width: 0; font: 16px ui-monospace, Menlo, monospace;
+  color: inherit; background: rgba(255, 255, 255, .05); border: 1px solid
+  #2c3a52; border-radius: 8px; padding: 7px 9px; }
+.jt input.s { color: #A8E6A1; } .jt input.n { color: #FFE07A; }
+.jt input.z { color: #FF9EB0; } .jt input:focus { border-color: #5AB8FF;
+  outline: none; }
+.jt .jx { flex: none; width: 34px; height: 34px; border-radius: 8px;
+  color: #FF8FA3; background: rgba(255, 107, 129, .12); }
+.jt .ja { margin: 6px 0 4px 14px; padding: 7px 12px; border-radius: 8px;
+  color: #6FF0D8; background: rgba(111, 240, 216, .12); }
 </style>
 <script>
 (() => {
@@ -2316,24 +2328,44 @@ async function editFile(n, fresh) {
     if (e.key === "Tab") { e.preventDefault();
       ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); }
   };
-  const tree = v => {
-    if (v === null || typeof v !== "object") return el("span", {className:
-      typeof v === "string" ? "s" : typeof v === "number" ? "n" : "z",
-      textContent: JSON.stringify(v)});
-    const ent = Array.isArray(v) ? v.map((x, i) => [i, x])
-      : Object.entries(v);
-    return el("details", {open: ent.length < 30},
-      el("summary", {textContent: Array.isArray(v) ? `[${ent.length}]`
-        : `{${ent.length}}`}),
-      ...ent.map(([k, x]) => el("div", {},
-        el("span", {className: "k", textContent: k + " : "}), tree(x))));
+  // Arbre JSON éditable : chaque valeur est un champ, listes avec + / ×.
+  let root;
+  const commit = () => { ta.value = JSON.stringify(root, null, 2); check(); };
+  const tree = (v, set) => {
+    if (v === null || typeof v !== "object") {
+      const inp = el("input", {value: v === null ? "null" : String(v),
+        className: typeof v === "string" ? "s" : typeof v === "number" ? "n"
+          : "z"});
+      inp.oninput = () => { const t = inp.value;
+        set(typeof v === "number" && t.trim() !== "" && !isNaN(t) ? +t
+          : typeof v === "boolean" && /^(true|false)$/.test(t)
+          ? t === "true" : v === null && t === "null" ? null : t);
+        commit(); };
+      return inp;
+    }
+    const arr = Array.isArray(v);
+    const ent = arr ? v.map((x, i) => [i, x]) : Object.entries(v);
+    const kids = ent.map(([k, x]) => el("div", {className: "jr"},
+      el("span", {className: "k", textContent: arr ? k + 1 : k}),
+      tree(x, nv => { v[k] = nv; }),
+      el("button", {className: "jx", textContent: "×", onclick: () => {
+        arr ? v.splice(k, 1) : delete v[k]; commit(); draw(); }})));
+    const addB = el("button", {className: "ja", textContent: "+ Ajouter",
+      onclick: () => {
+        if (arr) v.push(typeof v[0] === "number" ? 0 : "");
+        else { const k = prompt("Nom de la clé"); if (!k) return; v[k] = ""; }
+        commit(); draw(); }});
+    return el("details", {open: true},
+      el("summary", {textContent: arr ? `[${ent.length}]`
+        : `{${ent.length}}`}), ...kids, addB);
   };
   const draw = () => {
     let view = null;
     if (mode === "view") {
       if (isM) { live.set(ta.value); view = live.el; }
-      else try { view = el("div", {className: "jt"},
-        tree(JSON.parse(ta.value))); }
+      else try { root = JSON.parse(ta.value);
+        view = el("div", {className: "jt"}, tree(root, nv => { root = nv; }));
+      }
       catch { mode = "edit"; }
     }
     box.replaceChildren(view || ta);
