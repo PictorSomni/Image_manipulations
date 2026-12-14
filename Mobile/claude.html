@@ -342,13 +342,11 @@ document.addEventListener("visibilitychange", () => {
 function opening() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const c of document.querySelectorAll("#prism, #aur2, #aur3"))
-    // Supernova : explosion quasi instantanée (0,2 s), longue retombée.
-    c.animate([{opacity: 0, filter: "brightness(1)", scale: .96,
-        easing: "cubic-bezier(.7, 0, 1, 1)"},
-      {opacity: 1, filter: "brightness(4)", scale: 1.06, offset: .08,
-        easing: "cubic-bezier(0, .55, .25, 1)"},
-      {opacity: 1, filter: "brightness(1)", scale: 1}],
-      {duration: 2600, fill: "backwards"});
+    // Les aurores poussent depuis le bas, doucement (2,5 s).
+    c.animate([{opacity: 0, scale: "1 0", transformOrigin: "50% 100%"},
+      {opacity: 1, scale: "1 1", transformOrigin: "50% 100%"}],
+      {duration: 2500, easing: "cubic-bezier(.25, .6, .3, 1)",
+       fill: "backwards"});
   document.querySelector("header").animate(
     [{translate: "0 -120%", opacity: 0}, {translate: "0 0", opacity: 1}],
     {duration: 900, delay: 150, fill: "backwards",
