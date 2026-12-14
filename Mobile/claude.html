@@ -2171,22 +2171,32 @@ function nova(b) {
     Object.assign(e.style, {left: x + "px", top: y + "px"}, css);
     e.animate(kf, {fill: "both", ...o}).finished.then(() => e.remove());
   };
-  // Halo lumineux pendant l'apparition (calque à part : le clip-path de
-  // l'encart couperait son propre box-shadow).
-  const r0 = b.getBoundingClientRect();
+  // « Déchirure électronique » : un point au centre, une fente qui
+  // s'ouvre en largeur par à-coups (avec un recul, comme un glitch), puis
+  // en hauteur. Le halo (calque à part : le clip-path couperait son
+  // box-shadow) suit exactement la même forme, allumé dès la 1re image.
+  const r0 = b.getBoundingClientRect(), H = 2 / r0.height;
+  const W = [0, .02, .35, .22, .7, 1];       // largeurs (à-coups + recul)
+  const O = [0, .06, .16, .2, .3, .42];      // instants
+  const T = 1000, half = h => `calc(50% - ${h}px)`;
+  b.animate([...W.map((w, k) => ({offset: O[k], clipPath:
+      `inset(${half(1)} ${50 - w * 50}% ${half(1)} ${50 - w * 50}%`
+      + " round 10px)"})),
+    {offset: .55, clipPath: `inset(${half(1)} 0 ${half(1)} 0 round 10px)`},
+    {offset: 1, clipPath: "inset(0 0 0 0 round 10px)"}],
+    {duration: T, delay: 150, fill: "backwards", easing: "linear"});
   fx({width: r0.width + "px", height: r0.height + "px", borderRadius: "10px",
-      boxShadow: "0 0 18px 4px #CFF4FF, 0 0 50px 14px #5AB8FF,"
-        + " 0 0 110px 40px #3A7BFF88"},
-    [{opacity: 0, scale: "1 .02"}, {opacity: 1, scale: "1 .02", offset: .25},
-     {opacity: 1, scale: "1 1", offset: .6}, {opacity: 0, scale: "1 1"}],
-    {duration: 1800, delay: 350, easing: "ease-in-out"});
-  // 4. l'encart se définit : ligne au centre puis ouverture en hauteur
-  b.animate([{clipPath: "inset(50% 50% 50% 50% round 10px)"},
-    {clipPath: "inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round 10px)",
-     offset: .45},
-    {clipPath: "inset(0 0 0 0 round 10px)"}],
-    {duration: 900, delay: 350, fill: "backwards",
-     easing: "cubic-bezier(.5, 0, .2, 1)"});
+      background: "#CFF4FF22",
+      boxShadow: "0 0 14px 4px #fff, 0 0 40px 14px #8FD4FF,"
+        + " 0 0 120px 46px #3A7BFFAA"},
+    [...W.map((w, k) => ({offset: O[k] * .6, opacity: 1,
+       scale: `${Math.max(w, .01)} ${H}`,
+       translate: k === 3 ? "-50% -50%" : k === 2 ? "calc(-50% + 5px)"
+         + " -50%" : "-50% -50%"})),
+     {offset: .33, opacity: 1, scale: `1 ${H}`},
+     {offset: .6, opacity: 1, scale: "1 1"},
+     {offset: 1, opacity: 0, scale: "1 1"}],
+    {duration: T / .6, delay: 150, easing: "linear"});
 }
 </script>
 </body>
