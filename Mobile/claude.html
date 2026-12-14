@@ -1929,9 +1929,10 @@ async function getFile(n, b) {
     // Sortie de l'encart : le halo reste sur place et s'éteint en fondu.
     const out = on && busy.out, r0 = on && !out ? b.getBoundingClientRect()
       : null;
-    const r = !r0 ? c._r : (c._r = {left: r0.left - cr.left,
-      right: r0.right - cr.left, top: r0.top - cr.top,
-      bottom: r0.bottom - cr.top});
+    // Les aurores naissent 10 px à l'intérieur du bord (transition douce).
+    const I = 10, r = !r0 ? c._r : (c._r = {left: r0.left - cr.left + I,
+      right: r0.right - cr.left - I, top: r0.top - cr.top + I,
+      bottom: r0.bottom - cr.top - I});
     d.fill(0);
     for (let x = 0; x < W; x++) {
       const u = x / (W - 1);
