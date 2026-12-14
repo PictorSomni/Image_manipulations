@@ -261,6 +261,26 @@ def _ctx_max():
         return 1_000_000
 
 
+def _cc_state():
+    """Depuis quand Claude tourne, remote control, effort, modèle."""
+    pid = subprocess.run(["tmux", "display", "-p", "-t", "claude",
+                          "#{pane_pid}"], capture_output=True, text=True,
+                         timeout=5).stdout.strip()
+    up = subprocess.run(["ps", "-o", "etimes=", "-p", pid or "0"],
+                        capture_output=True, text=True).stdout.strip()
+    try:
+        with open(os.path.expanduser("~/.claude/settings.json")) as f:
+            st = json.load(f)
+    except (OSError, ValueError):
+        st = {}
+    # ponytail: lit le pied du terminal, à revoir si Claude Code change
+    foot = "\n".join(_pane().splitlines()[-6:]).lower()
+    return {"up": int(up) if up.isdigit() else None,
+            # Nom de session dans la ligne au-dessus de la saisie = remote.
+            "remote": bool(re.search(r"─ \S.* ─", foot)),
+            "effort": st.get("effortLevel"), "model": st.get("model")}
+
+
 def _pane():
     return subprocess.run(["tmux", "capture-pane", "-p", "-t", "claude"],
                           capture_output=True, text=True, timeout=10).stdout
@@ -456,6 +476,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._guard():
             return
         path, _, query = self.path.partition("?")
+        if path == "/cc":  # état de la session Claude (Options)
+            return self._send(200, _cc_state())
         static = {"/": ("claude.html", "text/html"),
                   "/icon.png": ("claude_icon.png", "image/png"),
                   "/sw.js": ("claude_sw.js", "text/javascript"),
@@ -715,6 +737,19 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/hidden":  # page quittée : notifier tout de suite
             _watch["seen"] = 0
             return self._send(200, {"ok": True})
+        if self.path == "/cc":
+            # Commandes de session, liste blanche (jamais de texte libre).
+            c = str(data.get("c", ""))
+            ok = c == "/remote-control" or re.fullmatch(
+                r"/effort (low|medium|high|xhigh|max)|"
+                r"/model (opus|sonnet|haiku|fable)", c)
+            if ok:
+                _tmux("Escape")  # vide une saisie en cours
+                time.sleep(0.2)
+                _tmux(c, literal=True)
+                time.sleep(0.3)
+                _tmux("Enter")
+            return self._send(200 if ok else 400, {"ok": bool(ok)})
         if self.path == "/key":
             # Réponses aux demandes de permission / interruption.
             k = str(data.get("k"))

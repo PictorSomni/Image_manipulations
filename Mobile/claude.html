@@ -2117,7 +2117,40 @@ function options() {
   popen("Options", el("h4", {textContent: "Préférences"}),
     take($("tts"), $("notifBtn"), document.querySelector("#ctx button")),
     el("h4", {textContent: "Pi"}),
-    take(by("shell"), by("bilan"), by("relancer"), by("reboot")));
+    take(by("shell"), by("bilan"), by("relancer"), by("reboot")),
+    ccBox());
+}
+// Session Claude : état + réglages à la volée (tapés dans tmux).
+function ccBox() {
+  const st = el("p", {className: "ccst"});
+  const row = (cmd, vals, cur) => el("div", {className: "chips"},
+    ...vals.map(v => el("button", {className: v === cur ? "on" : "",
+      textContent: v, onclick: e => {
+        cc(cmd + " " + v);
+        e.target.parentNode.querySelectorAll("button").forEach(
+          b => b.classList.toggle("on", b === e.target)); }})));
+  const box = el("div", {}, el("h4", {textContent: "Claude"}), st);
+  const cc = c => call("/cc", {c}).then(() => toast(c, "check"))
+    .catch(e => toast(e.message));
+  call("/cc").then(s => {
+    const h = Math.floor((s.up || 0) / 3600),
+      m = Math.floor((s.up || 0) % 3600 / 60);
+    st.textContent = (s.up == null ? "Arrêté" : `En route ${h} h ${m}`)
+      + " · Remote " + (s.remote ? "actif" : "inactif");
+    box.append(el("h4", {textContent: "Réflexion"}),
+      row("/effort", ["low", "medium", "high", "xhigh", "max"], s.effort),
+      el("h4", {textContent: "Modèle"}),
+      row("/model", ["opus", "sonnet", "haiku", "fable"], s.model),
+      el("div", {className: "opt"},
+        el("button", {className: "k-blue", onclick: () =>
+          cc("/remote-control")}, el("span", {className: "ms",
+          textContent: "cast"}), " Remote control"),
+        el("button", {className: "k-red", onclick: () =>
+          call("/key", {k: "stop"}).then(() => toast("Interrompu"))},
+          el("span", {className: "ms", textContent: "stop_circle"}),
+          " Interrompre")));
+  }).catch(e => { st.textContent = e.message; });
+  return box;
 }
 </script>
 <script>
