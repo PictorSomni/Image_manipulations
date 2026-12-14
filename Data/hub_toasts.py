@@ -1,4 +1,5 @@
-"""Toasts : messages de Hub en petites cartes animées en bas à droite,
+"""Toasts : messages de Hub en petites cartes animées en haut à droite
+(en bas, ils masquaient les boutons Envoyer/OK des dialogues),
 à la place du terminal qui s'ouvrait à chaque ligne."""
 import asyncio
 import random
@@ -59,7 +60,7 @@ def kind_of(message, color=None):
 class Toasts:
     def __init__(self, page):
         self.page = page
-        self.col = ft.Column(spacing=8, right=16, bottom=64, width=380,
+        self.col = ft.Column(spacing=8, right=16, top=120, width=380,
                              horizontal_alignment=ft.CrossAxisAlignment.END)
         page.overlay.append(self.col)
         self.busy = None
@@ -145,9 +146,22 @@ class Toasts:
             self.busy.data.value = message
             self.page.update(self.busy)
             return
+        last = getattr(self, "last_info", None)
+        if kind == "info" and last is not None and last in self.col.controls:
+            # Lignes « image 1, image 2… » hors action : la même carte se
+            # met à jour au lieu d'une carte par ligne (retour user).
+            last.data.value = message
+            last.t = time.monotonic()
+            self.page.update(last)
+            return
         card = self._card(message, kind)
+        card.t = time.monotonic()
+        if kind == "info":
+            self.last_info = card
         await self._show(card)
-        await asyncio.sleep(_LIFE * (2 if kind == "err" else 1))
+        life = _LIFE * (2 if kind == "err" else 1)
+        while time.monotonic() - card.t < life:
+            await asyncio.sleep(life - (time.monotonic() - card.t))
         await self._drop(card)
 
     async def busy_start(self, message="En cours…"):

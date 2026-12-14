@@ -9472,6 +9472,13 @@ def main(page: ft.Page):
                     _MAX_PER_SHEET_CHOICES.index(50))
                 max_per_sheet_mode["value"] = 50
                 _style_segments(max_per_sheet_btn, max_per_sheet_texts)
+                # Orientation d'origine + 5 mm (retour user).
+                rotate_btn.selected_index = 0
+                grid_auto_rotate["value"] = False
+                _style_segments(rotate_btn, rotate_texts)
+                gap_btn.selected_index = 1
+                gap_mode["value"] = 5
+                _style_segments(gap_btn, gap_texts)
                 mode_btn.selected_index = 1
                 _on_mode_change(None)
                 return
