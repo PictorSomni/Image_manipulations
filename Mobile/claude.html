@@ -623,9 +623,24 @@ function busy(t) {
       sp.replaceChildren(...[0, 1, 2].map(() =>
         document.createElement("small")));
     funText(t).forEach((x, i) => { sp.children[i].textContent = x; }); }
+  if (busy.out) {  // sortie en cours : on la laisse finir, ou on l'annule
+    if (!t) return;
+    busy.out.cancel(); busy.out = null; return;
+  }
   if (b.classList.contains("hide") === !t) return;
   // Le fil suit le bas pendant que l'encart se déplie / se replie.
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  if (!t && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // Sortie : l'animation d'arrivée à l'envers, puis on cache.
+    busy.out = novaOut(b);
+    busy.out.finished.then(() => {
+      busy.out = null;
+      b.style.setProperty("transition", "none", "important");
+      b.classList.add("hide");
+      setTimeout(() => b.style.removeProperty("transition"), 50);
+    }, () => { busy.out = null; });
+    return;
+  }
   b.classList.toggle("hide", !t);
   // Entrée : l'encart se déplie puis monte en douceur (pas de pop).
   if (t && !matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -2227,6 +2242,39 @@ function nova(b) {
     L.style.left = r.left + "px"; L.style.top = r.top + "px";
     if (now < end) requestAnimationFrame(follow); else L.remove();
   })(performance.now());
+}
+</script>
+<script>
+// Sortie de l'encart = arrivée inversée : le contenu s'éteint, la hauteur
+// se referme vers le centre (trait lumineux), courte pause, la largeur se
+// referme en point, qui s'éteint. Renvoie l'animation de l'encart.
+function novaOut(b) {
+  const R = b.getBoundingClientRect(), Wb = R.width, Hb = R.height;
+  const L = document.body.appendChild(el("div", {className: "novaL"}));
+  Object.assign(L.style, {width: Wb + "px", height: Hb + "px",
+    left: R.left + "px", top: R.top + "px"});
+  const fr = L.appendChild(el("div"));
+  Object.assign(fr.style, {position: "absolute", left: Wb / 2 + "px",
+    top: Hb / 2 + "px", translate: "-50% -50%", borderRadius: "10px",
+    border: "1px solid #F4FBFF", boxSizing: "border-box",
+    boxShadow: "0 0 8px 2px #fff, 0 0 24px 8px #8FD4FF,"
+      + " 0 0 60px 20px #3A7BFF99"});
+  const F = [[0, Wb, Hb, 0], [.2, Wb, Hb, 1], [.45, Wb, 1, 1],
+    [.55, Wb, 1, 1], [.88, 1, 1, 1], [1, 1, 1, 0]], T = 900;
+  fr.animate(F.map(([o, w, h, a]) => ({offset: o, width: w + "px",
+    height: h + "px", opacity: a})), {duration: T, fill: "both"})
+    .finished.then(() => L.remove(), () => L.remove());
+  for (const k of b.children)
+    k.animate([{opacity: 1}, {opacity: 0, offset: .2}, {opacity: 0}],
+      {duration: T, fill: "forwards"});
+  const a = b.animate(F.map(([o, w, h]) => ({offset: o,
+    clipPath: `inset(${(Hb - h) / 2}px ${(Wb - w) / 2}px round 10px)`})),
+    {duration: T});
+  a.finished.then(() => { for (const k of b.children)
+    k.getAnimations().forEach(x => x.cancel()); }, () => {
+    L.remove(); for (const k of b.children)
+      k.getAnimations().forEach(x => x.cancel()); });
+  return a;
 }
 </script>
 </body>
