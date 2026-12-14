@@ -8900,7 +8900,7 @@ def main(page: ft.Page):
         # les photos débordent sur une/des feuille(s) suivante(s) — même
         # bascule bouton plein que le reste ; "Toutes" = comportement
         # historique (une seule feuille, quel que soit le nombre de photos).
-        _MAX_PER_SHEET_CHOICES = [2, 4, 8, 9, None]
+        _MAX_PER_SHEET_CHOICES = [2, 4, 8, 9, 42, None]
         max_per_sheet_mode = {"value": None}
 
         def _on_max_per_sheet_change(e):
@@ -9126,7 +9126,9 @@ def main(page: ft.Page):
             _do_preview()
 
         tiles_row = ft.Row(scroll=ft.ScrollMode.AUTO, spacing=6)
-        for path in photo_paths:
+        # Planches contact (centaines de photos) : pas de bandeau « mise en
+        # avant », il générait toutes les miniatures avant d'ouvrir.
+        for path in photo_paths if len(photo_paths) <= 60 else []:
             thumb_data = thumb_cache.get_or_generate(path, size_px=100)
             thumb = (ft.Image(src=thumb_data, width=64, height=64,
                               fit=ft.BoxFit.COVER, border_radius=4)
@@ -9306,6 +9308,12 @@ def main(page: ft.Page):
             _run_task(_apply)
 
         def _do_preview(e=None):
+            # Mosaïque de centaines de photos : aperçu seulement au dé.
+            if (mode["value"] == "scrapbook" and len(photo_paths) > 150
+                    and e is None):
+                preview_status.value = "Aperçu mosaïque : clique le dé"
+                page.update()
+                return
             params = _read_canvas_params()
             if params is None:
                 preview_status.value = "Valeurs invalides — vérifiez les champs."
@@ -9449,6 +9457,17 @@ def main(page: ft.Page):
             _busy_end()
             page.update()
             await _focus_dialog_field(format_dd)
+            if len(photo_paths) > 150:
+                # Planche contact : Grille 20x30, 42 par feuille.
+                if "20x30" in CONSTANTS.FORMATS:
+                    format_dd.value = "20x30"
+                max_per_sheet_btn.selected_index = (
+                    _MAX_PER_SHEET_CHOICES.index(42))
+                max_per_sheet_mode["value"] = 42
+                _style_segments(max_per_sheet_btn, max_per_sheet_texts)
+                mode_btn.selected_index = 1
+                _on_mode_change(None)
+                return
             _do_preview()
         _run_task(_show)
 
