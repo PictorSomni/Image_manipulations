@@ -1150,6 +1150,32 @@ html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
 .toast .ms { color: #45C3FF; }
 .toast.out { opacity: 0; translate: -50% -12px; }
 @keyframes tin { from { opacity: 0; translate: -50% -12px; } }
+/* Rails latéraux (tablette) : favoris 3D façon CSS3 d'époque — les
+   boutons arrivent des deux tranches en miroir, décalés, puis restent
+   légèrement pivotés en faux relief. Téléphone : tiroir Outils. */
+.rail { position: fixed; z-index: 5; top: 50%; translate: 0 -50%;
+  display: flex; flex-direction: column; gap: 14px; perspective: 600px; }
+.rail.l { left: 14px; } .rail.r { right: 14px; }
+body:has(header.hide) .rail, body:not(.rails) .rail { display: none; }
+body.rails #drawer, body.rails #tools { display: none !important; }
+body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
+.rail button { width: 76px; min-height: 70px; padding: 8px 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 11px; line-height: 1.15; white-space: normal;
+  border-radius: 10px; transform-style: preserve-3d;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s;
+  animation: railIn .7s cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(var(--i) * 90ms + 150ms); }
+.rail button .ms { font-size: 26px; }
+.rail.l button { transform: rotateY(22deg); transform-origin: left; }
+.rail.r button { transform: rotateY(-22deg); transform-origin: right; }
+.rail button:is(:hover, :active) { transform: rotateY(0) scale(1.06); }
+@keyframes railIn { from { opacity: 0;
+  transform: translateX(var(--from)) rotateY(var(--spin)); } }
+.rail.l { --from: -140%; --spin: 90deg; }
+.rail.r { --from: 140%; --spin: -90deg; }
+@media (prefers-reduced-motion: reduce) {
+  .rail button { animation: none; } }
 </style>
 <script>
 (() => {
@@ -1625,6 +1651,25 @@ async function getFile(n, b) {
   }
   requestAnimationFrame(frame);
 }
+</script>
+<script>
+// Rails : à partir de 820 px, les boutons des Outils (et Compacter)
+// passent sur les deux tranches. Gauche = nous deux, droite = le Pi.
+(() => {
+  if (!matchMedia("(min-width: 820px)").matches) return;
+  const $ = id => document.getElementById(id);
+  const side = (cls, btns) => {
+    const a = document.createElement("aside"); a.className = "rail " + cls;
+    btns.filter(Boolean).forEach((b, i) => {
+      b.style.setProperty("--i", i); a.append(b); });
+    document.body.append(a); };
+  const t = [...document.querySelectorAll("#tools button")];
+  const by = f => t.find(b => (b.getAttribute("onclick") || "").includes(f));
+  side("l", [$("filesBtn"), $("tts"), $("notifBtn"),
+    document.querySelector("#ctx button")]);
+  side("r", [by("shell"), by("bilan"), by("relancer"), by("reboot")]);
+  document.body.classList.add("rails");
+})();
 </script>
 </body>
 </html>
