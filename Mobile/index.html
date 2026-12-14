@@ -339,8 +339,8 @@ const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin",
 // Noms Material Symbols (mêmes icônes que Hub).
 const TABS = [["home", "home", "Briefing"], ["mails", "mail", "Mails"],
   ["tasks", "view_kanban", "Tâches"], ["agenda", "calendar_month", "Agenda"],
-  ["lists", "checklist", "Liste"], ["ia", "auto_awesome", "IA"],
-  ["news", "newspaper", "Actus"]];
+  ["lists", "checklist", "Liste"], ["ia", "auto_awesome", "IA"]];
+// Actus déplacé dans Pictor Somni (app perso) : onglet masqué.
 
 const S = {tab: "home", open: null, q: "", tasks: [], agenda: [],
   status: "", lists: null, base: {}, listKind: "liste", lastcat: {},
@@ -1920,7 +1920,7 @@ function viewHome() {
   }
   // Anecdotes du jour tirées des actus
   if (S.digest && S.digest.text) out.push(glass("Le saviez-tu ?",
-    "Actus ›", () => tab("news"),
+    null, null,
     ...(S.digest.entries && S.digest.entries.length ?
       S.digest.entries.map(e => h("div", {class: "slot digest",
         onclick: () => readArticle(e.item)}, md(e.md))) :

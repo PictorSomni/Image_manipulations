@@ -458,6 +458,21 @@ class Handler(BaseHTTPRequestHandler):
                                     "ask": _ask(pane)})
         if path == "/job":
             return self._send(200, _job)
+        if path in ("/news", "/article"):
+            # Actus (déplacé de Hub mobile) : même cache 1 h, même process.
+            from __main__ import load_news, rss_feeds  # ponytail: lancé par mobile.py
+            if path == "/news":
+                force = "force=1" in query
+                return self._send(200, {
+                    "items": [{**it, "date": it["date"].isoformat()
+                               if it.get("date") else None}
+                              for it in load_news(
+                                  max_age=0 if force else 3600)[:300]],
+                    "categories": rss_feeds.CATEGORIES})
+            url = urllib.parse.unquote(query.partition("url=")[2])
+            if url not in {it.get("link") for it in load_news()}:
+                return self._send(404, {"error": "lien inconnu"})
+            return self._send(200, {"text": rss_feeds.fetch_article_text(url)})
         if path == "/files":
             os.makedirs(OUTBOX, exist_ok=True)
             names = sorted((n for n in os.listdir(OUTBOX)

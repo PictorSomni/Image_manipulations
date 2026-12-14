@@ -277,6 +277,8 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
   <button id="filesBtn" class="k-blue" onclick="files()"><span class="ms">folder_open</span>
     <b>Fichiers</b></button>
+  <button id="newsBtn" class="k-green" onclick="news()"><span class="ms">newspaper</span>
+    <b>Actus</b></button>
   </div></div>
   <div id="upd"></div>
 </header>
@@ -292,6 +294,9 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fdel" onclick="fdel()"></button></div>
   <div id="fgrid"></div>
 </div>
+<div id="pv" class="hide"><div class="fvbar"><b id="pvt"></b>
+  <button onclick="pclose()"><span class="ms">close</span></button></div>
+  <div id="pvb"></div></div>
 <main class="hide" id="log"></main>
 <div id="busy" class="hide"><canvas id="neur"></canvas><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
 <footer class="hide">
@@ -1185,6 +1190,34 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
 .rail.r { --from: 140%; --spin: -90deg; }
 @media (prefers-reduced-motion: reduce) {
   .rail button { animation: none; } }
+/* Panneau générique (Actus, Options) : même habillage que Fichiers. */
+#pv { position: fixed; inset: 0; z-index: 50; display: flex;
+  flex-direction: column; padding: calc(env(safe-area-inset-top) + 24px)
+  10px 10px; animation: msgIn .25s ease-out; }
+#pv.hide { display: none; }
+body:has(#pv:not(.hide)) :is(main, header, footer, nav, #busy) {
+  visibility: hidden; }
+#pvt { flex: 1; font-size: 20px; align-self: center; color: #f2fbff; }
+#pvb { flex: 1; overflow-y: auto; display: flex; flex-direction: column;
+  gap: 10px; }
+body.rails #pv { margin-inline: 104px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips button { padding: 8px 14px; border-radius: 10px; font-size: 14px; }
+.chips button.on { color: #fff; background: rgba(69, 195, 255, .3); }
+.nw { display: flex; gap: 10px; padding: 10px; text-align: left;
+  border-radius: 10px; color: #E6F6FF; align-items: flex-start; }
+.nw b { display: block; font-weight: 600; }
+.nw small { color: #8FD4FF; font-size: 12px; }
+.nw img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px;
+  flex: none; }
+.art { line-height: 1.55; font-size: 16px; color: #E6F6FF;
+  white-space: pre-wrap; }
+.art a { color: #8FD4FF; }
+#pvb .opt { display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+#pvb .opt button { min-height: 56px; }
+#pvb h4 { margin: 8px 0 0; color: #8FD4FF; font-size: 13px;
+  text-transform: uppercase; letter-spacing: .08em; }
 </style>
 <script>
 (() => {
@@ -1674,11 +1707,77 @@ async function getFile(n, b) {
     document.body.append(a); };
   const t = [...document.querySelectorAll("#tools button")];
   const by = f => t.find(b => (b.getAttribute("onclick") || "").includes(f));
-  side("l", [$("filesBtn"), $("tts"), $("notifBtn"),
-    document.querySelector("#ctx button")]);
-  side("r", [by("shell"), by("bilan"), by("relancer"), by("reboot")]);
+  side("l", [$("filesBtn"), $("newsBtn")]);
+  const o = document.createElement("button"); o.className = "k-vio";
+  o.innerHTML = '<span class="ms">tune</span><b>Options</b>';
+  o.onclick = options;
+  side("r", [o]);
   document.body.classList.add("rails");
 })();
+</script>
+<script>
+// ── Panneau générique, Actus, Options ───────────────────────────────
+function popen(title, ...kids) {
+  $("pvt").textContent = title; $("pvb").replaceChildren(...kids);
+  $("pvb").scrollTop = 0; $("pv").classList.remove("hide"); }
+function pclose() { $("pv").classList.add("hide");
+  // Options : les boutons empruntés retournent dans le tiroir.
+  for (const b of $("pvb").querySelectorAll("[data-home]"))
+    document.getElementById(b.dataset.home).append(b); }
+const el = (tag, props, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props || {});
+  e.append(...kids.filter(k => k != null)); return e; };
+let NEWS = null, NCAT = null;
+async function news(force) {
+  popen("Actus", el("div", {className: "muted"}, "Chargement des flux…"));
+  try { NEWS = await call("/news" + (force ? "?force=1" : "")); }
+  catch (e) { return popen("Actus", el("div", {}, e.message)); }
+  drawNews();
+}
+function drawNews() {
+  const chips = el("div", {className: "chips"}, ...NEWS.categories.map(c =>
+    el("button", {className: NCAT === c ? "on" : "", textContent: c,
+      onclick: () => { NCAT = NCAT === c ? null : c; drawNews(); }})));
+  const items = NEWS.items.filter(it => !NCAT || it.category === NCAT)
+    .slice(0, 80).map(it => el("button", {className: "nw t2",
+      onclick: () => article(it)},
+      el("div", {style: "flex: 1"}, el("b", {textContent: it.title || ""}),
+        el("small", {textContent: [it.source, it.date && new Date(it.date)
+          .toLocaleString("fr-BE", {day: "2-digit", month: "2-digit",
+            hour: "2-digit", minute: "2-digit"})].filter(Boolean)
+          .join(" · ")})),
+      it.image ? el("img", {src: it.image, loading: "lazy", alt: "",
+        onerror: e => e.target.remove()}) : null));
+  popen("Actus", chips, ...items);
+}
+async function article(it) {
+  const body = el("div", {className: "art",
+    textContent: it.full || "Chargement de l'article…"});
+  popen(it.title || "", el("div", {className: "chips"},
+      el("button", {textContent: "‹ Actus", onclick: drawNews}),
+      el("a", {className: "go", href: it.link, target: "_blank",
+        rel: "noopener", textContent: "↗ Ouvrir",
+        style: "padding: 8px 14px; border-radius: 10px"})), body);
+  if (it.full) return;
+  try { const d = await call("/article?url=" + encodeURIComponent(it.link));
+    it.full = d.text || it.summary || ""; }
+  catch { it.full = it.summary || ""; }
+  body.textContent = it.full;
+}
+// Options : préférences + Pi, empruntés au tiroir (même boutons, mêmes ids).
+function options() {
+  const take = (...bs) => el("div", {className: "opt"},
+    ...bs.filter(Boolean).map(b => {
+      b.dataset.home = b.parentNode.id || (b.parentNode.id =
+        "h" + Math.random().toString(36).slice(2)); return b; }));
+  const t = [...document.querySelectorAll("#tools button, .rail button," +
+    "#ctx button")];
+  const by = f => t.find(b => (b.getAttribute("onclick") || "").includes(f));
+  popen("Options", el("h4", {textContent: "Préférences"}),
+    take($("tts"), $("notifBtn"), document.querySelector("#ctx button")),
+    el("h4", {textContent: "Pi"}),
+    take(by("shell"), by("bilan"), by("relancer"), by("reboot")));
+}
 </script>
 </body>
 </html>
