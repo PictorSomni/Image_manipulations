@@ -1419,6 +1419,21 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 .jt .k { color: #C59BFF; } .jt .s { color: #A8E6A1; }
 .jt .n { color: #FFE07A; } .jt .z { color: #FF9EB0; }
 .jt div { padding-left: 14px; overflow-wrap: anywhere; }
+/* Markdown en direct */
+.lmd { min-height: 60dvh; padding: 12px 14px; border-radius: 10px;
+  background: rgba(14, 18, 28, .9); border: 1px solid rgba(255, 224, 122, .4);
+  color: #EAF4FF; font-size: 17px; line-height: 1.5; outline: none; }
+.lmd h1 { font-size: 26px; margin: .4em 0; } .lmd h2 { font-size: 21px;
+  margin: .4em 0; color: #9FD3FF; } .lmd h3 { font-size: 18px; margin: .3em 0;
+  color: #C59BFF; } .lmd p, .lmd div { margin: .2em 0; }
+.lmd hr { border: 0; border-top: 1px solid #5AB8FF; margin: .8em 0; }
+.lmd ul { margin: .2em 0; padding-left: 22px; }
+.lmd li.todo, .lmd li.done { list-style: none; position: relative; }
+.lmd li.todo::before, .lmd li.done::before { content: "☐"; position: absolute;
+  left: -22px; color: #FFE07A; } .lmd li.done::before { content: "☑"; }
+.lmd li.done { color: #7F92A6; text-decoration: line-through; }
+button.spin .ms { animation: spin 1s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
 </style>
 <script>
 (() => {
@@ -2290,6 +2305,8 @@ async function editFile(n, fresh) {
   } catch (e) { return toast(e.message, "error"); }
   const isJ = /\.json$/i.test(n), isM = /\.(md|markdown)$/i.test(n);
   let saved = fresh ? null : text, mode = isJ || isM ? "view" : "edit";
+  const live = isM ? liveMd(text, () => { ta.value = live.md(); check(); })
+    : null;
   const ta = el("textarea", {className: "ed", value: text,
     spellcheck: !isJ, autocapitalize: isJ ? "off" : "sentences"});
   const st = el("span", {className: "edst"});
@@ -2335,7 +2352,7 @@ async function editFile(n, fresh) {
   const draw = () => {
     let view = null;
     if (mode === "view") {
-      if (isM) view = mdArt(ta.value);
+      if (isM) { live.set(ta.value); view = live.el; }
       else try { view = el("div", {className: "jt"},
         tree(JSON.parse(ta.value))); }
       catch { mode = "edit"; }
@@ -2356,9 +2373,9 @@ async function editFile(n, fresh) {
   let before = null;
   const pr = el("button", {className: "k-blue", onclick: async () => {
       if (before !== null) { ta.value = before; before = null;
-        pr.lastChild.textContent = " Relire"; check(); return draw(); }
+        pr.firstChild.textContent = "spellcheck"; check(); return draw(); }
       if (!ta.value.trim()) return;
-      pr.disabled = true; pr.lastChild.textContent = " Relecture…";
+      pr.disabled = true; pr.classList.add("spin");
       try {
         const r = await fetch("/proof", {method: "POST",
           body: JSON.stringify({text: ta.value}), headers: {"X-Session":
@@ -2366,14 +2383,12 @@ async function editFile(n, fresh) {
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || "Erreur");
         before = ta.value; ta.value = d.text; check(); draw();
-        pr.lastChild.textContent = " Annuler"; toast("Texte relu", "spellcheck");
-      } catch (e) { pr.lastChild.textContent = " Relire";
-        toast(e.message, "error"); }
-      pr.disabled = false; }},
-    el("span", {className: "ms", textContent: "spellcheck"}),
-    document.createTextNode(" Relire"));
+        pr.firstChild.textContent = "undo"; toast("Texte relu", "spellcheck");
+      } catch (e) { toast(e.message, "error"); }
+      pr.disabled = false; pr.classList.remove("spin"); }},
+    el("span", {className: "ms", textContent: "spellcheck"}));
   ta.addEventListener("input", () => { if (before !== null) {
-    before = null; pr.lastChild.textContent = " Relire"; } });
+    before = null; pr.firstChild.textContent = "spellcheck"; } });
   popen(n, {back: () => { if (ta.value !== saved && saved !== null
       && !confirm("Quitter sans enregistrer ?")) return; files(); },
     extra: [...(isJ ? [] : [pr]), ...(isJ || isM ? [vb] : []),
@@ -2383,13 +2398,105 @@ async function editFile(n, fresh) {
     st, box);
   if (isJ || isM) draw(); else box.append(ta);
   check();
-  if (fresh) { st.textContent = "Nouvelle note"; ta.focus(); }
+  if (fresh) { st.textContent = "Nouvelle note"; (live ? live.el : ta).focus(); }
 }
 function newNote() {
   drawer(false);
   const d = new Date(), p = x => String(x).padStart(2, "0");
   editFile(`Note ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
     + ` ${p(d.getHours())}h${p(d.getMinutes())}.md`, true);
+}
+</script>
+<script>
+// Markdown en direct (façon Notion) : on tape, ça se met en forme ;
+// le fichier reste du Markdown. ponytail: titres, listes, cases, ligne,
+// gras/italique ; tableaux et liens si un jour utile.
+function liveMd(text, onChange) {
+  const ed = el("div", {className: "lmd", contentEditable: "true"});
+  const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\*(.+?)\*/g, "<i>$1</i>");
+  const toHtml = md => {
+    let h = "", ul = false;
+    for (const l of md.split("\n")) {
+      const li = l.match(/^[-*] (\[( |x)\] )?(.*)/);
+      if (li && !ul) { h += "<ul>"; ul = true; }
+      if (!li && ul) { h += "</ul>"; ul = false; }
+      const hd = l.match(/^(#{1,3}) (.*)/);
+      h += li ? `<li${li[1] ? ` class="${li[2] === "x" ? "done" : "todo"}"`
+          : ""}>${inl(li[3]) || "<br>"}</li>`
+        : hd ? `<h${hd[1].length}>${inl(hd[2])}</h${hd[1].length}>`
+        : /^-{3,}$/.test(l) ? "<hr>" : `<p>${inl(l) || "<br>"}</p>`;
+    }
+    return h + (ul ? "</ul>" : "");
+  };
+  const txt = n => [...n.childNodes].map(c => c.nodeType === 3
+    ? c.textContent : c.nodeName === "B" || c.nodeName === "STRONG"
+    ? `**${txt(c)}**` : c.nodeName === "I" || c.nodeName === "EM"
+    ? `*${txt(c)}*` : c.nodeName === "BR" ? "" : txt(c)).join("");
+  const md = () => [...ed.childNodes].map(n => {
+    const t = n.nodeType === 3 ? n.textContent : txt(n);
+    switch (n.nodeName) {
+      case "H1": case "H2": case "H3":
+        return "#".repeat(+n.nodeName[1]) + " " + t;
+      case "HR": return "---";
+      case "UL": case "OL": return [...n.children].map(li => "- "
+        + (li.className === "done" ? "[x] " : li.className === "todo"
+          ? "[ ] " : "") + txt(li)).join("\n");
+      default: return t;
+    }
+  }).join("\n");
+  // Règles de frappe : début de bloc « # », « - », « [] », « --- ».
+  const block = () => { let n = getSelection().anchorNode;
+    while (n && n.parentNode !== ed) n = n.parentNode; return n; };
+  const caret = n => { const r = document.createRange();
+    r.selectNodeContents(n); r.collapse(false);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  ed.addEventListener("input", () => {
+    const b = block(), li = getSelection().anchorNode?.parentElement
+      ?.closest("li");
+    if (li && /^\[ ?\]\s/.test(li.textContent)) {
+      li.textContent = li.textContent.replace(/^\[ ?\]\s/, "") || "";
+      li.className = "todo"; if (!li.firstChild) li.append(el("br"));
+      caret(li);
+    } else if (b && b.nodeName !== "UL") {
+      const t = b.textContent, m = t.match(/^(#{1,3}|[-*]|\[ ?\]|---)\s/)
+        || (t === "---" && [t, "---"]);
+      if (m) {
+        const rest = t.slice(m[0].length);
+        let nb;
+        if (m[1] === "---") { nb = el("p"); nb.append(el("br"));
+          b.replaceWith(el("hr"), nb); }
+        else if (m[1][0] === "#") nb = el("h" + m[1].length);
+        else { nb = el("li"); if (m[1][0] === "[") nb.className = "todo";
+          const ul = el("ul"); ul.append(nb); b.replaceWith(ul); }
+        if (m[1] !== "---") { nb.textContent = rest;
+          if (!rest) nb.append(el("br"));
+          if (nb.nodeName[0] === "H") b.replaceWith(nb); }
+        caret(nb);
+      } else if (/\*\*[^*]+\*\*$|(^|[^*])\*[^*]+\*$/.test(t)
+                 && b.nodeName !== "#text") {
+        b.innerHTML = inl(t); caret(b);
+      }
+    }
+    onChange();
+  });
+  ed.addEventListener("keydown", e => {  // Entrée sur un titre → paragraphe
+    const b = block();
+    if (e.key === "Enter" && b && /^H\d$/.test(b.nodeName)) {
+      e.preventDefault(); const p = el("p"); p.append(el("br"));
+      b.after(p); caret(p); onChange();
+    }
+  });
+  ed.addEventListener("click", e => {  // toucher la case = cocher
+    const li = e.target.closest?.("li.todo, li.done");
+    if (li && e.offsetX < 0) { li.className = li.className === "done"
+      ? "todo" : "done"; onChange(); }
+  });
+  const set = m => { if (md() !== m) ed.innerHTML = toHtml(m)
+    || "<p><br></p>"; };
+  set(text);
+  return {el: ed, md, set};
 }
 </script>
 </body>
