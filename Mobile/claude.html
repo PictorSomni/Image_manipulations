@@ -416,6 +416,7 @@ async function img(path) {
 }
 
 async function poll() {
+  if (poll.busy) return; poll.busy = true;
   try {
     const d = await call(`/poll?f=${encodeURIComponent(f)}` +
       (pos === null ? "" : `&pos=${pos}`));
@@ -445,6 +446,7 @@ async function poll() {
     }
     intro();
   } catch (e) {}
+  poll.busy = false;
 }
 
 // Ouverture : la conversation monte en fondu une seule fois, quand le
@@ -454,17 +456,20 @@ function intro() {
   intro.done = true;
   // Messages masqués jusqu'ici (.wait) : sinon ils s'affichent, puis
   // disparaissent au départ du fondu.
-  requestAnimationFrame(() => $("log").classList.remove("wait"));
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const reveal = () => $("log").classList.remove("wait");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return reveal();
   // Chaque message, pas <main> : Safari iPad ignore l'opacité animée d'un
   // conteneur défilant (d'où le « flou bref » sans fondu).
   const ms = [...$("log").children].slice(-30);
   // ponytail: pas de blur animé, Safari l'applique avant l'opacité (la
   // vidéo montrait les messages flous et opaques, puis le vrai fondu).
-  ms.forEach((m, k) => m.animate(
+  const an = ms.map((m, k) => m.animate(
     [{opacity: 0, translate: "0 24px"}, {opacity: 1, translate: "0 0"}],
     {duration: 3000, delay: k * 40, fill: "backwards",
      easing: "cubic-bezier(.2, .7, .2, 1)"}));
+  // .wait levé seulement quand Safari a vraiment démarré les fondus.
+  Promise.all(an.map(x => x.ready)).then(reveal, reveal);
 }
 
 let attached = [];
@@ -1287,7 +1292,7 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 /* Démarrage : aurores d'abord, la conversation monte en fondu (1 s),
    puis les rails arrivent (départ à 1,1 s). */
 /* (fondu joué une seule fois en JS, voir show()) */
-#log.wait > * { opacity: 0; }
+#log.wait { visibility: hidden; }
 </style>
 <script>
 (() => {
