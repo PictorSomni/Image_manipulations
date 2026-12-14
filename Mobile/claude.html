@@ -1178,8 +1178,10 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
   /* Comme à l'époque : UNE animation (arrivée droite puis rotation),
      dupliquée par icône avec un petit délai. Accélère jusqu à la butée
      (chaque segment), arrêt sec. */
-  animation: railIn .35s cubic-bezier(.6, 0, 1, 1) backwards;
-  animation-delay: calc(var(--i) * 150ms + 50ms); }
+  animation: railIn .45s cubic-bezier(.6, 0, 1, 1) backwards;
+  animation-delay: calc(var(--i) * 150ms + 500ms); }
+/* Retour apparaît à la demande : pas d'attente de démarrage. */
+.rail.top button { animation-delay: 0s; }
 .rail button .ms { font-size: 26px; }
 .rail.l button { rotate: y 22deg; transform-origin: left; }
 .rail.r button { rotate: y -22deg; transform-origin: right; }
