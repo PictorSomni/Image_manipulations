@@ -2157,8 +2157,12 @@ function nova(b) {
   // point → étoile 4 branches → s'écrase en trait → trait plein → cadre fin
   // → le cadre s'ouvre en hauteur (centré) → gerbe de bulles + étincelles
   // → calme. Calque fixe recalé sur l'encart à chaque image (le fil défile).
-  const R = b.getBoundingClientRect(), dr = b.querySelector(".dots")
-    .getBoundingClientRect();
+  // L'encart se « déplie » en CSS (max-height/padding) : on coupe cette
+  // transition pour qu'il ait tout de suite sa taille finale (caché par le
+  // clip-path), sinon il pousse vers le bas pendant l'animation.
+  b.style.transition = "none";
+  const R = b.getBoundingClientRect();
+  setTimeout(() => { b.style.transition = ""; }, 2500);
   // ponytail: centre de l'encart (la mesure des ronds tombait trop bas
   // pendant que l'encart s'installe).
   const Wb = R.width, Hb = R.height, cx = Wb / 2, cy = Hb / 2, K = cy;
