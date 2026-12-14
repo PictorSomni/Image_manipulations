@@ -1824,13 +1824,13 @@ async function getFile(n, b) {
   const c = document.createElement("button"); c.className = "k-blue";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
   c.onclick = () => home();
-  side("l", [c, $("filesBtn"), $("newsBtn"), $("todoBtn"), $("agBtn")]);
+  side("l", [c, $("filesBtn"), $("newsBtn")]);
   side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
   $("pvback").classList.add("railback");
   const o = document.createElement("button"); o.className = "k-vio";
   o.innerHTML = '<span class="ms">tune</span><b>Options</b>';
   o.onclick = () => options();  // défini dans le script suivant
-  side("r", [o]);
+  side("r", [$("todoBtn"), $("agBtn"), o]);
   document.body.classList.add("rails");
 })();
 </script>
