@@ -1382,7 +1382,7 @@ function fmode(l) {
 }
 try { fmode(localStorage.getItem("fmode") === "1"); } catch (e) { fmode(0); }
 async function files() {
-  drawer(false);
+  drawer(false); if (window.pclose) pclose();  // un seul panneau à la fois
   try { FL = await call("/files"); } catch (e) { return add("tool", e.message); }
   $("fq").value = ""; $("fv").classList.remove("hide"); drawFiles();
 }
@@ -1744,7 +1744,8 @@ function popen(title, ...kids) {
   $("pvback").onclick = o.back || null;
   $("pvx").replaceChildren(...(o.extra || []));
   $("pvt").textContent = title; $("pvb").replaceChildren(...kids);
-  $("pvb").scrollTop = 0; $("pv").classList.remove("hide"); }
+  $("pvb").scrollTop = 0; $("pv").classList.remove("hide");
+  $("fv").classList.add("hide"); fpick(false); }
 function pclose() { $("pv").classList.add("hide");
   // Options : les boutons empruntés retournent dans le tiroir.
   for (const b of $("pvb").querySelectorAll("[data-home]"))
