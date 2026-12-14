@@ -2083,13 +2083,13 @@ async function getFile(n, b) {
   const c = document.createElement("button"); c.className = "k-blue";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
   c.onclick = () => home(); c.id = "railHome";
-  side("l", [c, $("filesBtn"), $("newsBtn"), $("noteBtn"), $("iaBtn")]);
+  side("l", [c, $("filesBtn"), $("newsBtn"), $("noteBtn")]);
   side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
   $("pvback").classList.add("railback");
   const o = document.createElement("button"); o.className = "k-vio";
   o.innerHTML = '<span class="ms">tune</span><b>Options</b>';
   o.onclick = () => options();  // défini dans le script suivant
-  side("r", [$("todoBtn"), $("agBtn"), o]);
+  side("r", [$("todoBtn"), $("agBtn"), $("iaBtn"), o]);
   document.body.classList.add("rails");
   // Onglet actif : laser. Retour à la conversation = Claude.
   const act = b => document.querySelectorAll(".rail button").forEach(
