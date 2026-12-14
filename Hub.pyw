@@ -1745,7 +1745,9 @@ def main(page: ft.Page):
             # Gros dossier : les 60 premiers tout de suite, le reste par
             # paquets ensuite (retour user : rien ne s'affichait avant
             # que tout soit construit).
-            # ponytail: paquets fixes de 120, à ajuster si saccadé.
+            # Paquets qui doublent (120, 240, 480…) : chaque update rediffe
+            # toute la grille, 9 paquets fixes figeaient ~3 s sur 1 000
+            # fichiers (retour user : dossiers lents).
             head, rest = jobs[:60], jobs[60:]
             target.controls.extend(_with_ctx_menu(f(p), p) for f, p in head)
             filler = _bg_filler()
@@ -1754,12 +1756,14 @@ def main(page: ft.Page):
                 gen = state["render_gen"]
 
                 def _more():
-                    for i in range(0, len(rest), 120):
+                    i, n = 0, 120
+                    while i < len(rest):
                         time.sleep(0.05)
                         if state["render_gen"] != gen:
                             return
                         batch = [_with_ctx_menu(f(p), p)
-                                 for f, p in rest[i:i + 120]]
+                                 for f, p in rest[i:i + n]]
+                        i, n = i + n, n * 2
                         if state["render_gen"] != gen:
                             return
                         target.controls[-1:-1] = batch
@@ -7798,6 +7802,7 @@ def main(page: ft.Page):
         if state.get("surface") == "agenda" else page.update())
 
     def _select_surface(key):
+        ft.context.disable_auto_update()
         # Fondu d'entrée : nouvelle surface posée à opacité 0 sans
         # animation, puis remontée à 1 en 200 ms (une seule couche, pas
         # de double rendu comme un AnimatedSwitcher).
@@ -7822,21 +7827,17 @@ def main(page: ft.Page):
                 pass
 
 
-            async def _fade_in():
+            def _fade_in():
                 # Mise à jour séparée, sinon Flutter fusionne et rien ne
-                # s'anime (retour user). Surface et éléments entrent
-                # ensemble. Dans la boucle Flet, plus dans un thread : un
-                # page.update() concurrent désynchronisait le client
-                # (« unknown control », onglet IA resté vide, retour user).
-                await asyncio.sleep(0.04)
+                # s'anime (retour user). Thread : _cascade_show dort
+                # (time.sleep), dans la boucle Flet il figeait l'UI.
+                time.sleep(0.04)
                 center.animate_opacity = center.animate_offset = (
                     ft.Animation(220, ft.AnimationCurve.EASE_OUT))
                 center.opacity, center.offset = 1, ft.Offset(0, 0)
-                # ponytail: time.sleep(0.25) de la tête Fichiers bloque la
-                # boucle 1/4 s ; version async si ça se sent.
                 _cascade_show(items, 0, 1.6 if key == "ia" else 1.0,
                               _files_head() if key == "files" else 0)
-            _run_task(_fade_in)
+            threading.Thread(target=_fade_in, daemon=True).start()
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
             # rafraîchis en fond.
@@ -11677,11 +11678,19 @@ def main(page: ft.Page):
         ponytail: pas d'opacité 0 — Flet perd la mise à jour qui suit le
         montage et le panneau restait invisible (retour user). Si le
         glissement se perd, le panneau reste juste visible."""
+        # Double appui (« ai-je bien cliqué ? ») : le 2e clic refermait
+        # le panneau à peine ouvert (retour user).
+        # Mesuré depuis la fin du précédent : sur gros dossier le 2e clic
+        # n'est traité que ~0,8 s après la fin du 1er (file d'événements).
+        if time.monotonic() - getattr(panel, "_hub_last_toggle", 0) < 1.2:
+            return
+        panel._hub_last_toggle = time.monotonic()
         was = panel.visible
         if not was:
             panel.animate_offset = ft.Animation(0)
             panel.offset = ft.Offset(0, 0.25)
         toggle(e)
+        panel._hub_last_toggle = time.monotonic()
         if was or not panel.visible:
             return
 
