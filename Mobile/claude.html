@@ -2163,10 +2163,15 @@ function nova(b) {
     cy = dr.top + dr.height / 2 - R.top;
   const line = w => [Math.max(0, cx - w / 2), cy - 1,
     Math.min(Wb, cx + w / 2), cy + 1];  // [g, h, d, b] dans l'encart
-  const S = [  // [instant, rect]
-    [0, line(2)], [.12, line(2)], [.2, line(Wb * .3)],
-    [.26, line(Wb * .18)], [.38, line(Wb * .75)], [.5, line(Wb * 2.2)],
-    [1, [0, 0, Wb, Hb]]];
+  // Point → fente horizontale (rapide) → ouverture verticale symétrique
+  // autour de la fente (même vitesse vers le haut et le bas, bornée).
+  const K = Math.max(cy, Hb - cy), S = [[0, line(2)], [.15, line(2)],
+    [.42, line(Wb * 2.2)]];
+  for (let n = 1; n <= 6; n++) {
+    const k = K * n / 6;
+    S.push([.42 + .58 * n / 6, [0, Math.max(0, cy - k), Wb,
+      Math.min(Hb, cy + k)]]);
+  }
   const T = 1100, Th = 1900, f = T / Th;
   b.animate(S.map(([o, [l, t, r, d]]) => ({offset: o, clipPath:
     `inset(${t}px ${Wb - r}px ${Hb - d}px ${l}px round 10px)`})),
