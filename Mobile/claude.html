@@ -1859,7 +1859,7 @@ async function getFile(n, b) {
       gr.addColorStop(1, `rgba(${o.h},0)`);
       g.fillStyle = gr; g.fillRect(x - o.s, y - o.s, o.s * 2, o.s * 2);
     }
-    const b = $("busy"), on = b && b.offsetParent !== null;
+    const b = $("busy"), on = b && !b.classList.contains("hide");
     bk += ((on ? 1 : 0) - bk) * .06;
     if (!$("fv").classList.contains("hide")) bk = 0;  // Fichiers : net
     if (bk > .01) {  // rayons divins depuis l'encart, dans tous les sens
@@ -1919,7 +1919,7 @@ async function getFile(n, b) {
     if (document.hidden || ms - last < 66) return;  // 15 i/s
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
     const vh = cr.height, vw = cr.width;  // repère du canvas, pas la fenêtre
-    const b = $("busy"), on = b && b.offsetParent !== null;
+    const b = $("busy"), on = b && !b.classList.contains("hide");
     // N'apparaît qu'une fois l'encart formé (entrée nova = 0,85 s).
     if (!on) c._t0 = 0; else if (!c._t0) c._t0 = ms;
     bk += ((on && !busy.out && ms - c._t0 > 900 ? 1 : 0) - bk) * .06;
