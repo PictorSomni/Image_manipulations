@@ -2497,7 +2497,8 @@ async def main(page: ft.Page) -> None:
     # ── Suppression de fond (rembg) ──────────────────────────────────────────
 
     rembg_dropdown = _seg(
-        [(o, o) for o in ("Blanc", "Gris", "Flou")], "Blanc",
+        [(o, o) for o in ("Blanc", "Gris", "Flou", "Transparent")],
+        "Blanc",
         on_change=lambda e: on_rembg_bg_change(e),
         disabled=not REMBG_AVAILABLE,
         tooltip="Type de fond après suppression" if REMBG_AVAILABLE else "pip install rembg onnxruntime",
