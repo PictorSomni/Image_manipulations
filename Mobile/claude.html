@@ -1813,6 +1813,9 @@ async function getFile(n, b) {
     c.style.bottom = kb ? "auto" : "";
     const fy = kb ? (ft.getBoundingClientRect().top - vv.offsetTop)
       / vv.height : (ft.offsetTop - cr.top) / cr.height;
+    // Hauteur des aurores en pixels d'écran, pas en part de la toile
+    // (toile raccourcie par le clavier = aurores écrasées sinon).
+    const span = .17 * innerHeight / (kb ? vv.height : cr.height);
     for (let x = 0; x < W; x++) {  // une fois par colonne
       const u = x / (W - 1), k = u * NF * .8 * S, uc = u * S % 1;  // fixe : rien ne glisse
       const col = pal(u * .55 + .06 * Math.sin(u * 4));
@@ -1829,7 +1832,7 @@ async function getFile(n, b) {
       const yy = y / (H - 1);
       // plus vif vers ta zone (bas), respire lentement
       // lumière au ras de ta zone, éteinte vers le tiers de l'écran
-      const v = Math.exp(-Math.max(0, fy - yy) / .17) *
+      const v = Math.exp(-Math.max(0, Math.min(1, fy) - yy) / span) *
         (.9 + .1 * Math.sin(yy * 5 - t * .5));
       // fond indigo-bleu qui domine, plus dense en haut
       const ia = 0;  // fond : lampe bleue du Hub (body::after)
