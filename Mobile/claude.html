@@ -629,10 +629,11 @@ function busy(t) {
   b.classList.toggle("hide", !t);
   // Entrée : l'encart se déplie puis monte en douceur (pas de pop).
   if (t && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    b.animate([{opacity: 0, scale: ".94", translate: "0 16px"},
-      {opacity: 1, scale: "1", translate: "0 0"}],
-      {duration: 650, delay: 120, fill: "backwards",
-       easing: "cubic-bezier(.2, .8, .2, 1)"});
+    b.animate([{opacity: 0, scale: ".85", translate: "0 40px",
+      filter: "brightness(1.8)"},
+      {opacity: 1, scale: "1", translate: "0 0", filter: "none"}],
+      {duration: 1100, delay: 150, fill: "backwards",
+       easing: "cubic-bezier(.25, .7, .3, 1)"});
   const end = performance.now() + 380;
   (function f() {
     if (stick) log.scrollTop = log.scrollHeight;
