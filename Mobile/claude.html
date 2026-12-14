@@ -169,8 +169,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 }
 /* Fichiers : grille plein écran, aperçus, recherche */
 
-#filesBtn { grid-column: 1 / -1; min-height: 46px;
-  font-weight: 700; }
+#filesBtn, #newsBtn { min-height: 46px; font-weight: 700; }
 #fv { position: fixed; inset: 0; z-index: 50; display: flex;
   flex-direction: column;
   /* pas de voile : la conversation est masquée, le fond reste net */
@@ -1215,7 +1214,8 @@ body.rails #pv { margin-inline: 104px; }
 .art a { color: #8FD4FF; }
 #pvb .opt { display: grid; gap: 10px;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-#pvb .opt button { min-height: 56px; }
+#pvb .opt button { min-height: 56px; height: auto; padding: 8px 10px;
+  white-space: normal; line-height: 1.2; }
 #pvb h4 { margin: 8px 0 0; color: #8FD4FF; font-size: 13px;
   text-transform: uppercase; letter-spacing: .08em; }
 </style>
