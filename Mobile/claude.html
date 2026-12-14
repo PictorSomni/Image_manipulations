@@ -2052,12 +2052,14 @@ function drawTodo() {
   if (matchMedia("(hover: hover)").matches) txt.focus();
 }
 
-const RREP = {j: "Chaque jour", s: "Chaque semaine", m: "Chaque mois",
+const RREP = {j: "Chaque jour", s: "Chaque semaine",
+  q: "Toutes les 2 semaines", m: "Chaque mois",
   a: "Chaque année"};
 function occurs(e, s) {  // même règle que _occurs côté Pi
   if (s < e.d) return false;
   const a = new Date(e.d + "T12:00"), b = new Date(s + "T12:00");
   return {j: true, s: a.getDay() === b.getDay(),
+    q: Math.round((b - a) / 864e5) % 14 === 0,
     m: a.getDate() === b.getDate(),
     a: a.getDate() === b.getDate() && a.getMonth() === b.getMonth()
   }[e.r] ?? s === e.d;

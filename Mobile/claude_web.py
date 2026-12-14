@@ -63,6 +63,7 @@ def _occurs(e, day):
     if day < d0:
         return False
     return {"j": True, "s": day.weekday() == d0.weekday(),
+            "q": (day - d0).days % 14 == 0,
             "m": day.day == d0.day,
             "a": (day.month, day.day) == (d0.month, d0.day)
             }.get(e.get("r"), day == d0)
