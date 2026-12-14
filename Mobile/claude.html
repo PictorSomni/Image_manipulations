@@ -1805,9 +1805,14 @@ async function getFile(n, b) {
     // barre du bas quand elle monte à l'ouverture.
     // Clavier ouvert (iOS) : la barre du bas passe sous le clavier ;
     // on ancre alors les aurores au bas de la zone visible.
-    const vv = visualViewport, vb = vv ? vv.offsetTop + vv.height : 1e9;
-    const fy = (Math.min(ft.offsetTop, vb - ft.offsetHeight) - cr.top)
-      / cr.height;
+    // La toile suit la zone visible, et les aurores partent du haut de
+    // la barre de saisie (mesurée à l'écran).
+    const vv = visualViewport, kb = vv && vv.height < innerHeight - 80;
+    c.style.top = kb ? vv.offsetTop + "px" : "";
+    c.style.height = kb ? vv.height + "px" : "";
+    c.style.bottom = kb ? "auto" : "";
+    const fy = kb ? (ft.getBoundingClientRect().top - vv.offsetTop)
+      / vv.height : (ft.offsetTop - cr.top) / cr.height;
     for (let x = 0; x < W; x++) {  // une fois par colonne
       const u = x / (W - 1), k = u * NF * .8 * S, uc = u * S % 1;  // fixe : rien ne glisse
       const col = pal(u * .55 + .06 * Math.sin(u * 4));
