@@ -1316,17 +1316,49 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 .trow button { width: 40px; height: 40px; border-radius: 10px; flex: none;
   display: grid; place-items: center; padding: 0; }
 .trow.late small { color: #FF8FA3; }
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.cal b { text-align: center; color: #8FD4FF; font-size: 12px; }
-.cal { max-width: 420px; width: 100%; align-self: center; }
-.cal button { height: 40px; border-radius: 10px; font-size: 15px;
-  position: relative; padding: 0; }
-.cal button.out { opacity: .35; }
-.cal button.today { box-shadow: inset 0 0 0 2px #6FF0D8; }
-.cal button.on { color: #fff; background: rgba(111, 240, 216, .3); }
-.cal button.ev::after { content: ""; position: absolute; bottom: 14%;
-  left: 50%; translate: -50% 0; width: 6px; height: 6px; border-radius: 50%;
-  background: #6FF0D8; }
+/* Calendrier « cockpit » : cadre lumineux, cases en verre teinté menthe,
+   titres des événements dans les cases (tablette), remplit la hauteur. */
+.cal { --k: #6FF0D8; display: grid; grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: auto repeat(6, minmax(52px, 1fr)); gap: 5px;
+  min-height: min(68dvh, 720px); padding: 10px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(111, 240, 216, .07),
+    rgba(20, 26, 40, .55));
+  border: 1px solid rgba(111, 240, 216, .28);
+  box-shadow: 0 0 24px rgba(111, 240, 216, .12),
+    inset 0 0 30px rgba(111, 240, 216, .05); flex: none; }
+.cal > b { text-align: center; color: #8FF5E3; font-size: 11px;
+  letter-spacing: .12em; padding-bottom: 2px; }
+.cal button { display: flex; flex-direction: column; align-items: stretch;
+  justify-content: flex-start; gap: 2px; padding: 5px 6px; min-width: 0;
+  border-radius: 10px; text-align: left; overflow: hidden;
+  background: rgba(111, 240, 216, .035);
+  border: 1px solid rgba(111, 240, 216, .10); box-shadow: none;
+  transition: background .2s, border-color .2s, box-shadow .2s; }
+.cal button > i { font-style: normal; font-size: 14px; font-weight: 700;
+  color: #DDF7F2; }
+.cal button:nth-child(7n+6), .cal button:nth-child(7n+7) {
+  background: rgba(197, 155, 255, .045);
+  border-color: rgba(197, 155, 255, .12); }  /* week-end */
+.cal button.out { opacity: .3; }
+.cal button.today { border-color: rgba(111, 240, 216, .8);
+  box-shadow: 0 0 12px rgba(111, 240, 216, .35); }
+.cal button.today > i { color: #6FF0D8; }
+.cal button.on:not(#_) { background: rgba(111, 240, 216, .16);
+  border-color: rgba(220, 255, 248, .7);
+  box-shadow: 0 0 16px rgba(111, 240, 216, .35); }
+.cal button > small { font-size: 11px; line-height: 1.25; color: #BFF7EC;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 1px 5px; border-radius: 5px;
+  background: rgba(111, 240, 216, .14);
+  border-left: 2px solid #6FF0D8; }
+.cal button > em { font-style: normal; font-size: 10px; color: #8FF5E3; }
+@media (max-width: 819px) {  /* téléphone : un point, pas de titres */
+  .cal { min-height: 0; grid-template-rows: auto repeat(6, 44px); }
+  .cal button { align-items: center; justify-content: center; }
+  .cal button > small, .cal button > em { display: none; }
+  .cal button.ev::after { content: ""; width: 6px; height: 6px;
+    border-radius: 50%; background: #6FF0D8;
+    box-shadow: 0 0 6px #6FF0D8; } }
 .calnav { display: flex; align-items: center; gap: 10px; }
 .calnav b { flex: 1; text-align: center; font-size: 18px; color: #f2fbff;
   text-transform: capitalize; }
@@ -2018,10 +2050,17 @@ function drawAgenda(focus) {
   for (let k = 0; k < 42; k++) {
     const d = new Date(start); d.setDate(start.getDate() + k);
     const s = iso(d);
-    grid.append(el("button", {textContent: d.getDate(), className:
+    const evs = PERSO.events.filter(e => e.d === s).sort((a, b) =>
+      (a.h || "").localeCompare(b.h || ""));
+    grid.append(el("button", {className:
       [d.getMonth() !== AGM.getMonth() && "out", s === today && "today",
        s === AGD && "on", days.has(s) && "ev"].filter(Boolean).join(" "),
-      onclick: () => { AGD = s; drawAgenda(true); }}));
+      onclick: () => { AGD = s; drawAgenda(true); }},
+      el("i", {textContent: d.getDate()}),
+      ...evs.slice(0, 3).map(e => el("small", {textContent:
+        (e.h ? e.h + " " : "") + e.t})),
+      evs.length > 3 ? el("em", {textContent: "+" + (evs.length - 3)})
+        : null));
   }
   const mv = n => { AGM = new Date(AGM.getFullYear(), AGM.getMonth() + n,
     1); drawAgenda(); };
