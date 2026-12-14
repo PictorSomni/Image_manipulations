@@ -1773,7 +1773,7 @@ async function getFile(n, b) {
   // Faisceaux VERTICAUX plein écran (on est dedans, pas de point
   // source) : la couleur ne dépend que de la colonne, le canvas est donc
   // large et très bas, étiré en hauteur = lisse, sans crénelage.
-  const NF = 53, FIB = Array.from({length: NF}, () => Math.pow(R(), 1.8));
+  const NF = Math.round(53 * S), FIB = Array.from({length: NF}, () => Math.pow(R(), 1.8));
   const FS = FIB.map(() => [R() * 1.2 + .3, R() * 6.3]);
   const PAL = [[48, 36, 140], [103, 69, 165], [140, 72, 190],
     [124, 72, 176], [70, 100, 170], [80, 150, 200], [60, 80, 180]];
@@ -1794,8 +1794,10 @@ async function getFile(n, b) {
   const ft = document.querySelector("footer");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cols = new Float32Array(W * 5);
-  const CORES = Array.from({length: 5}, (_, i) =>
-    [(i + .2 + R() * .6) / 5, R() * .25 + .15, R() * 6.3]);
+  // Plus de fibres et d'éclats sur écran large (aucun motif répété).
+  const NC = Math.round(5 * S);
+  const CORES = Array.from({length: NC}, (_, i) =>
+    [(i + .2 + R() * .6) / NC, R() * .25 + .15, R() * 6.3]);
   let last = 0;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
@@ -1817,11 +1819,11 @@ async function getFile(n, b) {
       - cr.top) / cr.height;
     const span = .17 * c._h / cr.height;
     for (let x = 0; x < W; x++) {  // une fois par colonne
-      const u = x / (W - 1), k = u * NF * .8 * S, uc = u * S % 1;  // fixe : rien ne glisse
+      const u = x / (W - 1), k = u * NF * .8;  // fixe : rien ne glisse
       const col = pal(u * .55 + .06 * Math.sin(u * 4));
       let core = 0;  // éclats fixes qui s'allument et s'éteignent
-      for (const [px, sp, ph] of CORES) core += Math.exp(-Math.pow((uc - px) /
-        .07, 2)) * Math.pow(.5 + .5 * Math.sin(t * sp + ph), 3);
+      for (const [px, sp, ph] of CORES) core += Math.exp(-Math.pow((u - px) /
+        (.07 / S), 2)) * Math.pow(.5 + .5 * Math.sin(t * sp + ph), 3);
       cols[x * 5] = col[0] * (.45 + 1.1 * fib(k + .45, t)) + 200 * core;
       cols[x * 5 + 1] = col[1] * (.45 + 1.1 * fib(k, t)) + 215 * core;
       cols[x * 5 + 2] = col[2] * (.45 + 1.1 * fib(k - .45, t)) + 240 * core;
