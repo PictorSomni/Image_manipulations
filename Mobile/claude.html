@@ -1168,18 +1168,17 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
   /* Chaque icône glisse à plat ; elle pivote quand la suivante arrive. */
   /* Rangées qui se chevauchent : la suivante entre avant que la
      précédente ait pivoté ; tout est en place en ~1 s. */
-  /* Robotique : glisse sèche, arrêt net, pause, rotation d'un coup. */
-  --step: 110ms;
-  animation: railIn .2s cubic-bezier(.5, 0, .1, 1) backwards,
-    railTwist .1s cubic-bezier(.7, 0, .3, 1) backwards;
-  animation-delay: calc(var(--i) * var(--step) + 80ms),
-    calc(var(--i) * var(--step) + 400ms); }
+  /* Comme à l'époque : UNE animation (arrivée droite puis rotation),
+     dupliquée par icône avec un petit délai. Linéaire = robotique. */
+  animation: railIn .5s linear backwards;
+  animation-delay: calc(var(--i) * 150ms + 80ms); }
 .rail button .ms { font-size: 26px; }
 .rail.l button { rotate: y 22deg; transform-origin: left; }
 .rail.r button { rotate: y -22deg; transform-origin: right; }
 .rail button:is(:hover, :active) { rotate: y 0deg; scale: 1.06; }
-@keyframes railIn { from { opacity: 0; translate: var(--from) 0; } }
-@keyframes railTwist { from { rotate: y 0deg; } }
+@keyframes railIn { 0% { opacity: 0; translate: var(--from) 0;
+    rotate: y 0deg; }
+  50% { opacity: 1; translate: 0 0; rotate: y 0deg; } }
 .rail.l { --from: -140%; --spin: 90deg; }
 .rail.r { --from: 140%; --spin: -90deg; }
 @media (prefers-reduced-motion: reduce) {
