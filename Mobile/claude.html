@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Claude">
+<meta name="apple-mobile-web-app-title" content="Pictor Somni">
 <meta name="theme-color" content="#2C3038">
-<title>Claude</title>
+<title>Pictor Somni</title>
 <link rel="apple-touch-icon" href="/icon.png">
 <link rel="icon" href="/icon.png">
 <link rel="manifest" href="/manifest.json">
@@ -233,6 +233,16 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   box-shadow: inset 0 0 26px -4px rgba(255, 92, 122, .8),
     0 0 34px 2px rgba(255, 92, 122, .7) !important; }
 #fv.pick #fdel:not(#_) { display: block; }
+#fact { display: flex; gap: 10px; }
+#fact > * { flex: 1 !important; width: auto !important; }
+#fshare { display: none; min-height: 52px; font-size: 17px;
+  font-weight: 700; border-radius: 10px; color: #f2fbff;
+  background: rgba(20, 60, 90, .9); border: 1.5px solid #45C3FF;
+  box-shadow: 0 0 22px -2px rgba(69, 195, 255, .55); }
+#fv.pick #fshare { display: block; }
+.ft .ln { position: absolute; top: 6px; right: 6px; font-size: 18px;
+  color: #45C3FF; text-shadow: 0 0 8px rgba(69, 195, 255, .9); }
+.ft { position: relative; }
 #fv.pick #fpk { color: #fff; background: rgba(255, 92, 122, .35); }
 /* Fond : prisme en bas (toi), nébuleuse, halo de réflexion. */
 #aur3 { position: fixed; inset: 0; width: 100%; height: 100%;
@@ -279,7 +289,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     </button><button
     onclick="$('fv').classList.add('hide'); fpick(false)">
     <span class="ms">close</span></button></div>
-  <button id="fdel" onclick="fdel()"></button>
+  <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fdel" onclick="fdel()"></button></div>
   <div id="fgrid"></div>
 </div>
 <main class="hide" id="log"></main>
@@ -1294,6 +1304,8 @@ function drawFiles() {
       b.append(pv, Object.assign(document.createElement("b"),
         {textContent: f.n}), Object.assign(document.createElement("small"),
         {textContent: `${d} · ${Math.max(1, Math.round(f.s / 1024))} k`}));
+      if (f.sh) b.append(Object.assign(document.createElement("span"),
+        {className: "ms ln", textContent: "link"}));
       if (FSEL.has(f.n)) b.classList.add("sel");
       b.onclick = () => {
         if (!$("fv").classList.contains("pick")) return getFile(f.n, b);
@@ -1328,7 +1340,19 @@ function swipe(b, n) {
       {capture: true, once: true}); });
 }
 const FSEL = new Set();
-function fcount() { $("fdel").textContent = `Supprimer (${FSEL.size})`; }
+function fcount() { $("fdel").textContent = `Supprimer (${FSEL.size})`;
+  const all = FSEL.size && [...FSEL].every(n => FL.find(f => f.n === n)?.sh);
+  $("fshare").textContent = all ? `Retirer le lien (${FSEL.size})`
+    : `Partager (${FSEL.size})`; }
+async function fshare() {
+  if (!FSEL.size) return;
+  const all = [...FSEL].every(n => FL.find(f => f.n === n)?.sh);
+  const r = await call(all ? "/unshare" : "/share", {names: [...FSEL]});
+  FSEL.clear(); FL = await call("/files"); fpick(false);
+  const links = Object.values(r).join("\n");
+  if (links) { try { await navigator.clipboard.writeText(links); } catch {}
+    add("tool", "Lien copié :\n" + links); }
+}
 function fpick(on) {
   on = on ?? !$("fv").classList.contains("pick");
   $("fv").classList.toggle("pick", on);

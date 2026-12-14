@@ -34,6 +34,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 INBOX = os.path.expanduser("~/hub_inbox")
 # Fichiers que Claude dépose pour l'iPhone/iPad (Outils › Fichiers).
 OUTBOX = os.path.expanduser("~/partage/mobile")
+# Liens de partage : ~/partage/l/<jeton>/<nom>, servi en public par
+# file-share (Funnel :8443). Sans expiration : retiré à la main.
+SHARES = os.path.expanduser("~/.pictor_shares.json")
+SHARE_URL = "https://pictorsomni.taild63b02.ts.net:8443/l/"
+
+
+def _shares():
+    try:
+        with open(SHARES) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _share_link(n, tok):
+    return SHARE_URL + tok + "/" + urllib.parse.quote(n)
 PIN_FILE = os.path.expanduser("~/.claude_web_pin")
 PORT = 8551
 IDLE = 30 * 24 * 3600
@@ -449,9 +465,11 @@ class Handler(BaseHTTPRequestHandler):
                             and not n.startswith(".")),
                            key=lambda n: -os.path.getmtime(
                                os.path.join(OUTBOX, n)))
+            sh = _shares()
             return self._send(200, [{
                 "n": n, "s": os.path.getsize(os.path.join(OUTBOX, n)),
-                "t": os.path.getmtime(os.path.join(OUTBOX, n))}
+                "t": os.path.getmtime(os.path.join(OUTBOX, n)),
+                "sh": _share_link(n, sh[n]) if n in sh else None}
                 for n in names])
         if path == "/file":
             # Nom seul : pas de chemin, rien hors de OUTBOX.
@@ -526,6 +544,32 @@ class Handler(BaseHTTPRequestHandler):
                     subprocess.run(["gio", "trash", f], capture_output=True,
                                    timeout=10)
             return self._send(200, {"ok": True})
+        if self.path in ("/share", "/unshare"):
+            sh, base = _shares(), os.path.expanduser("~/partage/l")
+            for n in data.get("names", []):
+                n = os.path.basename(str(n))
+                f = os.path.join(OUTBOX, n)
+                if self.path == "/unshare":
+                    tok = sh.pop(n, None)
+                    if tok:
+                        subprocess.run(["gio", "trash",
+                                        os.path.join(base, tok)],
+                                       capture_output=True, timeout=10)
+                elif (n and not n.startswith(".") and os.path.isfile(f)
+                      and n not in sh):
+                    tok = secrets.token_urlsafe(12)
+                    os.makedirs(os.path.join(base, tok))
+                    try:  # lien dur : pas de copie, même disque
+                        os.link(f, os.path.join(base, tok, n))
+                    except OSError:
+                        import shutil
+                        shutil.copy2(f, os.path.join(base, tok, n))
+                    sh[n] = tok
+            with open(SHARES, "w") as fh:
+                json.dump(sh, fh)
+            return self._send(200, {n: _share_link(n, sh[n])
+                                    for n in data.get("names", [])
+                                    if n in sh})
         if self.path == "/send":
             text = str(data.get("text", "")).strip()
             if text:
