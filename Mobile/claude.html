@@ -1816,8 +1816,7 @@ async function getFile(n, b) {
     // Hauteur des aurores en pixels d'écran, pas en part de la toile
     // (toile raccourcie par le clavier = aurores écrasées sinon).
     // (innerHeight rétrécit aussi avec le clavier sur iOS : hauteur max.)
-    c._h = Math.max(c._h || 0, innerHeight, document.documentElement
-      .clientHeight);
+    if (!kb) c._h = cr.height;  // hauteur mesurée sans clavier
     const span = .17 * c._h / (kb ? vv.height : cr.height);
     for (let x = 0; x < W; x++) {  // une fois par colonne
       const u = x / (W - 1), k = u * NF * .8 * S, uc = u * S % 1;  // fixe : rien ne glisse

@@ -212,6 +212,17 @@ def _events(path, pos):
             out.append({"k": "ctx", "n": u.get("input_tokens", 0)
                         + u.get("cache_read_input_tokens", 0)
                         + u.get("cache_creation_input_tokens", 0)})
+        if m.get("role") == "user" and isinstance(m.get("content"), str) \
+                and m["content"].startswith("<local-command"):
+            continue  # avertissement / sortie d'une commande locale
+        if m.get("role") == "user" and isinstance(m.get("content"), str) \
+                and m["content"].startswith("<command-name>"):
+            # Commande tapée (/effort medium…) : affichée telle quelle.
+            n = re.search(r"<command-name>(.*?)</", m["content"])
+            g = re.search(r"<command-args>(.*?)</", m["content"], re.S)
+            out.append({"k": "user", "t": ((n.group(1) if n else "") + " "
+                        + (g.group(1) if g else "")).strip()})
+            continue
         if m.get("role") == "user" and isinstance(m.get("content"), str):
             # Long message collé par tmux : Claude Code l'entoure de
             # balises <pasted_content id=…>, inutiles à l'affichage.
