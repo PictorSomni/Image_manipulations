@@ -2184,20 +2184,23 @@ function nova(b) {
     {delay: 440}));
   // 4-6. le rectangle lui-même, minuscule au centre : il s'élargit
   //      (trait plat lumineux), puis grandit en hauteur, centré.
+  // Un seul objet : l'encart réel est découpé exactement comme le cadre
+  // lumineux (mêmes instants, mêmes tailles) ; le cadre n'apporte que le
+  // contour + halo. Le contenu (ronds, grille, texte) n'arrive qu'à la fin.
+  const F = [[0, 24, 6], [.35, Wb, 6], [.42, Wb, 6], [.75, Wb, Hb],
+    [1, Wb, Hb]], T = 1400, D0 = 440;
   const fr = mk({...at, borderRadius: "10px", border: "2px solid #E6F6FF",
-    boxSizing: "border-box", boxShadow: glow, background: "#CFF4FF22"});
-  run(fr, [{width: "24px", height: "6px", opacity: 1},
-    {width: Wb + "px", height: "6px", offset: .35},
-    {width: Wb + "px", height: "6px", offset: .42},
-    {width: Wb + "px", height: Hb + "px", offset: .75, opacity: 1},
-    {width: Wb + "px", height: Hb + "px", opacity: 0}],
-    1400, {delay: 440});
-  // l'encart reste caché tant que le cadre n'est pas complet, puis
-  // son contenu apparaît (≈ 1 490 ms).
-  b.animate([{clipPath: "inset(50% 50% round 10px)"},
-    {clipPath: "inset(50% 50% round 10px)", offset: .85},
-    {clipPath: "inset(0 0 round 10px)"}],
-    {duration: 1750, fill: "backwards", easing: "linear"});
+    boxSizing: "border-box", boxShadow: glow});
+  run(fr, F.map(([o, w, h]) => ({offset: o, width: w + "px",
+    height: h + "px", opacity: o < 1 ? 1 : 0})), T,
+    {delay: D0, easing: "linear"});
+  b.animate([{clipPath: "inset(50% 50% round 10px)", offset: 0},
+    ...F.map(([o, w, h]) => ({offset: (D0 + o * T) / (D0 + T),
+      clipPath: `inset(${(Hb - h) / 2}px ${(Wb - w) / 2}px round 10px)`}))],
+    {duration: D0 + T, fill: "backwards", easing: "linear"});
+  for (const k of b.children)
+    k.animate([{opacity: 0}, {opacity: 0, offset: .8}, {opacity: 1}],
+      {duration: D0 + T * .9, fill: "backwards"});
   // 7. gerbe de bulles autour des 3 ronds + étincelles dans le cadre
   for (let n = 0; n < 12; n++) {
     const a = Math.random() * 6.28, d = 18 + Math.random() * 50,
