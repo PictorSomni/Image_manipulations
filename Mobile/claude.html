@@ -1240,7 +1240,7 @@ body.rails #pv { margin-inline: 104px; }
 body.rails .pbar .nav:not(#_):is([onclick*="close"], [onclick*="hide"]),
 body.rails #pv .pbar > .k-vio { display: none; }
 .rail .railback[style*="hidden"] { display: none; }
-.rail.top { top: 14px; translate: none; z-index: 60; }
+.rail.top { top: calc(env(safe-area-inset-top) + 24px); translate: none; z-index: 60; }
 body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 </style>
 <script>
