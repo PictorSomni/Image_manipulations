@@ -1295,6 +1295,8 @@ def main(page: ft.Page):
         if current and abs(target - current) <= 0.1 * current:
             return False
         ratio = min(target / img.width, target / img.height, 1.0)
+        # Aperçu seulement : un détourage RGBA cassait l'encodage JPEG.
+        img = img.convert("RGB") if img.mode != "RGB" else img
         if ratio < 1.0:
             state["proxy"] = img.resize(
                 (max(1, round(img.width * ratio)),
