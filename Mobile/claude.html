@@ -1316,49 +1316,66 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 .trow button { width: 40px; height: 40px; border-radius: 10px; flex: none;
   display: grid; place-items: center; padding: 0; }
 .trow.late small { color: #FF8FA3; }
-/* Calendrier « cockpit » : cadre lumineux, cases en verre teinté menthe,
+/* Calendrier « cockpit » : cadre lumineux, cases en verre teinté bleu,
    titres des événements dans les cases (tablette), remplit la hauteur. */
-.cal { --k: #6FF0D8; display: grid; grid-template-columns: repeat(7, 1fr);
+.cal { --k: #5AB8FF; display: grid; grid-template-columns: repeat(7, 1fr);
   grid-template-rows: auto repeat(6, minmax(52px, 1fr)); gap: 5px;
   min-height: min(68dvh, 720px); padding: 10px; border-radius: 14px;
-  background: linear-gradient(180deg, rgba(111, 240, 216, .07),
+  background: linear-gradient(180deg, rgba(90, 184, 255, .07),
     rgba(20, 26, 40, .55));
-  border: 1px solid rgba(111, 240, 216, .28);
-  box-shadow: 0 0 24px rgba(111, 240, 216, .12),
-    inset 0 0 30px rgba(111, 240, 216, .05); flex: none; }
-.cal > b { text-align: center; color: #8FF5E3; font-size: 11px;
+  border: 1px solid rgba(90, 184, 255, .28);
+  box-shadow: 0 0 24px rgba(90, 184, 255, .12),
+    inset 0 0 30px rgba(90, 184, 255, .05); flex: none; }
+.cal > b { text-align: center; color: #9FD3FF; font-size: 11px;
   letter-spacing: .12em; padding-bottom: 2px; }
 .cal button { display: flex; flex-direction: column; align-items: stretch;
   justify-content: flex-start; gap: 2px; padding: 5px 6px; min-width: 0;
   border-radius: 10px; text-align: left; overflow: hidden;
-  background: rgba(111, 240, 216, .035);
-  border: 1px solid rgba(111, 240, 216, .10); box-shadow: none;
+  background: rgba(90, 184, 255, .035);
+  border: 1px solid rgba(90, 184, 255, .10); box-shadow: none;
   transition: background .2s, border-color .2s, box-shadow .2s; }
 .cal button > i { font-style: normal; font-size: 14px; font-weight: 700;
-  color: #DDF7F2; }
+  color: #E2F0FF; }
 .cal button:nth-child(7n+6), .cal button:nth-child(7n+7) {
   background: rgba(197, 155, 255, .045);
   border-color: rgba(197, 155, 255, .12); }  /* week-end */
 .cal button.out { opacity: .3; }
-.cal button.today { border-color: rgba(111, 240, 216, .8);
-  box-shadow: 0 0 12px rgba(111, 240, 216, .35); }
-.cal button.today > i { color: #6FF0D8; }
-.cal button.on:not(#_) { background: rgba(111, 240, 216, .16);
-  border-color: rgba(220, 255, 248, .7);
-  box-shadow: 0 0 16px rgba(111, 240, 216, .35); }
-.cal button > small { font-size: 11px; line-height: 1.25; color: #BFF7EC;
+.cal button.today { border-color: rgba(90, 184, 255, .8);
+  box-shadow: 0 0 12px rgba(90, 184, 255, .35); }
+.cal button.today > i { color: #5AB8FF; }
+.cal button.on:not(#_) { background: rgba(90, 184, 255, .16);
+  border-color: rgba(215, 238, 255, .7);
+  box-shadow: 0 0 16px rgba(90, 184, 255, .35); }
+.cal button > small { font-size: 11px; line-height: 1.25; color: #CFE8FF;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   padding: 1px 5px; border-radius: 5px;
-  background: rgba(111, 240, 216, .14);
-  border-left: 2px solid #6FF0D8; }
-.cal button > em { font-style: normal; font-size: 10px; color: #8FF5E3; }
+  background: rgba(90, 184, 255, .14);
+  border-left: 2px solid #5AB8FF; }
+.cal button > em { font-style: normal; font-size: 10px; color: #9FD3FF; }
 @media (max-width: 819px) {  /* téléphone : un point, pas de titres */
   .cal { min-height: 0; grid-template-rows: auto repeat(6, 44px); }
   .cal button { align-items: center; justify-content: center; }
   .cal button > small, .cal button > em { display: none; }
   .cal button.ev::after { content: ""; width: 6px; height: 6px;
-    border-radius: 50%; background: #6FF0D8;
-    box-shadow: 0 0 6px #6FF0D8; } }
+    border-radius: 50%; background: #5AB8FF;
+    box-shadow: 0 0 6px #5AB8FF; } }
+.sheet { position: fixed; inset: 0; z-index: 80; display: flex;
+  align-items: center; justify-content: center; padding: 16px;
+  background: rgba(5, 8, 16, .55); backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px); }
+.sheet > div { width: min(520px, 100%); max-height: 85dvh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  border-radius: 16px; background: rgba(18, 24, 38, .97);
+  border: 1px solid rgba(90, 184, 255, .45);
+  box-shadow: 0 0 30px rgba(90, 184, 255, .2);
+  animation: sheetIn .25s cubic-bezier(.2, .8, .2, 1); }
+@keyframes sheetIn { from { translate: 0 24px; opacity: 0; } }
+.sheet h3 { margin: 0; color: #f2fbff; text-transform: capitalize;
+  display: flex; align-items: center; justify-content: space-between; }
+.sheet select { font-size: 16px; padding: 10px; border-radius: 10px;
+  color: #fff; background: rgba(34, 40, 52, .9);
+  border: 1px solid rgba(90, 184, 255, .55); }
+.trow i.rr { font-size: 16px; color: #9FD3FF; }
 .calnav { display: flex; align-items: center; gap: 10px; }
 .calnav b { flex: 1; text-align: center; font-size: 18px; color: #f2fbff;
   text-transform: capitalize; }
@@ -2032,16 +2049,66 @@ function drawTodo() {
   if (matchMedia("(hover: hover)").matches) txt.focus();
 }
 
+const RREP = {j: "Chaque jour", s: "Chaque semaine", m: "Chaque mois",
+  a: "Chaque année"};
+function occurs(e, s) {  // même règle que _occurs côté Pi
+  if (s < e.d) return false;
+  const a = new Date(e.d + "T12:00"), b = new Date(s + "T12:00");
+  return {j: true, s: a.getDay() === b.getDay(),
+    m: a.getDate() === b.getDate(),
+    a: a.getDate() === b.getDate() && a.getMonth() === b.getMonth()
+  }[e.r] ?? s === e.d;
+}
+const evOn = s => PERSO.events.filter(e => occurs(e, s)).sort((a, b) =>
+  (a.h || "").localeCompare(b.h || ""));
+
 async function agenda() {
   drawer(false);
   try { await perso(); } catch (e) { return toast(e.message); }
   if (!AGM) { const n = new Date(); AGM = new Date(n.getFullYear(),
-    n.getMonth(), 1); AGD = iso(n); }
+    n.getMonth(), 1); }
   drawAgenda();
 }
-function drawAgenda(focus) {
+function evRow(e, s, after) {
+  return el("div", {className: "trow"},
+    el("small", {textContent: (s ? fdate(s) + " " : "") + (e.h || "")}),
+    el("span", {textContent: e.t}),
+    e.r ? el("i", {className: "ms rr", textContent: "repeat",
+      title: RREP[e.r]}) : null,
+    ib("delete", () => {
+      PERSO.events = PERSO.events.filter(x => x !== e); psave(); after();
+    }));
+}
+function daySheet(s) {
+  document.querySelector(".sheet")?.remove();
+  const close = () => { sh.remove(); drawAgenda(); };
+  const txt = el("input", {placeholder: "Nouvel événement",
+    enterKeyHint: "done"});
+  const hr = el("input", {type: "time"});
+  const rep = el("select", {}, el("option", {value: "",
+    textContent: "Une fois"}), ...Object.entries(RREP).map(([v, t]) =>
+    el("option", {value: v, textContent: t})));
+  const add = () => {
+    if (!txt.value.trim()) return;
+    PERSO.events.push({id: pid(), t: txt.value.trim(), d: s, h: hr.value,
+      ...(rep.value ? {r: rep.value} : {})});
+    psave(); daySheet(s);
+  };
+  txt.onkeydown = e => { if (e.key === "Enter") add(); };
+  const evs = evOn(s);
+  const sh = el("div", {className: "sheet", onclick: e => {
+      if (e.target === sh) close(); }},
+    el("div", {},
+      el("h3", {}, fdate(s), ib("close", close)),
+      ...evs.map(e => evRow(e, null, () => daySheet(s))),
+      el("div", {className: "padd"}, txt, hr, rep,
+        el("button", {className: "k-blue", onclick: add},
+          el("span", {className: "ms", textContent: "add"})))));
+  document.body.append(sh);
+  if (!evs.length && matchMedia("(hover: hover)").matches) txt.focus();
+}
+function drawAgenda() {
   const today = iso(new Date());
-  const days = new Set(PERSO.events.map(e => e.d));
   const first = new Date(AGM), start = new Date(first);
   start.setDate(1 - (first.getDay() + 6) % 7);  // lundi
   const grid = el("div", {className: "cal"},
@@ -2049,13 +2116,11 @@ function drawAgenda(focus) {
       el("b", {textContent: x})));
   for (let k = 0; k < 42; k++) {
     const d = new Date(start); d.setDate(start.getDate() + k);
-    const s = iso(d);
-    const evs = PERSO.events.filter(e => e.d === s).sort((a, b) =>
-      (a.h || "").localeCompare(b.h || ""));
+    const s = iso(d), evs = evOn(s);
     grid.append(el("button", {className:
       [d.getMonth() !== AGM.getMonth() && "out", s === today && "today",
-       s === AGD && "on", days.has(s) && "ev"].filter(Boolean).join(" "),
-      onclick: () => { AGD = s; drawAgenda(true); }},
+       evs.length && "ev"].filter(Boolean).join(" "),
+      onclick: () => daySheet(s)},
       el("i", {textContent: d.getDate()}),
       ...evs.slice(0, 3).map(e => el("small", {textContent:
         (e.h ? e.h + " " : "") + e.t})),
@@ -2067,36 +2132,15 @@ function drawAgenda(focus) {
   const nav = el("div", {className: "calnav"}, ib("chevron_left",
     () => mv(-1)), el("b", {textContent: AGM.toLocaleDateString("fr-BE",
     {month: "long", year: "numeric"})}), ib("chevron_right", () => mv(1)));
-  const txt = el("input", {placeholder: "Ajouter le " + fdate(AGD),
-    enterKeyHint: "done"});
-  const hr = el("input", {type: "time"});
-  const add = () => {
-    if (!txt.value.trim()) return;
-    PERSO.events.push({id: pid(), t: txt.value.trim(), d: AGD,
-      h: hr.value});
-    psave(); drawAgenda();
-  };
-  txt.onkeydown = e => { if (e.key === "Enter") add(); };
-  const byTime = (a, b) => (a.d + (a.h || "")).localeCompare(
-    b.d + (b.h || ""));
-  const row = (e, withDay) => el("div", {className: "trow"},
-    el("small", {textContent: (withDay ? fdate(e.d) + " " : "") +
-      (e.h || "")}),
-    el("span", {textContent: e.t}),
-    ib("delete", () => {
-      PERSO.events = PERSO.events.filter(x => x !== e); psave();
-      drawAgenda(); }));
-  const dayEv = PERSO.events.filter(e => e.d === AGD).sort(byTime);
-  const next = PERSO.events.filter(e => e.d > AGD).sort(byTime)
-    .slice(0, 8);
-  popen("Agenda", nav, el("div", {className: "padd"}, txt, hr,
-      el("button", {className: "k-mint", onclick: add},
-        el("span", {className: "ms", textContent: "add"}))),
-    grid, el("h4", {textContent: fdate(AGD)}),
-    ...dayEv.map(e => row(e)),
-    next.length ? el("h4", {textContent: "Ensuite"}) : null,
-    ...next.map(e => row(e, true)));
-  if (focus) txt.focus();
+  const next = [];  // 30 prochains jours, récurrences comprises
+  for (let k = 0; k < 30 && next.length < 8; k++) {
+    const d = new Date(); d.setDate(d.getDate() + k);
+    const s = iso(d);
+    for (const e of evOn(s)) next.push(evRow(e, s, drawAgenda));
+  }
+  popen("Agenda", nav, grid,
+    next.length ? el("h4", {textContent: "À venir"}) : null,
+    ...next.slice(0, 8));
 }
 </script>
 </body>

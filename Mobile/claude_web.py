@@ -56,26 +56,45 @@ def _perso_save(d):
     os.replace(tmp, PERSO)
 
 
+def _occurs(e, day):
+    """Récurrence : r = j(our), s(emaine), m(ois), a(nnée)."""
+    import datetime as dt
+    d0 = dt.date.fromisoformat(e["d"])
+    if day < d0:
+        return False
+    return {"j": True, "s": day.weekday() == d0.weekday(),
+            "m": day.day == d0.day,
+            "a": (day.month, day.day) == (d0.month, d0.day)
+            }.get(e.get("r"), day == d0)
+
+
 def _perso_due(now):
     """Rappels échus : événement 15 min avant, tâche datée à l'heure.
-    Marqués « rem » pour ne partir qu'une fois."""
+    « rem » = date de la dernière occurrence rappelée (une fois chacune)."""
+    import datetime as dt
     d, out = _perso(), []
+    today = dt.date.fromtimestamp(now)
     for kind, lead in (("events", 900), ("tasks", 0)):
         for it in d.get(kind, []):
-            if it.get("rem") or it.get("done") or not it.get("h") \
-                    or not it.get("d"):
+            if it.get("done") or not it.get("h") or not it.get("d"):
                 continue
-            try:
-                at = time.mktime(time.strptime(it["d"] + " " + it["h"],
-                                               "%Y-%m-%d %H:%M"))
-            except ValueError:
-                continue
-            if at - lead <= now < at + 6 * 3600:
-                it["rem"] = True
-                out.append((kind, it))
+            for day in (today, today + dt.timedelta(days=1)):
+                try:
+                    if not _occurs(it, day):
+                        continue
+                    at = time.mktime(time.strptime(
+                        day.isoformat() + " " + it["h"], "%Y-%m-%d %H:%M"))
+                except ValueError:
+                    break
+                if it.get("rem") != day.isoformat() and \
+                        at - lead <= now < at + 6 * 3600:
+                    it["rem"] = day.isoformat()
+                    out.append((kind, it))
     if out:
         _perso_save(d)
     return out
+
+
 SHARE_URL = "https://pictorsomni.taild63b02.ts.net:8443/l/"
 
 
