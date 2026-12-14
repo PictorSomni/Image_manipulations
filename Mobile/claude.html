@@ -1434,6 +1434,8 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 .lmd li.done { color: #7F92A6; text-decoration: line-through; }
 button.spin .ms { animation: spin 1s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
+#pvt.ren { cursor: pointer; text-decoration: underline dotted #FFE07A;
+  text-underline-offset: 4px; }
 </style>
 <script>
 (() => {
@@ -1950,6 +1952,7 @@ function popen(title, ...kids) {
   $("pvback").style.visibility = o.back ? "visible" : "hidden";
   $("pvback").onclick = o.back || null;
   $("pvx").replaceChildren(...(o.extra || []));
+  $("pvt").onclick = null; $("pvt").classList.remove("ren");
   $("pvt").textContent = title;  // ignore null/false/0 (enfants optionnels)
   $("pvb").replaceChildren(...kids.filter(k => k instanceof Node
     || typeof k === "string"));
@@ -2372,6 +2375,19 @@ async function editFile(n, fresh) {
       el("button", {className: "k-green", onclick: save},
         el("span", {className: "ms", textContent: "save"}))]},
     st, box);
+  // Toucher le titre = renommer (extension gardée si on l'omet).
+  $("pvt").classList.add("ren");
+  $("pvt").onclick = async () => {
+    const ext = n.match(/\.[^.]+$/)?.[0] || "";
+    let to = prompt("Nom du fichier", n.slice(0, n.length - ext.length));
+    to = to?.trim().replace(/[\/\\]/g, "-");
+    if (!to) return;
+    if (!/\.[^.]+$/.test(to)) to += ext;
+    if (to === n) return;
+    if (saved !== null) try { await call("/rename", {n, to}); }
+      catch (e) { return toast(e.message, "error"); }
+    n = to; $("pvt").textContent = n; FL = null; toast("Renommé", "edit");
+  };
   if (isJ || isM) draw(); else box.append(ta);
   check();
   if (fresh) { st.textContent = "Nouvelle note"; (live ? live.el : ta).focus(); }

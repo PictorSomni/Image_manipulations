@@ -630,6 +630,18 @@ class Handler(BaseHTTPRequestHandler):
                     hub_sync.claude_prompt(text, "proof"))})
             except Exception as e:  # réseau, délai, erreur Claude
                 return self._send(502, {"error": str(e)[:200]})
+        if self.path == "/rename":  # Éditeur : renommer (nom seul, OUTBOX)
+            # ponytail: un lien de partage existant sur l'ancien nom casse.
+            n = os.path.basename(str(data.get("n", "")))
+            to = os.path.basename(str(data.get("to", "")))
+            src, dst = os.path.join(OUTBOX, n), os.path.join(OUTBOX, to)
+            if not n or not to or to.startswith(".") \
+                    or not os.path.isfile(src):
+                return self._send(400, {"error": "nom"})
+            if os.path.exists(dst):
+                return self._send(409, {"error": "Ce nom existe déjà"})
+            os.rename(src, dst)
+            return self._send(200, {"ok": True})
         if self.path == "/save":  # Éditeur / bloc-notes : texte → OUTBOX
             n = os.path.basename(str(data.get("n", "")))
             text = data.get("text")
