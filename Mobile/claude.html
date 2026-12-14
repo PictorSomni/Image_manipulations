@@ -1791,7 +1791,7 @@ async function getFile(n, b) {
     return v * (.25 + .75 * Math.pow(.5 + .5 * Math.sin(t * FS[i][0] * .5 +
       FS[i][1]), 2));  // apparaît puis s'efface
   };
-  // 2e couche : fibres fines bleu-blanc, basses (comme le halo de
+  // 2e couche : fibres fines violet clair, basses (comme le halo de
   // l'encart de réflexion).
   const NF2 = Math.round(170 * S), FIB2 = Array.from({length: NF2},
     () => Math.pow(R(), 2.5)), FS2 = FIB2.map(() => [R() * 1.5 + .4,
@@ -1860,13 +1860,13 @@ async function getFile(n, b) {
         d[o + 1] = Math.min(255, (cols[q + 1] * v * la + 34 * ba) / A);
         d[o + 2] = Math.min(255, (cols[q + 2] * v * la + 92 * ba) / A);
         d[o + 3] = 255 * (la + ba);
-        // couche fine : bleu-blanc par-dessus, 3 fois moins haute
+        // couche fine : violet clair (toi) par-dessus, 3 fois moins haute
         const f2 = cols2[x] * v2;
         if (f2 > .01) {
           const a2 = Math.min(.9, f2 * .9), a0 = d[o + 3] / 255,
             A2 = a2 + a0 * (1 - a2);
-          d[o] = (205 * a2 + d[o] * a0 * (1 - a2)) / A2;
-          d[o + 1] = (228 * a2 + d[o + 1] * a0 * (1 - a2)) / A2;
+          d[o] = (214 * a2 + d[o] * a0 * (1 - a2)) / A2;
+          d[o + 1] = (186 * a2 + d[o + 1] * a0 * (1 - a2)) / A2;
           d[o + 2] = (255 * a2 + d[o + 2] * a0 * (1 - a2)) / A2;
           d[o + 3] = 255 * A2;
         }
