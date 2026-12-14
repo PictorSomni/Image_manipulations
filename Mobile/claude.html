@@ -2152,10 +2152,22 @@ function drawAgenda() {
 // onde qui balaie l'écran, puis l'encart se trace (clip-path, jamais
 // d'opacité sur le fil : pièges Safari). Ensuite ses animations habituelles.
 function nova(b) {
-  const r = b.getBoundingClientRect(), x = r.left + r.width / 2,
-    y = r.top + r.height / 2, D = Math.hypot(innerWidth, innerHeight) * 2;
+  // Le fil défile encore vers le bas quand l'encart apparaît : on suit sa
+  // position réelle à chaque image au lieu de la mesurer une fois.
+  let x, y;
+  const pos = () => { const r = b.getBoundingClientRect();
+    x = r.left + r.width / 2; y = r.top + r.height / 2; };
+  pos();
+  const D = Math.hypot(innerWidth, innerHeight) * 2, fxs = [];
+  const tEnd = performance.now() + 1500;
+  (function follow(now) {
+    pos(); fxs.forEach(e => { e.style.left = x + "px";
+      e.style.top = y + "px"; });
+    if (now < tEnd) requestAnimationFrame(follow);
+  })(performance.now());
   const fx = (css, kf, o) => {
     const e = document.body.appendChild(el("div", {className: "nova"}));
+    fxs.push(e);
     Object.assign(e.style, {left: x + "px", top: y + "px"}, css);
     e.animate(kf, {fill: "both", ...o}).finished.then(() => e.remove());
   };
