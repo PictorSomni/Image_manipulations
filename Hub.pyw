@@ -10460,6 +10460,10 @@ def main(page: ft.Page):
                      left=0, top=0, right=0, bottom=0,
                      padding=ft.Padding(24, 60, 24, 60)),
     ], expand=True)
+    # Ajouté une fois, caché : l'ouvrir ne diffe plus toute la page
+    # (gros dossiers en cours de miniatures : menu bloqué, retour user).
+    actions_overlay.visible = False
+    page.overlay.append(actions_overlay)
 
     def _open_folder_new_tab_from_menu():
         # Ferme Actions et vide la sélection du dossier parent AVANT de
@@ -10517,12 +10521,11 @@ def main(page: ft.Page):
         _icon_btns["Ouvrir dans un nouvel onglet"].visible = (
             _icon_btns["sep_after_first"].visible) = (
             len(selected) == 1 and os.path.isdir(selected[0]))
+        # Flou d'arrière-plan coûteux sur des centaines de vignettes.
+        actions_overlay.controls[0].blur = (
+            10 if len(files_grid.controls) < 300 else None)
         actions_overlay.visible = True
-        if actions_overlay not in page.overlay:
-            page.overlay.append(actions_overlay)
-            page.update()
-        else:
-            actions_overlay.update()
+        actions_overlay.update()
         # ponytail: pas de cascade ici, les lignes neuves de l'overlay
         # restaient invisibles (2e update perdue).
         page.run_task(actions_filter.focus)
