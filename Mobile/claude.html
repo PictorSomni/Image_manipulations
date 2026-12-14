@@ -1803,7 +1803,11 @@ async function getFile(n, b) {
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
     // offsetTop ignore la translation : les aurores ne suivent pas la
     // barre du bas quand elle monte à l'ouverture.
-    const fy = (ft.offsetTop - cr.top) / cr.height;
+    // Clavier ouvert (iOS) : la barre du bas passe sous le clavier ;
+    // on ancre alors les aurores au bas de la zone visible.
+    const vv = visualViewport, vb = vv ? vv.offsetTop + vv.height : 1e9;
+    const fy = (Math.min(ft.offsetTop, vb - ft.offsetHeight) - cr.top)
+      / cr.height;
     for (let x = 0; x < W; x++) {  // une fois par colonne
       const u = x / (W - 1), k = u * NF * .8 * S, uc = u * S % 1;  // fixe : rien ne glisse
       const col = pal(u * .55 + .06 * Math.sin(u * 4));
