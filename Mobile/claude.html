@@ -2247,27 +2247,6 @@ function nova(b) {
   for (const k of b.children)
     k.animate([{opacity: 0}, {opacity: 0, offset: .8}, {opacity: 1}],
       {duration: D0 + T * .9, fill: "backwards"});
-  // 7. gerbe de bulles autour des 3 ronds + étincelles dans le cadre
-  for (let n = 0; n < 12; n++) {
-    const a = Math.random() * 6.28, d = 18 + Math.random() * 50,
-      z = 5 + Math.random() * 14;
-    run(mk({...at, width: z + "px", height: z + "px", borderRadius: "50%",
-        background: "#EAF8FF", boxShadow: "0 0 10px #8FD4FF"}),
-      [{scale: 0, opacity: 1}, {scale: 1, opacity: 1, offset: .4,
-        translate: `calc(-50% + ${Math.cos(a) * d}px) calc(-50% + `
-          + `${Math.sin(a) * d * .5}px)`},
-       {scale: .3, opacity: 0, translate: `calc(-50% + ${Math.cos(a) * d
-          * 1.4}px) calc(-50% + ${Math.sin(a) * d * .7}px)`}],
-      700 + Math.random() * 300, {delay: 640 + Math.random() * 100,
-        easing: "ease-out"});
-  }
-  for (let n = 0; n < 22; n++)
-    run(mk({left: 8 + Math.random() * (Wb - 16) + "px",
-        top: cy + (Math.random() - .5) * 2 * (K - 6) + "px",
-        width: "3px", height: "3px", borderRadius: "50%",
-        background: "#CFF4FF", boxShadow: "0 0 6px #8FD4FF"}),
-      [{opacity: 0}, {opacity: 1, offset: .3}, {opacity: 0}],
-      600 + Math.random() * 500, {delay: 600 + Math.random() * 350});
   // 8. calme : le calque disparaît, l'encart garde ses animations
   const end = performance.now() + 3000;
   (function follow(now) {
@@ -2282,11 +2261,10 @@ function nova(b) {
 // se referme vers le centre (trait lumineux), courte pause, la largeur se
 // referme en point, qui s'éteint. Renvoie l'animation de l'encart.
 function novaOut(b) {
-  // Sortie : l'encart remonte vers la réponse en se rétrécissant
-  // (largeur du fil de conversation) et s'éteint ; pas de flash.
+  // Sortie : l'encart remonte vers la réponse et s'éteint ; pas de flash.
   return b.animate([{transform: "none", opacity: 1},
-    {transform: "translateY(-70px) scale(.72, .8)", opacity: 0}],
-    {duration: 650, easing: "cubic-bezier(.4, 0, .6, 1)"});
+    {transform: "translateY(-60px)", opacity: 0}],
+    {duration: 380, easing: "ease-in"});
 }
 </script>
 <script>
