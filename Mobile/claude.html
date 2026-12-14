@@ -1001,7 +1001,7 @@ html.cine #busy span { color: #BFE6FF;
 /* Bouton phare (ex. + de l'agenda) : même laser + halo bleu */
 .lz { position: relative; margin-left: auto; box-shadow: 0 0 14px
   rgba(90, 184, 255, .55), inset 0 0 10px rgba(90, 184, 255, .25); }
-.lz::before { content: ""; position: absolute; inset: 0; padding: 1px;
+.lz::before, .rail .act::before { content: ""; position: absolute; inset: 0; padding: 1px;
   border-radius: inherit; pointer-events: none;
   background: radial-gradient(circle var(--lr, 30px) at var(--lx, 0)
       var(--ly, 0), #fff, #c4ecff 45%, transparent),
@@ -1272,6 +1272,8 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
 .rail button .ms { font-size: 26px; }
 .rail.l button { rotate: y 22deg; transform-origin: left; }
 .rail.r button { rotate: y -22deg; transform-origin: right; }
+.rail .act { position: relative; box-shadow: 0 0 14px
+  rgba(196, 236, 255, .45); }
 .rail button:is(:hover, :active) { rotate: y 0deg; scale: 1.06; }
 /* Accueil (conversation) : l'icône Claude reste à plat, dès l'arrivée. */
 body:not(:has(#pv:not(.hide), #fv:not(.hide))) #railHome { rotate: y 0deg; }
@@ -1578,7 +1580,7 @@ button.spin .ms { animation: spin 1s linear infinite; }
     if ((d -= h) < w) return [w - d, h];
     return [0, h - (d - w)];
   };
-  const SEL = "#busy, #sheet .seg button.on, #fdel, .lz";
+  const SEL = "#busy, #sheet .seg button.on, #fdel, .lz, .rail .act";
   (function f(t) {
     requestAnimationFrame(f);
     const els = [...document.querySelectorAll(SEL)];
@@ -2002,6 +2004,15 @@ async function getFile(n, b) {
   o.onclick = () => options();  // défini dans le script suivant
   side("r", [$("todoBtn"), $("agBtn"), o]);
   document.body.classList.add("rails");
+  // Onglet actif : laser. Retour à la conversation = Claude.
+  const act = b => document.querySelectorAll(".rail button").forEach(
+    x => x.classList.toggle("act", x === b));
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".rail:not(.top) button");
+    if (b) act(b); }, true);
+  setInterval(() => {
+    if ($("pv").classList.contains("hide")
+        && $("fv").classList.contains("hide")) act(c); }, 300);
 })();
 </script>
 <script>
