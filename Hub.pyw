@@ -8852,7 +8852,7 @@ def main(page: ft.Page):
         # Mode grille : un seul écart, identique entre le bord de la
         # feuille et entre les photos (retour user), seulement 0/5/10mm,
         # 5mm par défaut (retour user).
-        _GAP_CHOICES_MM = [0, 5, 10]
+        _GAP_CHOICES_MM = [0, 3, 5, 10]  # 3 : papier photo (retour user)
         gap_mode = {"value": 5}
 
         def _on_gap_change(e):
@@ -8865,7 +8865,7 @@ def main(page: ft.Page):
         gap_texts = [ft.Text(f"{mm} mm", size=CONSTANTS.TEXT_SM)
                     for mm in _GAP_CHOICES_MM]
         gap_btn = ft.CupertinoSlidingSegmentedButton(
-            selected_index=1, controls=gap_texts,
+            selected_index=2, controls=gap_texts,
             thumb_color=ORANGE, on_change=_on_gap_change)
         _style_segments(gap_btn, gap_texts)
         gap_section = ft.Column([
@@ -9472,12 +9472,16 @@ def main(page: ft.Page):
                     _MAX_PER_SHEET_CHOICES.index(50))
                 max_per_sheet_mode["value"] = 50
                 _style_segments(max_per_sheet_btn, max_per_sheet_texts)
-                # Orientation d'origine + 5 mm (retour user).
+                # Orientation d'origine, 3 mm, Fit-in, noms (retour user).
                 rotate_btn.selected_index = 0
                 grid_auto_rotate["value"] = False
                 _style_segments(rotate_btn, rotate_texts)
                 gap_btn.selected_index = 1
-                gap_mode["value"] = 5
+                gap_mode["value"] = 3
+                fit_btn.selected_index = 0
+                grid_fit["value"] = "contain"
+                _style_segments(fit_btn, fit_texts)
+                labels_switch.value = True
                 _style_segments(gap_btn, gap_texts)
                 mode_btn.selected_index = 1
                 _on_mode_change(None)

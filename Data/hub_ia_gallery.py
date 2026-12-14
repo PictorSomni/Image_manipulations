@@ -426,19 +426,19 @@ def build(ui):
         label="Affiner", value=True, active_color=YELLOW,
         label_text_style=ft.TextStyle(size=CONSTANTS.TEXT_SM, color=WHITE),
         tooltip="Affiner la demande avant de générer")
-    def _ai_gal_infinity(event=None):
+    def _ai_gal_affinity(event=None):
         prog = next((p for p in ui._load_open_with_programs()
-                     if "infinity" in p["label"].lower()), None)
+                     if "affinity" in p["label"].lower()), None)
         if prog is None:
-            _log_to_terminal("Infinity n'est pas dans « Ouvrir avec »",
+            _log_to_terminal("Affinity n'est pas dans « Ouvrir avec »",
                              YELLOW)
             return
         if ai_gal_selected:
             ui._open_files_with(prog, sorted(ai_gal_selected))
 
-    ai_infinity_button = _side_btn("Ouvrir dans Infinity",
+    ai_infinity_button = _side_btn("Ouvrir dans Affinity",
                                    ft.Icons.OPEN_IN_NEW, BLUE,
-                                   _ai_gal_infinity)
+                                   _ai_gal_affinity)
     ai_delete_button = _side_btn("Supprimer", ft.Icons.DELETE_OUTLINE, RED,
                                  _ai_gal_delete)
 
