@@ -374,7 +374,7 @@ function stack() {
     {duration: 800, delay: hd, fill: "backwards", easing: ease});
   // Rails juste derrière la barre du haut (délai relatif au chargement).
   document.body.style.setProperty("--t0",
-    Math.round(performance.now() - opening.t0 + hd + 200) + "ms");
+    Math.round(performance.now() - opening.t0 + hd) + "ms");
 }
 
 function show(on) {
