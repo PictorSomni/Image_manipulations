@@ -250,8 +250,8 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   pointer-events: none; z-index: 0; }
 #prism { position: fixed; inset: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 0; }
-#prism2 { position: fixed; left: 0; width: 100%; height: 60px;
-  pointer-events: none; z-index: 0; }
+#prism2 { position: absolute; left: 0; bottom: 100%; width: 100%;
+  height: 24px; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -1807,9 +1807,10 @@ async function getFile(n, b) {
   // Canvas à part, 60 px collés à la barre : détail net (le grand canvas
   // n'a que 72 lignes pour tout l'écran).
   const c2 = document.createElement("canvas");
-  c2.width = W; c2.height = 30; c2.id = "prism2";
-  c.after(c2);
-  const g2 = c2.getContext("2d"), img2 = g2.createImageData(W, 30),
+  c2.width = W; c2.height = 12; c2.id = "prism2";
+  // Dans la barre du bas : suit le clavier comme elle.
+  document.querySelector("footer").append(c2);
+  const g2 = c2.getContext("2d"), img2 = g2.createImageData(W, 12),
     d2 = img2.data;
   const ft = document.querySelector("footer");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1851,11 +1852,9 @@ async function getFile(n, b) {
       cols[x * 5 + 4] = core;
       cols2[x] = fib2(u * (NF2 - 1), t);
     }
-    const ftop = Math.min(ft.getBoundingClientRect().top, ft.offsetTop);
-    c2.style.top = ftop - 60 + "px";
-    for (let y = 0; y < 30; y++) {
-      const px = (29 - y) * 2;  // px au-dessus de la barre
-      const v2 = Math.exp(-Math.pow(px / 16, 1.2));
+    for (let y = 0; y < 12; y++) {
+      const px = (11 - y) * 2;  // px au-dessus de la barre
+      const v2 = Math.exp(-Math.pow(px / 8, 1.2));  // ~20 px
       for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 4, f2 = Math.min(1, cols2[x] * v2 * 1.4);
         d2[o] = 222; d2[o + 1] = 196; d2[o + 2] = 255;
