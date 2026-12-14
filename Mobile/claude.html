@@ -2370,9 +2370,33 @@ async function editFile(n, fresh) {
       try { ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
         check(); draw(); } catch { toast("JSON invalide", "error"); } }},
     el("span", {className: "ms", textContent: "format_align_left"}));
+  // Relecture par Claude : orthographe/grammaire seulement (même consigne
+  // que Hub). Retoucher le bouton juste après = annuler.
+  let before = null;
+  const pr = el("button", {className: "k-blue", onclick: async () => {
+      if (before !== null) { ta.value = before; before = null;
+        pr.lastChild.textContent = " Relire"; check(); return draw(); }
+      if (!ta.value.trim()) return;
+      pr.disabled = true; pr.lastChild.textContent = " Relecture…";
+      try {
+        const r = await fetch("/proof", {method: "POST",
+          body: JSON.stringify({text: ta.value}), headers: {"X-Session":
+            session, "Content-Type": "application/json"}});
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Erreur");
+        before = ta.value; ta.value = d.text; check(); draw();
+        pr.lastChild.textContent = " Annuler"; toast("Texte relu", "spellcheck");
+      } catch (e) { pr.lastChild.textContent = " Relire";
+        toast(e.message, "error"); }
+      pr.disabled = false; }},
+    el("span", {className: "ms", textContent: "spellcheck"}),
+    document.createTextNode(" Relire"));
+  ta.addEventListener("input", () => { if (before !== null) {
+    before = null; pr.lastChild.textContent = " Relire"; } });
   popen(n, {back: () => { if (ta.value !== saved && saved !== null
       && !confirm("Quitter sans enregistrer ?")) return; files(); },
-    extra: [...(isJ || isM ? [vb] : []), ...(isJ ? [fmt] : []),
+    extra: [...(isJ ? [] : [pr]), ...(isJ || isM ? [vb] : []),
+      ...(isJ ? [fmt] : []),
       el("button", {className: "k-green", onclick: save},
         el("span", {className: "ms", textContent: "save"}))]},
     st, box);

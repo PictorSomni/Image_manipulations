@@ -620,6 +620,16 @@ class Handler(BaseHTTPRequestHandler):
             push.subscribe(data)
             push.send("Claude", "Notifications activées")
             return self._send(200, {"ok": True})
+        if self.path == "/proof":  # Éditeur : relecture par Claude (Pi)
+            import hub_sync  # ponytail: chargé par mobile.py (sys.path)
+            text = str(data.get("text", ""))[:60000]
+            if not text.strip():
+                return self._send(400, {"error": "texte vide"})
+            try:
+                return self._send(200, {"text": hub_sync.ask_claude(
+                    hub_sync.claude_prompt(text, "proof"))})
+            except Exception as e:  # réseau, délai, erreur Claude
+                return self._send(502, {"error": str(e)[:200]})
         if self.path == "/save":  # Éditeur / bloc-notes : texte → OUTBOX
             n = os.path.basename(str(data.get("n", "")))
             text = data.get("text")
