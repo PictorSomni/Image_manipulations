@@ -459,9 +459,10 @@ function intro() {
   // Chaque message, pas <main> : Safari iPad ignore l'opacité animée d'un
   // conteneur défilant (d'où le « flou bref » sans fondu).
   const ms = [...$("log").children].slice(-30);
+  // ponytail: pas de blur animé, Safari l'applique avant l'opacité (la
+  // vidéo montrait les messages flous et opaques, puis le vrai fondu).
   ms.forEach((m, k) => m.animate(
-    [{opacity: 0, translate: "0 24px", filter: "blur(6px)"},
-     {opacity: 1, translate: "0 0", filter: "blur(0)"}],
+    [{opacity: 0, translate: "0 24px"}, {opacity: 1, translate: "0 0"}],
     {duration: 3000, delay: k * 40, fill: "backwards",
      easing: "cubic-bezier(.2, .7, .2, 1)"}));
 }
