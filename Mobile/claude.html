@@ -169,7 +169,7 @@ button.go[class*="k-"] { background: var(--k); color: #1a1c20; box-shadow: none;
 }
 /* Fichiers : grille plein écran, aperçus, recherche */
 
-#filesBtn, #newsBtn, #todoBtn, #agBtn { min-height: 46px; font-weight: 700; }
+#filesBtn, #newsBtn, #noteBtn, #todoBtn, #agBtn { min-height: 46px; font-weight: 700; }
 #fv { position: fixed; inset: 0; z-index: 50; display: flex;
   flex-direction: column;
   /* pas de voile : la conversation est masquée, le fond reste net */
@@ -278,6 +278,8 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     <b>Fichiers</b></button>
   <button id="newsBtn" class="k-green" onclick="news()"><span class="ms">newspaper</span>
     <b>Actus</b></button>
+  <button id="noteBtn" class="k-yel" onclick="newNote()"><span class="ms">edit_note</span>
+    <b>Notes</b></button>
   <button id="todoBtn" class="k-vio" onclick="todo()"><span class="ms">task_alt</span>
     <b>Tâches</b></button>
   <button id="agBtn" class="k-mint" onclick="agenda()"><span class="ms">calendar_month</span>
@@ -1402,6 +1404,21 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 .nova { position: fixed; z-index: 90; pointer-events: none;
   translate: -50% -50%; mix-blend-mode: screen; }
 .novaL { position: fixed; z-index: 90; pointer-events: none; }
+/* Éditeur texte / JSON / Markdown */
+#pvb textarea.ed { width: 100%; min-height: 60dvh; flex: 1; resize: none;
+  font: 15px/1.45 ui-monospace, Menlo, monospace; color: #EAF4FF;
+  padding: 12px; border-radius: 10px; background: rgba(14, 18, 28, .9);
+  border: 1px solid rgba(255, 224, 122, .4); tab-size: 2;
+  font-size: max(16px, 15px); }
+#pvb textarea.ed.bad { border-color: #FF6B81; }
+.edst { font-size: 13px; color: #9FB4C8; }
+.edst.ok { color: #5FD38D; } .edst.bad { color: #FF8FA3; }
+.jt { font: 14px/1.5 ui-monospace, Menlo, monospace; color: #EAF4FF; }
+.jt details { padding-left: 14px; border-left: 1px solid #2c3a52; }
+.jt summary { cursor: pointer; color: #9FD3FF; }
+.jt .k { color: #C59BFF; } .jt .s { color: #A8E6A1; }
+.jt .n { color: #FFE07A; } .jt .z { color: #FF9EB0; }
+.jt div { padding-left: 14px; overflow-wrap: anywhere; }
 </style>
 <script>
 (() => {
@@ -1645,6 +1662,7 @@ async function thumb(n, el) {
   el.style.backgroundImage = `url(${await thumbs[n]})`;
 }
 async function getFile(n, b) {
+  if (TXT.test(n)) return editFile(n);
   b.disabled = true;
   try {
     const r = await fetch("/file?n=" + encodeURIComponent(n),
@@ -1897,7 +1915,7 @@ async function getFile(n, b) {
   const c = document.createElement("button"); c.className = "k-blue";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
   c.onclick = () => home();
-  side("l", [c, $("filesBtn"), $("newsBtn")]);
+  side("l", [c, $("filesBtn"), $("newsBtn"), $("noteBtn")]);
   side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
   $("pvback").classList.add("railback");
   const o = document.createElement("button"); o.className = "k-vio";
@@ -2275,6 +2293,98 @@ function novaOut(b) {
     L.remove(); for (const k of b.children)
       k.getAnimations().forEach(x => x.cancel()); });
   return a;
+}
+</script>
+<script>
+// Éditeur de fichiers texte (Fichiers → .json .md .txt …) et bloc-notes.
+// JSON : arbre repliable + texte, validation en direct. MD : aperçu.
+const TXT = /\.(json|md|markdown|txt|csv|log|ya?ml|ini|conf|py|js|css|html?|sh|xml)$/i;
+async function editFile(n, fresh) {
+  let text = "";
+  if (!fresh) try {
+    const r = await fetch("/file?n=" + encodeURIComponent(n),
+      {headers: {"X-Session": session}});
+    if (!r.ok) throw new Error("Fichier introuvable");
+    text = await r.text();
+  } catch (e) { return toast(e.message, "error"); }
+  const isJ = /\.json$/i.test(n), isM = /\.(md|markdown)$/i.test(n);
+  let saved = fresh ? null : text, mode = isJ || isM ? "view" : "edit";
+  const ta = el("textarea", {className: "ed", value: text,
+    spellcheck: !isJ, autocapitalize: isJ ? "off" : "sentences"});
+  const st = el("span", {className: "edst"});
+  const box = el("div", {style: "display:flex;flex-direction:column;"
+    + "gap:10px;flex:1"});
+  const check = () => {
+    const dirty = ta.value !== saved;
+    let ok = true;
+    if (isJ) try { JSON.parse(ta.value || "null"); } catch { ok = false; }
+    ta.classList.toggle("bad", !ok);
+    st.className = "edst " + (ok ? dirty ? "" : "ok" : "bad");
+    st.textContent = !ok ? "JSON invalide" : dirty ? "Modifié"
+      : "Enregistré";
+    return ok;
+  };
+  ta.oninput = check;
+  const save = async () => {
+    if (!check() && !confirm("JSON invalide, enregistrer quand même ?"))
+      return;
+    try { await call("/save", {n, text: ta.value}); }
+    catch (e) { return toast(e.message, "error"); }
+    saved = ta.value; check(); toast("Enregistré", "save");
+    FL = null;
+  };
+  ta.onkeydown = e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault();
+      save(); }
+    if (e.key === "Tab") { e.preventDefault();
+      ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); }
+  };
+  const tree = v => {
+    if (v === null || typeof v !== "object") return el("span", {className:
+      typeof v === "string" ? "s" : typeof v === "number" ? "n" : "z",
+      textContent: JSON.stringify(v)});
+    const ent = Array.isArray(v) ? v.map((x, i) => [i, x])
+      : Object.entries(v);
+    return el("details", {open: ent.length < 30},
+      el("summary", {textContent: Array.isArray(v) ? `[${ent.length}]`
+        : `{${ent.length}}`}),
+      ...ent.map(([k, x]) => el("div", {},
+        el("span", {className: "k", textContent: k + " : "}), tree(x))));
+  };
+  const draw = () => {
+    let view = null;
+    if (mode === "view") {
+      if (isM) view = mdArt(ta.value);
+      else try { view = el("div", {className: "jt"},
+        tree(JSON.parse(ta.value))); }
+      catch { mode = "edit"; }
+    }
+    box.replaceChildren(view || ta);
+    vb.querySelector(".ms").textContent = mode === "view" ? "edit"
+      : "visibility";
+  };
+  const vb = el("button", {className: "k-blue", onclick: () => {
+      mode = mode === "view" ? "edit" : "view"; draw(); }},
+    el("span", {className: "ms"}));
+  const fmt = el("button", {className: "k-vio", onclick: () => {
+      try { ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
+        check(); draw(); } catch { toast("JSON invalide", "error"); } }},
+    el("span", {className: "ms", textContent: "format_align_left"}));
+  popen(n, {back: () => { if (ta.value !== saved && saved !== null
+      && !confirm("Quitter sans enregistrer ?")) return; files(); },
+    extra: [...(isJ || isM ? [vb] : []), ...(isJ ? [fmt] : []),
+      el("button", {className: "k-green", onclick: save},
+        el("span", {className: "ms", textContent: "save"}))]},
+    st, box);
+  if (isJ || isM) draw(); else box.append(ta);
+  check();
+  if (fresh) { st.textContent = "Nouvelle note"; ta.focus(); }
+}
+function newNote() {
+  drawer(false);
+  const d = new Date(), p = x => String(x).padStart(2, "0");
+  editFile(`Note ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+    + ` ${p(d.getHours())}h${p(d.getMinutes())}.md`, true);
 }
 </script>
 </body>

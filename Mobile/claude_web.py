@@ -620,6 +620,18 @@ class Handler(BaseHTTPRequestHandler):
             push.subscribe(data)
             push.send("Claude", "Notifications activées")
             return self._send(200, {"ok": True})
+        if self.path == "/save":  # Éditeur / bloc-notes : texte → OUTBOX
+            n = os.path.basename(str(data.get("n", "")))
+            text = data.get("text")
+            if not n or n.startswith(".") or not isinstance(text, str) \
+                    or len(text) > 5_000_000:
+                return self._send(400, {"error": "nom ou texte"})
+            os.makedirs(OUTBOX, exist_ok=True)
+            f = os.path.join(OUTBOX, n)
+            with open(f + ".tmp", "w", encoding="utf-8") as fh:
+                fh.write(text)
+            os.replace(f + ".tmp", f)
+            return self._send(200, {"ok": True})
         if self.path == "/trash":  # Fichiers : corbeille du Pi, jamais rm
             for n in data.get("names", []):
                 n = os.path.basename(str(n))
