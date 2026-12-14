@@ -2152,51 +2152,42 @@ function drawAgenda() {
 // onde qui balaie l'écran, puis l'encart se trace (clip-path, jamais
 // d'opacité sur le fil : pièges Safari). Ensuite ses animations habituelles.
 function nova(b) {
-  // Le fil défile encore vers le bas quand l'encart apparaît : on suit sa
-  // position réelle à chaque image au lieu de la mesurer une fois.
-  let x, y;
-  const pos = () => { const r = b.getBoundingClientRect();
-    x = r.left + r.width / 2; y = r.top + r.height / 2; };
-  pos();
-  const D = Math.hypot(innerWidth, innerHeight) * 2, fxs = [];
-  const tEnd = performance.now() + 2200;
+  // « Déchirure électronique » : un point s'allume au centre des 3 points
+  // animés, s'étire en fente sur les côtés par à-coups (avec un recul),
+  // puis s'ouvre en hauteur. L'encart est découpé (clip-path) et un halo
+  // (calque fixe à part, le clip-path couperait son ombre) suit la même
+  // forme en px, recalé chaque image (le fil défile encore).
+  const R = b.getBoundingClientRect(), dr = b.querySelector(".dots")
+    .getBoundingClientRect();
+  const Wb = R.width, Hb = R.height, cx = dr.left + dr.width / 2 - R.left,
+    cy = dr.top + dr.height / 2 - R.top;
+  const line = w => [Math.max(0, cx - w / 2), cy - 1,
+    Math.min(Wb, cx + w / 2), cy + 1];  // [g, h, d, b] dans l'encart
+  const S = [  // [instant, rect]
+    [0, line(2)], [.12, line(2)], [.2, line(Wb * .3)],
+    [.26, line(Wb * .18)], [.38, line(Wb * .75)], [.5, line(Wb * 2.2)],
+    [1, [0, 0, Wb, Hb]]];
+  const T = 1100, Th = 1900, f = T / Th;
+  b.animate(S.map(([o, [l, t, r, d]]) => ({offset: o, clipPath:
+    `inset(${t}px ${Wb - r}px ${Hb - d}px ${l}px round 10px)`})),
+    {duration: T, delay: 100, fill: "backwards", easing: "linear"});
+  const h = document.body.appendChild(el("div", {className: "nova"}));
+  Object.assign(h.style, {translate: "none", borderRadius: "10px",
+    background: "#CFF4FF33", boxShadow: "0 0 12px 4px #fff,"
+      + " 0 0 36px 12px #8FD4FF, 0 0 110px 40px #3A7BFFAA"});
+  h.animate([...S.map(([o, [l, t, r, d]]) => ({offset: o * f, opacity: 1,
+      translate: `${l}px ${t}px`, width: r - l + "px",
+      height: d - t + "px"})),
+    {offset: 1, opacity: 0, translate: "0 0", width: Wb + "px",
+     height: Hb + "px"}],
+    {duration: Th, delay: 100, fill: "both", easing: "linear"})
+    .finished.then(() => h.remove());
+  const end = performance.now() + Th + 200;
   (function follow(now) {
-    pos(); fxs.forEach(e => { e.style.left = x + "px";
-      e.style.top = y + "px"; });
-    if (now < tEnd) requestAnimationFrame(follow);
+    const r = b.getBoundingClientRect();
+    h.style.left = r.left + "px"; h.style.top = r.top + "px";
+    if (now < end && h.isConnected) requestAnimationFrame(follow);
   })(performance.now());
-  const fx = (css, kf, o) => {
-    const e = document.body.appendChild(el("div", {className: "nova"}));
-    fxs.push(e);
-    Object.assign(e.style, {left: x + "px", top: y + "px"}, css);
-    e.animate(kf, {fill: "both", ...o}).finished.then(() => e.remove());
-  };
-  // « Déchirure électronique » : un point au centre, une fente qui
-  // s'ouvre en largeur par à-coups (avec un recul, comme un glitch), puis
-  // en hauteur. Le halo (calque à part : le clip-path couperait son
-  // box-shadow) suit exactement la même forme, allumé dès la 1re image.
-  const r0 = b.getBoundingClientRect(), H = 2 / r0.height;
-  const W = [0, .02, .35, .22, .7, 1];       // largeurs (à-coups + recul)
-  const O = [0, .06, .16, .2, .3, .42];      // instants
-  const T = 1000, half = h => `calc(50% - ${h}px)`;
-  b.animate([...W.map((w, k) => ({offset: O[k], clipPath:
-      `inset(${half(1)} ${50 - w * 50}% ${half(1)} ${50 - w * 50}%`
-      + " round 10px)"})),
-    {offset: .55, clipPath: `inset(${half(1)} 0 ${half(1)} 0 round 10px)`},
-    {offset: 1, clipPath: "inset(0 0 0 0 round 10px)"}],
-    {duration: T, delay: 150, fill: "backwards", easing: "linear"});
-  fx({width: r0.width + "px", height: r0.height + "px", borderRadius: "10px",
-      background: "#CFF4FF22",
-      boxShadow: "0 0 14px 4px #fff, 0 0 40px 14px #8FD4FF,"
-        + " 0 0 120px 46px #3A7BFFAA"},
-    [...W.map((w, k) => ({offset: O[k] * .6, opacity: 1,
-       scale: `${Math.max(w, .01)} ${H}`,
-       translate: k === 3 ? "-50% -50%" : k === 2 ? "calc(-50% + 5px)"
-         + " -50%" : "-50% -50%"})),
-     {offset: .33, opacity: 1, scale: `1 ${H}`},
-     {offset: .6, opacity: 1, scale: "1 1"},
-     {offset: 1, opacity: 0, scale: "1 1"}],
-    {duration: T / .6, delay: 150, easing: "linear"});
 }
 </script>
 </body>
