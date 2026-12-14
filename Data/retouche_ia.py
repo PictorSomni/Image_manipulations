@@ -2773,6 +2773,19 @@ async def main(page: ft.Page) -> None:
         bg.paste(img.convert("RGB"), mask=img.getchannel("A"))
         return bg
 
+    def _checker(img):
+        """Aperçu seulement : damier sous un rendu transparent, sinon la
+        conversion RGB réaffichait la photo entière (retour user)."""
+        if img.mode != "RGBA":
+            return img
+        w, h = img.size
+        yy, xx = np.mgrid[0:h, 0:w]
+        on = ((xx // 12 + yy // 12) % 2).astype(bool)
+        bg = np.where(on[..., None], 200, 150).astype(np.uint8)
+        bg = Image.fromarray(np.repeat(bg, 3, axis=2))
+        bg.paste(img, mask=img.getchannel("A"))
+        return bg
+
     def _rembg_preview(live=None) -> tuple[Image.Image, float]:
         """Aperçu réduit du détourage (RGB, échelle / pleine
         résolution), mis en cache hors trait en cours."""
@@ -2782,14 +2795,16 @@ async def main(page: ft.Page) -> None:
             full, _MASK_LIVE_PX if live else _MASK_PREVIEW_PX)
         scale = size[0] / full[0]
         if live:
-            return _rembg_render(snap, size, live, _mask["overlay"]), scale
+            return _checker(_rembg_render(
+                snap, size, live, _mask["overlay"])), scale
         editor = snap["editor"]
         key = (id(snap["rgba"]), id(snap["before"]), id(editor),
                editor.version if editor is not None else -1,
                snap["erosion"], snap["feather"], snap["mode"],
                _mask["overlay"], size)
         if _rembg_prev["key"] != key:
-            img = _rembg_render(snap, size, None, _mask["overlay"])
+            img = _checker(_rembg_render(snap, size, None,
+                                         _mask["overlay"]))
             _rembg_prev.update(key=key, img=img,
                                refs=(snap["rgba"], snap["before"], editor))
         return _rembg_prev["img"], scale

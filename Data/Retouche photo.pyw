@@ -4078,7 +4078,9 @@ def main(page: ft.Page):
 
     def _on_staged(name, img):
         """IA / Redresser : nouveau résultat en attente de « Valider »."""
-        state["staged"][name] = img.convert("RGB")
+        # RGBA gardé : détourage transparent (enregistré en PNG).
+        state["staged"][name] = (img if img.mode == "RGBA"
+                                 else img.convert("RGB"))
         if name != file_names[state["index"]] or state["tab"] != "ia":
             state["ia_stale"] = True
         _refresh_filmstrip()
