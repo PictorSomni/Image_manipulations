@@ -337,8 +337,8 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && session) show(true);
 });
 
-// Ouverture : noir, les aurores s'allument et la barre du haut
-// descend se placer, la conversation descend juste derrière.
+// Ouverture : noir, les aurores s'allument avec la barre du bas,
+// puis stack() : messages, barre du haut.
 function opening() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const c of document.querySelectorAll("#prism, #aur2, #aur3"))
@@ -347,13 +347,31 @@ function opening() {
     c.animate([{opacity: 0}, {opacity: 1}],
       {duration: 2500, delay: 200, easing: "ease-in-out",
        fill: "backwards"});
-  $("log").animate([{translate: "0 -70vh"}, {translate: "0 0"}],
-    {duration: 1300, delay: 250, fill: "backwards",
-     easing: "cubic-bezier(.2, .8, .2, 1)"});
-  document.querySelector("header").animate(
-    [{translate: "0 -120%", opacity: 0}, {translate: "0 0", opacity: 1}],
+  // 1) barre du bas + aurores ; 2) messages (stack, au 1er poll) ;
+  // 3) barre du haut.
+  document.querySelector("footer").animate(
+    [{translate: "0 120%"}, {translate: "0 0"}],
     {duration: 900, delay: 150, fill: "backwards",
      easing: "cubic-bezier(.2, .8, .2, 1)"});
+  document.querySelector("header").style.visibility = "hidden";
+  opening.t0 = performance.now();
+}
+
+// Messages qui tombent du haut et s'empilent, le plus récent d'abord
+// (mouvement seul : l'opacité clignotait sur Safari). Puis la barre du haut.
+function stack() {
+  if (stack.done || !opening.t0) return; stack.done = true;
+  const h = document.querySelector("header");
+  const ease = "cubic-bezier(.2, .8, .2, 1)";
+  const wait = Math.max(0, 700 - (performance.now() - opening.t0));
+  const ms = [...$("log").children].slice(-12).reverse();
+  ms.forEach((m, k) => m.animate(
+    [{translate: "0 -100vh"}, {translate: "0 0"}],
+    {duration: 800, delay: wait + k * 90, fill: "backwards", easing: ease}));
+  h.style.visibility = "";
+  h.animate([{translate: "0 -120%"}, {translate: "0 0"}],
+    {duration: 800, delay: wait + ms.length * 90 + 300, fill: "backwards",
+     easing: ease});
 }
 
 function show(on) {
@@ -445,6 +463,7 @@ async function poll() {
       else if (e.k === "ctx") ctx(e.n);
       else if (e.k === "end") sent = 0;
     }
+    stack();
   } catch (e) {}
   poll.busy = false;
 }
