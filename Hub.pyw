@@ -17,6 +17,7 @@ Lançable indépendamment ou depuis les anciennes apps.
 
 
 import asyncio
+import shlex
 import base64
 import concurrent.futures
 import datetime
@@ -11185,6 +11186,20 @@ def main(page: ft.Page):
         ft.Icons.CLEAR_ALL, icon_color=RED, icon_size=CONSTANTS.ICON_SM,
         tooltip="Effacer le terminal", on_click=_clear_terminal)
 
+    def _cd_current_folder(event=None):
+        path = (files_path.value or "").strip()
+        if not (path and os.path.isdir(path)
+                and shell_term.get("write")):
+            return
+        q = ("'" + path.replace("'", "''") + "'" if os.name == "nt"
+             else shlex.quote(path))
+        shell_term["write"](f"cd {q}\r".encode())
+
+    terminal_cd_button = ft.IconButton(
+        ft.Icons.DRIVE_FOLDER_UPLOAD, icon_color=BLUE,
+        icon_size=CONSTANTS.ICON_SM, tooltip="Aller au dossier en cours",
+        on_click=_cd_current_folder)
+
     def _stop_running_tool(event=None):
         # Un seul outil externe à la fois via _launch_tool — terminate()
         # est TerminateProcess (immédiat) sous Windows, SIGTERM (arrêt
@@ -11253,7 +11268,8 @@ def main(page: ft.Page):
             # la ligne de saisie.
             ft.Container(
                 content=ft.Row([
-                    terminal_title, terminal_stop_button, terminal_msgs_btn,
+                    terminal_title, terminal_stop_button,
+                    terminal_cd_button, terminal_msgs_btn,
                     terminal_copy_button,
                     terminal_to_notepad_button, terminal_clear_button,
                     terminal_fullscreen_btn,
