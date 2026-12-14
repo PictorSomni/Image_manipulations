@@ -282,19 +282,22 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <div id="upd"></div>
 </header>
 <div id="fv" class="hide">
-  <div class="fvbar"><input id="fq" type="search" placeholder="Rechercher"
+  <div class="fvbar pbar"><input id="fq" type="search" placeholder="Rechercher"
     oninput="drawFiles()"><span class="fseg"><button id="fgr"
     onclick="fmode(0)"><span class="ms">grid_view</span></button><button
     id="fli" onclick="fmode(1)"><span class="ms">view_list</span></button>
     </span><button id="fpk" onclick="fpick()"><span class="ms">checklist</span>
-    </button><button
+    </button><button class="k-vio nav"
     onclick="$('fv').classList.add('hide'); fpick(false)">
-    <span class="ms">close</span></button></div>
+    <span class="ms">close</span><b>Fermer</b></button></div>
   <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fdel" onclick="fdel()"></button></div>
   <div id="fgrid"></div>
 </div>
-<div id="pv" class="hide"><div class="fvbar"><b id="pvt"></b>
-  <button onclick="pclose()"><span class="ms">close</span></button></div>
+<div id="pv" class="hide"><div class="fvbar pbar">
+  <button id="pvback" class="k-blue nav"><span class="ms">arrow_back</span>
+    <b>Retour</b></button><b id="pvt"></b><span id="pvx"></span>
+  <button class="k-vio nav" onclick="pclose()"><span class="ms">close</span>
+    <b>Fermer</b></button></div>
   <div id="pvb"></div></div>
 <main class="hide" id="log"></main>
 <div id="busy" class="hide"><canvas id="neur"></canvas><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
@@ -1196,7 +1199,15 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
 #pv.hide { display: none; }
 body:has(#pv:not(.hide)) :is(main, header, footer, nav, #busy) {
   visibility: hidden; }
-#pvt { flex: 1; font-size: 20px; align-self: center; color: #f2fbff; }
+#pvt { flex: 1; font-size: 20px; align-self: center; color: #f2fbff;
+  text-align: center; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.pbar { align-items: stretch; gap: 10px; }
+.pbar .nav:not(#_) { width: auto; min-height: 48px; padding: 0 16px;
+  display: flex; align-items: center; gap: 6px; border-radius: 10px;
+  font-size: 15px; text-decoration: none; }
+#pvx { display: flex; gap: 10px; }
+.art-t { font-size: 22px; line-height: 1.3; margin: 4px 0; color: #f2fbff; }
 #pvb { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex;
   flex-direction: column; gap: 10px; min-width: 0;
   touch-action: pan-y; overscroll-behavior: contain; }
@@ -1724,7 +1735,14 @@ async function getFile(n, b) {
 </script>
 <script>
 // ── Panneau générique, Actus, Options ───────────────────────────────
+// Barre fixe commune : Retour (si `back`) à gauche, Fermer à droite,
+// actions en plus (`extra`) avant Fermer. Le contenu seul défile.
 function popen(title, ...kids) {
+  let o = {};
+  if (kids[0] && kids[0].back !== undefined) o = kids.shift();
+  $("pvback").style.visibility = o.back ? "visible" : "hidden";
+  $("pvback").onclick = o.back || null;
+  $("pvx").replaceChildren(...(o.extra || []));
   $("pvt").textContent = title; $("pvb").replaceChildren(...kids);
   $("pvb").scrollTop = 0; $("pv").classList.remove("hide"); }
 function pclose() { $("pv").classList.add("hide");
@@ -1784,11 +1802,12 @@ function mdArt(text) {
 async function article(it) {
   const body = el("div", {className: "art",
     textContent: it.full || "Chargement de l'article…"});
-  popen(it.title || "", el("div", {className: "chips"},
-      el("button", {textContent: "‹ Actus", onclick: drawNews}),
-      el("a", {className: "go", href: it.link, target: "_blank",
-        rel: "noopener", textContent: "↗ Ouvrir",
-        style: "padding: 8px 14px; border-radius: 10px"})), body);
+  const open = el("button", {className: "k-green nav",
+    onclick: () => window.open(it.link, "_blank", "noopener")},
+    el("span", {className: "ms", textContent: "open_in_new"}),
+    el("b", {textContent: "Ouvrir"}));
+  popen("", {back: drawNews, extra: [open]},
+    el("h2", {className: "art-t", textContent: it.title || ""}), body);
   if (it.full) return body.replaceWith(mdArt(it.full));
   try { const d = await call("/article?url=" + encodeURIComponent(it.link));
     it.full = d.text || it.summary || ""; }
