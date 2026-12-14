@@ -10524,10 +10524,14 @@ def main(page: ft.Page):
         ft.Container(ink=False, blur=10, left=0, top=0, right=0, bottom=0,
                      bgcolor=ft.Colors.with_opacity(0.3, "black")),
         # Clic à côté du panneau (marges comprises) = fermer (retour user).
-        ft.Container(actions_panel, alignment=ft.Alignment(0, 0),
-                     on_click=lambda e: _close_actions(), ink=False,
-                     left=0, top=0, right=0, bottom=0,
-                     padding=ft.Padding(24, 60, 24, 60)),
+        # GestureDetector, pas Container(on_click) : celui-ci ajoute un
+        # voile de survol bleuté sur tout l'écran (retour user : halo qui
+        # change selon la position de la souris).
+        ft.GestureDetector(
+            ft.Container(actions_panel, alignment=ft.Alignment(0, 0),
+                         padding=ft.Padding(24, 60, 24, 60)),
+            on_tap=lambda e: _close_actions(),
+            left=0, top=0, right=0, bottom=0),
     ], expand=True)
     # Ajouté une fois, caché : l'ouvrir ne diffe plus toute la page
     # (gros dossiers en cours de miniatures : menu bloqué, retour user).
