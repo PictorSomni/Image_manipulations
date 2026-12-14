@@ -1261,6 +1261,17 @@ html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
   border-radius: 10px; display: block; }
 .iasrc div button { position: absolute; top: -8px; right: -8px;
   padding: 2px; border-radius: 50%; }
+.iarow { display: flex; justify-content: center; margin: 18px 0 6px; }
+#pvb .iago:not(#_) { position: relative; min-width: 220px; min-height: 52px;
+  font-weight: 700; letter-spacing: .02em; border-radius: 12px;
+  color: #ffeefd; background: linear-gradient(rgba(90, 30, 90, .95),
+  rgba(40, 12, 44, .95)); border: 1.5px solid rgba(255, 120, 240, .45);
+  box-shadow: inset 0 0 22px -6px rgba(255, 120, 240, .6),
+    0 0 26px 0 rgba(255, 120, 240, .5), 0 4px 12px rgba(0, 0, 0, .5);
+  text-shadow: 0 0 10px rgba(255, 120, 240, .8); }
+#pvb .iago:not(#_):active { translate: 0 1px; box-shadow: inset 0 0 26px
+  -4px rgba(255, 120, 240, .8), 0 0 34px 2px rgba(255, 120, 240, .7); }
+#pvb .iago:disabled { opacity: .75; }
 .iast { text-align: center; opacity: .8; margin: 8px 0; }
 .iares { display: grid; grid-template-columns: repeat(auto-fill,
   minmax(140px, 1fr)); gap: 10px; max-width: 760px; margin: 0 auto; }
@@ -2163,7 +2174,7 @@ function ia() {
   drawSrc();
   const st = el("div", {className: "iast"}), res = el("div",
     {className: "iares"});
-  const go = el("button", {className: "k-mag iago", onclick: async () => {
+  const go = el("button", {className: "k-mag iago lz", onclick: async () => {
     if (!IA.prompt.trim()) return ta.focus();
     try { await call("/ia", {prompt: IA.prompt, src: IA.src.map(s => s.p),
       format: IA.format, quality: IA.quality, count: IA.count}); }
@@ -2173,7 +2184,7 @@ function ia() {
   const poll = async () => {
     const j = await call("/ia").catch(() => null);
     if (!j || !$("pv").contains(go)) return;
-    go.disabled = !j.done; go.classList.toggle("lz", !j.done);
+    go.disabled = !j.done;
     st.textContent = j.status || "";
     res.replaceChildren(...(j.images || []).map(n => {
       const d = el("div", {onclick: () => getFile(n)}); thumb(n, d);
@@ -2188,7 +2199,7 @@ function ia() {
       sub("Qualité", chips("quality", [["1K", "1K"], ["2K", "2K"],
         ["4K", "4K"]])),
       sub("Nombre", chips("count", [1, 2, 3, 4].map(n => [n, "×" + n])))),
-    el("div", {className: "opt"}, go), st, res);
+    el("div", {className: "iarow"}, go), st, res);
   poll();
 }
 let NEWS = null, NCAT = null;
