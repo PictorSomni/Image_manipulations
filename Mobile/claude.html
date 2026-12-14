@@ -1767,7 +1767,7 @@ async function getFile(n, b) {
   // Densité du téléphone en portrait (~430 px de large) partout : sur
   // tablette, plus de fibres et d'éclats au lieu de fibres étirées.
   const S = Math.max(1, innerWidth / 430);
-  const c = $("prism"); c.width = Math.round(320 * S);
+  const c = $("prism"); c.width = Math.round(480 * S); c.height = 72;
   const g = c.getContext("2d"), W = c.width, H = c.height;
   const img = g.createImageData(W, H), d = img.data, R = Math.random;
   // Faisceaux VERTICAUX plein écran (on est dedans, pas de point
@@ -1791,6 +1791,17 @@ async function getFile(n, b) {
     return v * (.25 + .75 * Math.pow(.5 + .5 * Math.sin(t * FS[i][0] * .5 +
       FS[i][1]), 2));  // apparaît puis s'efface
   };
+  // 2e couche : fibres fines bleu-blanc, basses (comme le halo de
+  // l'encart de réflexion).
+  const NF2 = Math.round(170 * S), FIB2 = Array.from({length: NF2},
+    () => Math.pow(R(), 2.5)), FS2 = FIB2.map(() => [R() * 1.5 + .4,
+    R() * 6.3]);
+  const fib2 = (k, t) => {
+    const i = k | 0, f = k - i, j = Math.min(i + 1, NF2 - 1);
+    const v = FIB2[i] * (1 - f) + FIB2[j] * f;
+    return v * Math.pow(.5 + .5 * Math.sin(t * FS2[i][0] + FS2[i][1]), 3);
+  };
+  const cols2 = new Float32Array(W);
   const ft = document.querySelector("footer");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cols = new Float32Array(W * 5);
@@ -1829,6 +1840,7 @@ async function getFile(n, b) {
       cols[x * 5 + 2] = col[2] * (.45 + 1.1 * fib(k - .45, t)) + 240 * core;
       cols[x * 5 + 3] = .45 + .75 * fib(k, t) + core;
       cols[x * 5 + 4] = core;
+      cols2[x] = fib2(u * (NF2 - 1), t);
     }
     for (let y = 0; y < H; y++) {
       const yy = y / (H - 1);
@@ -1837,6 +1849,8 @@ async function getFile(n, b) {
       const v = Math.exp(-Math.max(0, Math.min(1, fy) - yy) / span) *
         (.9 + .1 * Math.sin(yy * 5 - t * .5));
       // fond indigo-bleu qui domine, plus dense en haut
+      const v2 = Math.exp(-Math.max(0, Math.min(1, fy) - yy) /
+        (span / 3));
       const ia = 0;  // fond : lampe bleue du Hub (body::after)
       for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 4, q = x * 5;
@@ -1846,6 +1860,16 @@ async function getFile(n, b) {
         d[o + 1] = Math.min(255, (cols[q + 1] * v * la + 34 * ba) / A);
         d[o + 2] = Math.min(255, (cols[q + 2] * v * la + 92 * ba) / A);
         d[o + 3] = 255 * (la + ba);
+        // couche fine : bleu-blanc par-dessus, 3 fois moins haute
+        const f2 = cols2[x] * v2;
+        if (f2 > .01) {
+          const a2 = Math.min(.9, f2 * .9), a0 = d[o + 3] / 255,
+            A2 = a2 + a0 * (1 - a2);
+          d[o] = (205 * a2 + d[o] * a0 * (1 - a2)) / A2;
+          d[o + 1] = (228 * a2 + d[o + 1] * a0 * (1 - a2)) / A2;
+          d[o + 2] = (255 * a2 + d[o + 2] * a0 * (1 - a2)) / A2;
+          d[o + 3] = 255 * A2;
+        }
       }
     }
     g.putImageData(img, 0, 0);
