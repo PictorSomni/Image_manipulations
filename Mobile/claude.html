@@ -1169,8 +1169,9 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
   /* Rangées qui se chevauchent : la suivante entre avant que la
      précédente ait pivoté ; tout est en place en ~1 s. */
   /* Comme à l'époque : UNE animation (arrivée droite puis rotation),
-     dupliquée par icône avec un petit délai. Linéaire = robotique. */
-  animation: railIn .5s linear backwards;
+     dupliquée par icône avec un petit délai. Accélère jusqu à la butée
+     (chaque segment), arrêt sec. */
+  animation: railIn .5s cubic-bezier(.6, 0, 1, 1) backwards;
   animation-delay: calc(var(--i) * 150ms + 80ms); }
 .rail button .ms { font-size: 26px; }
 .rail.l button { rotate: y 22deg; transform-origin: left; }
