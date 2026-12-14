@@ -2180,7 +2180,7 @@ function nova(b) {
   // contour + halo. Le contenu (ronds, grille, texte) n'arrive qu'à la fin.
   // point 1×1 → largeur max (centré) → courte pause → hauteur (centrée)
   const F = [[0, 1, 1], [.08, 1, 1], [.4, Wb, 1], [.5, Wb, 1],
-    [.75, Wb, Hb], [1, Wb, Hb]], T = 1500, D0 = 0;
+    [.75, Wb, Hb], [1, Wb, Hb]], T = 1000, D0 = 0;
   const fr = mk({...at, borderRadius: "10px", border: "1px solid #F4FBFF",
     boxSizing: "border-box", boxShadow: glow});
   run(fr, F.map(([o, w, h]) => ({offset: o, width: w + "px",
@@ -2203,7 +2203,7 @@ function nova(b) {
           + `${Math.sin(a) * d * .5}px)`},
        {scale: .3, opacity: 0, translate: `calc(-50% + ${Math.cos(a) * d
           * 1.4}px) calc(-50% + ${Math.sin(a) * d * .7}px)`}],
-      700 + Math.random() * 300, {delay: 1150 + Math.random() * 150,
+      700 + Math.random() * 300, {delay: 750 + Math.random() * 120,
         easing: "ease-out"});
   }
   for (let n = 0; n < 22; n++)
@@ -2212,7 +2212,7 @@ function nova(b) {
         width: "3px", height: "3px", borderRadius: "50%",
         background: "#CFF4FF", boxShadow: "0 0 6px #8FD4FF"}),
       [{opacity: 0}, {opacity: 1, offset: .3}, {opacity: 0}],
-      600 + Math.random() * 500, {delay: 1100 + Math.random() * 500});
+      600 + Math.random() * 500, {delay: 700 + Math.random() * 400});
   // 8. calme : le calque disparaît, l'encart garde ses animations
   const end = performance.now() + 3000;
   (function follow(now) {
