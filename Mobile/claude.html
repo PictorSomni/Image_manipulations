@@ -1166,9 +1166,9 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
   transition: rotate .35s cubic-bezier(.2, .8, .2, 1),
     scale .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s;
   /* Chaque icône glisse à plat ; elle pivote quand la suivante arrive. */
-  --step: 260ms;
-  animation: railIn .4s cubic-bezier(.2, .8, .2, 1) backwards,
-    railTwist .45s cubic-bezier(.3, 1.4, .5, 1) backwards;
+  --step: 220ms;
+  animation: railIn .32s cubic-bezier(.2, .8, .2, 1) backwards,
+    railTwist .38s cubic-bezier(.3, 1.4, .5, 1) backwards;
   animation-delay: calc(var(--i) * var(--step) + 150ms),
     calc((var(--i) + 1) * var(--step) + 150ms); }
 .rail button .ms { font-size: 26px; }
