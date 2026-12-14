@@ -2413,13 +2413,23 @@ async function editFile(n, fresh) {
     el("span", {className: "ms", textContent: "spellcheck"}));
   ta.addEventListener("input", () => { if (before !== null) {
     before = null; pr.firstChild.textContent = "spellcheck"; } });
-  popen(n, {back: () => { if (ta.value !== saved && saved !== null
-      && !confirm("Quitter sans enregistrer ?")) return; files(); },
+  const leave = () => ta.value === (saved ?? "") || confirm(
+    "Quitter sans enregistrer ?");
+  const opts = {back: () => { if (!leave()) return; EDIT = null; files(); },
     extra: [...(isJ ? [] : [pr]), ...(isJ || isM ? [vb] : []),
       ...(isJ ? [fmt] : []),
+      el("button", {className: "k-yel", onclick: () => { if (!leave())
+          return; EDIT = null; newNote(); }},
+        el("span", {className: "ms", textContent: "note_add"})),
       el("button", {className: "k-green", onclick: save},
-        el("span", {className: "ms", textContent: "save"}))]},
-    st, box);
+        el("span", {className: "ms", textContent: "save"}))]};
+  // Le panneau reste en mémoire : Notes y revient tel quel (non enregistré
+  // compris) tant qu'on ne le ferme pas par Retour.
+  const show = () => { popen(n, opts, st, box); title(); };
+  EDIT = show;
+  popen(n, opts, st, box);
+  title();
+  function title() {
   // Toucher le titre = renommer (extension gardée si on l'omet).
   $("pvt").classList.add("ren");
   $("pvt").onclick = async () => {
@@ -2433,12 +2443,15 @@ async function editFile(n, fresh) {
       catch (e) { return toast(e.message, "error"); }
     n = to; $("pvt").textContent = n; FL = null; toast("Renommé", "edit");
   };
+  }
   if (isJ || isM) draw(); else box.append(ta);
   check();
   if (fresh) { st.textContent = "Nouvelle note"; (live ? live.el : ta).focus(); }
 }
+let EDIT = null;  // éditeur ouvert (Notes y revient)
 function newNote() {
   drawer(false);
+  if (EDIT) return EDIT();
   const d = new Date(), p = x => String(x).padStart(2, "0");
   editFile(`Note ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
     + ` ${p(d.getHours())}h${p(d.getMinutes())}.md`, true);
