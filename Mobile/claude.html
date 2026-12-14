@@ -1262,7 +1262,7 @@ html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
 .iasrc div button { position: absolute; top: -8px; right: -8px;
   padding: 2px; border-radius: 50%; }
 .iarow { display: flex; justify-content: center; margin: 18px 0 6px; }
-#pvb .iago:not(#_) { position: relative; min-width: 220px; min-height: 52px;
+#pvb .iago:not(#_) { position: relative; margin: 4px auto 14px; min-width: 220px; min-height: 52px;
   font-weight: 700; letter-spacing: .02em; border-radius: 12px;
   color: #ffeefd; background: linear-gradient(rgba(90, 30, 90, .95),
   rgba(40, 12, 44, .95)); border: 1.5px solid rgba(255, 120, 240, .45);
@@ -1272,9 +1272,18 @@ html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
 #pvb .iago:not(#_):active { translate: 0 1px; box-shadow: inset 0 0 26px
   -4px rgba(255, 120, 240, .8), 0 0 34px 2px rgba(255, 120, 240, .7); }
 #pvb .iago:disabled { opacity: .75; }
+#iview { position: fixed; inset: 0; z-index: 100; background: #000;
+  display: flex; align-items: center; justify-content: center;
+  animation: ivIn .25s ease-out; }
+#iview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+#iview button { position: absolute; right: 18px; bottom: calc(18px +
+  env(safe-area-inset-bottom)); padding: 12px; border-radius: 50%; }
+@keyframes ivIn { from { opacity: 0; } }
 .iast { text-align: center; opacity: .8; margin: 8px 0; }
 .iares { display: grid; grid-template-columns: repeat(auto-fill,
   minmax(140px, 1fr)); gap: 10px; max-width: 760px; margin: 0 auto; }
+.iares:empty { min-height: 140px; border: 1.5px dashed rgba(235, 148,
+  255, .3); border-radius: 12px; }
 .iares div { aspect-ratio: 1; border-radius: 10px; background: #808080
   center / cover no-repeat; cursor: pointer; }
 .rail { position: fixed; z-index: 5; top: 50%; translate: 0 -50%;
@@ -1683,7 +1692,8 @@ function drawFiles() {
         {className: "ms ln", textContent: "link"}));
       if (FSEL.has(f.n)) b.classList.add("sel");
       b.onclick = () => {
-        if (!$("fv").classList.contains("pick")) return getFile(f.n, b);
+        if (!$("fv").classList.contains("pick")) return IMGX.test(f.n)
+          ? viewImg(f.n) : getFile(f.n, b);
         FSEL.has(f.n) ? FSEL.delete(f.n) : FSEL.add(f.n);
         b.classList.toggle("sel"); fcount(); };
       swipe(b, f.n);
@@ -1770,6 +1780,19 @@ async function thumb(n, el) {
     .then(URL.createObjectURL);
   el.style.backgroundImage = `url(${await thumbs[n]})`;
 }
+// Plein écran : tap pour fermer, bouton pour partager/enregistrer.
+const IMGX = /\.(png|jpe?g|gif|webp)$/i;
+async function viewImg(n) {
+  const im = el("img", {alt: n});
+  const sh = el("button", {className: "k-blue", onclick: e => {
+    e.stopPropagation(); getFile(n, sh); }}, el("span", {className: "ms",
+    textContent: "ios_share"}));
+  const v = el("div", {id: "iview", onclick: () => v.remove()}, im, sh);
+  document.body.append(v);
+  const r = await fetch("/file?n=" + encodeURIComponent(n),
+    {headers: {"X-Session": session}});
+  im.src = URL.createObjectURL(await r.blob());
+}
 async function getFile(n, b) {
   if (TXT.test(n)) return editFile(n);
   b.disabled = true;
@@ -1805,11 +1828,9 @@ async function getFile(n, b) {
   // large et très bas, étiré en hauteur = lisse, sans crénelage.
   const NF = Math.round(53 * S), FIB = Array.from({length: NF}, () => Math.pow(R(), 1.8));
   const FS = FIB.map(() => [R() * 1.2 + .3, R() * 6.3]);
-  // Couleurs de la flamme de Charles (ia_20261215_005455_1.png) :
-  // bleu-violet, violet, magenta, rose, une touche de corail.
-  const PAL = [[58, 24, 120], [104, 64, 220], [150, 70, 210],
-    [196, 74, 190], [226, 86, 160], [236, 98, 128], [160, 60, 200],
-    [84, 44, 170]];
+  // Du mauve presque noir au magenta, tous les dégradés entre les deux.
+  const PAL = [[16, 6, 24], [34, 10, 48], [60, 16, 78], [96, 22, 112],
+    [140, 30, 146], [196, 48, 184], [124, 26, 132], [44, 12, 60]];
   const pal = k => {
     k = (k % 1 + 1) % 1 * PAL.length;
     const i = k | 0, f = k - i, a = PAL[i], b = PAL[(i + 1) % PAL.length];
@@ -1885,8 +1906,8 @@ async function getFile(n, b) {
         const o = (y * W2 + x) * 4, k = Math.exp(-Math.pow((H2 - 1 - y)
           * 2 / 16, 1.2));  // bas et serré, comme l'encart
         // violet clair de base, franges RVB sur les fibres vives
-        d2[o] = Math.min(255, 236 + 40 * fr * k);
-        d2[o + 1] = Math.min(255, 150 + 50 * fg * k);
+        d2[o] = Math.min(255, 232 + 40 * fr * k);
+        d2[o + 1] = Math.min(255, 120 + 50 * fg * k);
         d2[o + 2] = Math.min(255, 255);
         d2[o + 3] = Math.min(200, 255 * k * .8 * e);
       }
@@ -2191,7 +2212,7 @@ function ia() {
     go.disabled = !j.done;
     st.textContent = j.status || "";
     res.replaceChildren(...(j.images || []).map(n => {
-      const d = el("div", {onclick: () => getFile(n)}); thumb(n, d);
+      const d = el("div", {onclick: () => viewImg(n)}); thumb(n, d);
       return d; }));
     if (!j.done) setTimeout(poll, 2000);
   };
@@ -2203,7 +2224,8 @@ function ia() {
       sub("Qualité", chips("quality", [["1K", "1K"], ["2K", "2K"],
         ["4K", "4K"]])),
       sub("Nombre", chips("count", [1, 2, 3, 4].map(n => [n, "×" + n])))),
-    el("div", {className: "iarow"}, go), st, res);
+    el("div", {className: "iarow"}, go),
+    osec("Images", st, res));
   poll();
 }
 let NEWS = null, NCAT = null;
