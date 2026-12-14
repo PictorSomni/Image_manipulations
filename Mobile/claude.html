@@ -1710,7 +1710,7 @@ async function getFile(n, b) {
   side("l", [$("filesBtn"), $("newsBtn")]);
   const o = document.createElement("button"); o.className = "k-vio";
   o.innerHTML = '<span class="ms">tune</span><b>Options</b>';
-  o.onclick = options;
+  o.onclick = () => options();  // défini dans le script suivant
   side("r", [o]);
   document.body.classList.add("rails");
 })();
