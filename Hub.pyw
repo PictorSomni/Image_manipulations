@@ -7775,17 +7775,21 @@ def main(page: ft.Page):
                 pass
 
 
-            def _fade_in():
+            async def _fade_in():
                 # Mise à jour séparée, sinon Flutter fusionne et rien ne
                 # s'anime (retour user). Surface et éléments entrent
-                # ensemble.
-                time.sleep(0.04)
+                # ensemble. Dans la boucle Flet, plus dans un thread : un
+                # page.update() concurrent désynchronisait le client
+                # (« unknown control », onglet IA resté vide, retour user).
+                await asyncio.sleep(0.04)
                 center.animate_opacity = center.animate_offset = (
                     ft.Animation(220, ft.AnimationCurve.EASE_OUT))
                 center.opacity, center.offset = 1, ft.Offset(0, 0)
+                # ponytail: time.sleep(0.25) de la tête Fichiers bloque la
+                # boucle 1/4 s ; version async si ça se sent.
                 _cascade_show(items, 0, 1.6 if key == "ia" else 1.0,
                               _files_head() if key == "files" else 0)
-            threading.Thread(target=_fade_in, daemon=True).start()
+            _run_task(_fade_in)
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
             # rafraîchis en fond.

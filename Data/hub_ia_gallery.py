@@ -743,11 +743,14 @@ def build(ui):
         ai_model_dropdown.value = _seg_models[model_seg.selected_index]
         ai_model_dropdown.on_select(event)
 
+    # Un seul modèle : pas de sélecteur du tout. Flet valide « au moins 2
+    # segments » même masqué et la 1re ouverture de l'onglet IA échouait
+    # (retour user : il fallait passer par un autre onglet).
     model_seg = ft.CupertinoSlidingSegmentedButton(
         selected_index=(_seg_models.index(ai_model_dropdown.value)
                         if ai_model_dropdown.value in _seg_models else 0),
         controls=_seg_texts, thumb_color=BLUE, width=180,
-        on_change=_on_model_seg, visible=len(_seg_models) > 1)
+        on_change=_on_model_seg) if len(_seg_models) > 1 else ft.Container()
     ai_model_dropdown.visible = False
     if (ai_model_dropdown.value or "").startswith("muse"):
         ai_model_dropdown.value = _seg_models[0]
@@ -777,7 +780,7 @@ def build(ui):
     image_view.controls.insert(1, image_settings)
     # Même hauteur d'en-tête des deux côtés (retour user).
     claude_view.controls.insert(1, ft.Container(
-        height=CONSTANTS.HUB_TOOLBAR_H + 4, bgcolor=BACKGROUND))
+        height=CONSTANTS.HUB_TOOLBAR_H + 12, bgcolor=BACKGROUND))
     # 2e ligne de réglages sur toute la largeur, comme la barre.
     image_view.horizontal_alignment = ft.CrossAxisAlignment.STRETCH
     ia_surface = ft.Row([
