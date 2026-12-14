@@ -279,6 +279,13 @@ def _generate_b64(
                                             or img.mode == "CMYK"):
                 img = _image_ops.convert_to_srgb(img, icc_profile)
         with img:
+            # Transparence (détourage) : sur gris neutre, sinon convert
+            # réaffichait la photo cachée sous l'alpha (retour user).
+            # ccm=2 : régénère les vignettes faites avant.
+            if "A" in img.getbands() or "transparency" in img.info:
+                rgba = img.convert("RGBA")
+                img = _PILImage.new("RGB", rgba.size, (128, 128, 128))
+                img.paste(rgba, mask=rgba.getchannel("A"))
             if grayscale:
                 img = img.convert("L").convert("RGB")
             else:
@@ -354,7 +361,7 @@ def get_or_generate(
                     row = conn.execute(
                         "SELECT b64, size_bytes FROM thumbs"
                         " WHERE filename=? AND size_px=? AND grayscale=?"
-                        " AND ccm=1",
+                        " AND ccm=2",
                         (filename, size_px, grayscale_int),
                     ).fetchone()
                 finally:
@@ -388,7 +395,7 @@ def get_or_generate(
                         conn.execute(
                             "INSERT OR REPLACE INTO thumbs"
                             "(filename, size_px, grayscale, mtime, mtime_ns, size_bytes, ctime_ns, ccm, b64)"
-                            " VALUES(?,?,?,?,?,?,?,1,?)",
+                            " VALUES(?,?,?,?,?,?,?,2,?)",
                             (filename, size_px, grayscale_int, mtime, mtime_ns, size_bytes, ctime_ns, b64),
                         )
                         conn.commit()
