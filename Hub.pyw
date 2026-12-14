@@ -8928,8 +8928,12 @@ def main(page: ft.Page):
         order_switch = ft.Switch(
             label="Ordre alphanumérique", value=True,
             active_color=BLUE, on_change=lambda e: _do_preview())
+        labels_switch = ft.Switch(
+            label="Noms sous les photos", value=False,
+            active_color=BLUE, on_change=lambda e: _do_preview())
         max_per_sheet_section = ft.Column(
-            [max_per_sheet_btn, repeat_switch, order_switch], spacing=6,
+            [max_per_sheet_btn, repeat_switch, order_switch, labels_switch],
+            spacing=6,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER)
         max_per_sheet_section.visible = False
 
@@ -9286,7 +9290,8 @@ def main(page: ft.Page):
                     grid_fit["value"], load_thumb, log=lambda msg: None,
                     auto_rotate=grid_auto_rotate["value"],
                     slots=max_per_sheet, dpi=dpi * scale,
-                    size_of=_preview_size_of(dpi * scale))
+                    size_of=_preview_size_of(dpi * scale),
+                    labels=labels_switch.value)
             else:
                 canvas, _ = montage_mod.render_montage(
                     photo_paths, prev_w, prev_h, size_slider.value,
@@ -9374,6 +9379,7 @@ def main(page: ft.Page):
                 "COLLAGE_GRID_PSD": "1" if grid_psd["value"] else "0",
                 "COLLAGE_GRID_REPEAT": "1" if repeat_switch.value else "0",
                 "COLLAGE_GRID_ORDER": "1" if order_switch.value else "0",
+                "COLLAGE_GRID_LABELS": "1" if labels_switch.value else "0",
                 "COLLAGE_SIZE_VARIATION": str(size_slider.value),
                 "COLLAGE_ROTATION_VARIATION": str(rotation_slider.value),
                 # Même tirage que l'aperçu affiché en dernier (si généré) :

@@ -390,7 +390,7 @@ def render_grid_montage(photo_keys, canvas_w, canvas_h, margin_px, gap_px,
                         fit_mode, load_source,
                         log=lambda msg: print(msg, flush=True),
                         auto_rotate=True, slots=None, psd_layers=None,
-                        dpi=CONSTANTS.DPI, size_of=None):
+                        dpi=CONSTANTS.DPI, size_of=None, labels=False):
     """Place chaque photo dans une grille auto-calculée (compute_grid_layout)
     sur fond blanc plein — prêt à imprimer directement, pas de calque PSD.
     `fit_mode` "cover" remplit chaque case (recadre, cf. fit_and_rotate) ;
@@ -426,6 +426,15 @@ def render_grid_montage(photo_keys, canvas_w, canvas_h, margin_px, gap_px,
                                     margin_px, gap_px)
     canvas = Image.new("RGB", (canvas_w, canvas_h), (255, 255, 255))
     total = len(photo_keys)
+    # Planche contact (retour user) : nom du fichier sous chaque photo,
+    # bande prise sur le bas de la case. Corps ~2,5 mm.
+    label_h = 0
+    if labels:
+        from PIL import ImageDraw, ImageFont
+        font_px = max(8, round(2.5 / 25.4 * dpi))
+        label_h = round(font_px * 1.5)
+        font = ImageFont.load_default(size=font_px)
+        draw = ImageDraw.Draw(canvas)
     for index, (key, (x, y, w, h)) in enumerate(zip(photo_keys, cells),
                                                 start=1):
         log(f"{index} / {total} — {key}")
@@ -436,7 +445,15 @@ def render_grid_montage(photo_keys, canvas_w, canvas_h, margin_px, gap_px,
             continue
         if source is None:
             continue
-        box_w, box_h = max(1, round(w)), max(1, round(h))
+        box_w, box_h = max(1, round(w)), max(1, round(h) - label_h)
+        if label_h:
+            name = os.path.basename(str(key))
+            while (len(name) > 4
+                   and draw.textlength(name, font=font) > box_w):
+                name = name[:-5] + "…"
+            draw.text((round(x) + box_w / 2, round(y) + box_h
+                       + label_h / 2), name, fill=(0, 0, 0), font=font,
+                      anchor="mm")
         if auto_rotate and (source.width < source.height) != (box_w < box_h):
             source = source.transpose(Image.Transpose.ROTATE_90)
         if fit_mode == "actual":
@@ -890,7 +907,8 @@ def main():
             canvas = render_grid_montage(
                 sheet_photos, canvas_w, canvas_h, margin_px, gap_px,
                 grid_fit, load_source, auto_rotate=auto_rotate,
-                slots=max_per_sheet, psd_layers=layers, dpi=dpi)
+                slots=max_per_sheet, psd_layers=layers, dpi=dpi,
+                labels=os.environ.get("COLLAGE_GRID_LABELS") == "1")
             suffix = "" if len(sheets) == 1 else f" {i}"
             # PSD à la place du JPG ; JPG en secours si pytoshop absent.
             if want_psd and write_psd_file(
