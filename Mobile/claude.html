@@ -2171,13 +2171,35 @@ function nova(b) {
     [{scale: "0 1", opacity: 1}, {scale: "1 1", opacity: 1, offset: .45},
      {scale: "1.2 .2", opacity: 0}], {duration: 800,
       easing: "cubic-bezier(.2, .8, .2, 1)"});
-  // 3. gros battement : deux ondes qui traversent tout l'écran
-  for (const [w, d] of [[3, 0], [1.5, 180]])
-    fx({width: D + "px", height: D + "px", borderRadius: "50%",
-        border: w + "px solid #8FD4FF",
-        boxShadow: "0 0 30px #5AB8FF, inset 0 0 30px #5AB8FF"},
-      [{scale: 0, opacity: 1}, {scale: 1, opacity: 0}],
-      {duration: 1100, delay: 120 + d, easing: "cubic-bezier(.1, .6, .3, 1)"});
+  // 3. gros battement : la grille de points de l'interface, à l'échelle
+  //    de l'écran ; deux ondes (lub-dub) allument les points en passant.
+  const cv = document.body.appendChild(el("canvas", {className: "nova"}));
+  const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  Object.assign(cv.style, {left: "50%", top: "50%", width: W + "px",
+    height: H + "px"});
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const t0 = performance.now() + 120, T = 1300, S = 22, M = D / 2;
+  (function frame(now) {
+    const t = (now - t0) / T;
+    g.clearRect(0, 0, W, H);
+    if (t >= 1) return cv.remove();
+    if (t > 0) for (let px = S / 2; px < W; px += S)
+      for (let py = S / 2; py < H; py += S) {
+        const d = Math.hypot(px - x, py - y);
+        let k = 0;
+        for (const [o, a] of [[0, 1], [.22, .65]]) {  // lub, dub
+          const R = M * Math.max(0, t - o) ** .7;
+          k += a * Math.exp(-(((d - R) / 46) ** 2));
+        }
+        k *= 1 - t;
+        if (k < .03) continue;
+        g.fillStyle = `rgba(${150 + 105 * k | 0}, ${220 + 35 * k | 0},`
+          + ` 255, ${Math.min(1, k)})`;
+        g.beginPath(); g.arc(px, py, 1 + 2.2 * k, 0, 7); g.fill();
+      }
+    requestAnimationFrame(frame);
+  })(performance.now());
   // 4. l'encart se définit : ligne au centre puis ouverture en hauteur
   b.animate([{clipPath: "inset(50% 50% 50% 50% round 10px)"},
     {clipPath: "inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round 10px)",
