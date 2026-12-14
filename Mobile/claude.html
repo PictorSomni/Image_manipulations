@@ -803,7 +803,13 @@ html.cine #busy .dots b { background: #eaf8ff;
   box-shadow: 0 0 8px rgba(215, 242, 255, .8); }
 /* Le fil passe SOUS les barres pour que leur flou se voie */
 html.cine main { margin: -44px 0; padding-top: 56px;
-  padding-bottom: 56px; }
+  padding-bottom: 130px;
+  /* Fondu haut/bas sous les lueurs ; le bas du fil remonte (padding)
+     pour que la dernière ligne se lise hors du halo (retour user). */
+  -webkit-mask-image: linear-gradient(transparent, #000 90px,
+    #000 calc(100% - 110px), transparent);
+  mask-image: linear-gradient(transparent, #000 90px,
+    #000 calc(100% - 110px), transparent); }
 html.cine header, html.cine footer, html.cine nav {
   background: rgba(12, 16, 26, .45); }
 /* Taches de lumière : donnent quelque chose à flouter */
