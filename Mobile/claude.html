@@ -2160,9 +2160,9 @@ function nova(b) {
   // L'encart se « déplie » en CSS (max-height/padding) : on coupe cette
   // transition pour qu'il ait tout de suite sa taille finale (caché par le
   // clip-path), sinon il pousse vers le bas pendant l'animation.
-  b.style.transition = "none";
+  b.style.setProperty("transition", "none", "important");  // CSS !important
   const R = b.getBoundingClientRect();
-  setTimeout(() => { b.style.transition = ""; }, 2500);
+  setTimeout(() => b.style.removeProperty("transition"), 2500);
   // ponytail: centre de l'encart (la mesure des ronds tombait trop bas
   // pendant que l'encart s'installe).
   const Wb = R.width, Hb = R.height, cx = Wb / 2, cy = Hb / 2, K = cy;
@@ -2175,31 +2175,18 @@ function nova(b) {
   const glow = "0 0 8px 2px #fff, 0 0 24px 8px #8FD4FF,"
     + " 0 0 60px 20px #3A7BFF99";
   const at = {left: cx + "px", top: cy + "px", translate: "-50% -50%"};
-  // 1-3. point, étoile, écrasement (0 → 450 ms)
-  const hb = mk({...at, width: "4px", height: "4px", borderRadius: "4px",
-    background: "#fff", boxShadow: glow});
-  const vb = mk({...at, width: "4px", height: "4px", borderRadius: "4px",
-    background: "#fff", boxShadow: glow});
-  run(hb, [{width: "0px"}, {width: "4px", offset: .3},
-    {width: "60px", offset: .65}, {width: "24px", height: "6px"}], 450);
-  run(vb, [{height: "0px"}, {height: "4px", offset: .3},
-    {height: "60px", offset: .65}, {height: "0px"}], 450);
-  [hb, vb].forEach(e => run(e, [{opacity: 1}, {opacity: 0}], 80,
-    {delay: 440}));
-  // 4-6. le rectangle lui-même, minuscule au centre : il s'élargit
-  //      (trait plat lumineux), puis grandit en hauteur, centré.
   // Un seul objet : l'encart réel est découpé exactement comme le cadre
   // lumineux (mêmes instants, mêmes tailles) ; le cadre n'apporte que le
   // contour + halo. Le contenu (ronds, grille, texte) n'arrive qu'à la fin.
-  const F = [[0, 24, 6], [.35, Wb, 6], [.42, Wb, 6], [.75, Wb, Hb],
-    [1, Wb, Hb]], T = 1400, D0 = 440;
-  const fr = mk({...at, borderRadius: "10px", border: "2px solid #E6F6FF",
+  // point 1×1 → largeur max (centré) → courte pause → hauteur (centrée)
+  const F = [[0, 1, 1], [.08, 1, 1], [.4, Wb, 1], [.5, Wb, 1],
+    [.75, Wb, Hb], [1, Wb, Hb]], T = 1500, D0 = 0;
+  const fr = mk({...at, borderRadius: "10px", border: "1px solid #F4FBFF",
     boxSizing: "border-box", boxShadow: glow});
   run(fr, F.map(([o, w, h]) => ({offset: o, width: w + "px",
     height: h + "px", opacity: o < 1 ? 1 : 0})), T,
     {delay: D0, easing: "linear"});
-  b.animate([{clipPath: "inset(50% 50% round 10px)", offset: 0},
-    ...F.map(([o, w, h]) => ({offset: (D0 + o * T) / (D0 + T),
+  b.animate([...F.map(([o, w, h]) => ({offset: (D0 + o * T) / (D0 + T),
       clipPath: `inset(${(Hb - h) / 2}px ${(Wb - w) / 2}px round 10px)`}))],
     {duration: D0 + T, fill: "backwards", easing: "linear"});
   for (const k of b.children)
@@ -2216,7 +2203,7 @@ function nova(b) {
           + `${Math.sin(a) * d * .5}px)`},
        {scale: .3, opacity: 0, translate: `calc(-50% + ${Math.cos(a) * d
           * 1.4}px) calc(-50% + ${Math.sin(a) * d * .7}px)`}],
-      700 + Math.random() * 300, {delay: 1500 + Math.random() * 150,
+      700 + Math.random() * 300, {delay: 1150 + Math.random() * 150,
         easing: "ease-out"});
   }
   for (let n = 0; n < 22; n++)
@@ -2225,7 +2212,7 @@ function nova(b) {
         width: "3px", height: "3px", borderRadius: "50%",
         background: "#CFF4FF", boxShadow: "0 0 6px #8FD4FF"}),
       [{opacity: 0}, {opacity: 1, offset: .3}, {opacity: 0}],
-      600 + Math.random() * 500, {delay: 1450 + Math.random() * 500});
+      600 + Math.random() * 500, {delay: 1100 + Math.random() * 500});
   // 8. calme : le calque disparaît, l'encart garde ses animations
   const end = performance.now() + 3000;
   (function follow(now) {
