@@ -1934,7 +1934,7 @@ async function getFile(n, b) {
           const dy = Math.max(r.top - py, 0, py - r.bottom);
           const dd = Math.hypot(dx, dy);
           // faisceaux verticaux : s'étirent haut/bas, serrés sur les côtés
-          if (dd > 0 && dd < 160) k = bk * Math.exp(-Math.pow(dx / 30, 1.3)
+          if (dd > 0) k = bk * Math.exp(-Math.pow(dx / 30, 1.3)
             - Math.pow(dy / 70, 1.2));
         }
         if (!k) continue;
