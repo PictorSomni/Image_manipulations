@@ -2267,8 +2267,8 @@ function nova(b) {
     Object.assign(e.style, {position: "absolute"}, css); return e; };
   const run = (e, kf, d, o) => e.animate(kf, {duration: d, fill: "both",
     easing: "cubic-bezier(.3, 0, .2, 1)", ...o});
-  const glow = "0 0 8px 2px #fff, 0 0 24px 8px #8FD4FF,"
-    + " 0 0 60px 20px #3A7BFF99";
+  // Halo/contour discrets, proches de l'encart une fois installé.
+  const glow = "0 0 10px rgba(143, 212, 255, .35)";
   const at = {left: cx + "px", top: cy + "px", translate: "-50% -50%"};
   // Un seul objet : l'encart réel est découpé exactement comme le cadre
   // lumineux (mêmes instants, mêmes tailles) ; le cadre n'apporte que le
@@ -2276,7 +2276,8 @@ function nova(b) {
   // point 1×1 → largeur max (centré) → courte pause → hauteur (centrée)
   const F = [[0, 1, 1], [.08, 1, 1], [.4, Wb, 1], [.5, Wb, 1],
     [.75, Wb, Hb], [1, Wb, Hb]], T = 850, D0 = 0;
-  const fr = mk({...at, borderRadius: "10px", border: "1px solid #F4FBFF",
+  const fr = mk({...at, borderRadius: "10px",
+    border: "1px solid rgba(196, 236, 255, .55)",
     boxSizing: "border-box", boxShadow: glow});
   run(fr, F.map(([o, w, h]) => ({offset: o, width: w + "px",
     height: h + "px", opacity: o < 1 ? 1 : 0})), T,
