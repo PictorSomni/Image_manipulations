@@ -1236,6 +1236,11 @@ body.rails #pv { margin-inline: 104px; }
   white-space: normal; line-height: 1.2; }
 #pvb h4 { margin: 8px 0 0; color: #8FD4FF; font-size: 13px;
   text-transform: uppercase; letter-spacing: .08em; }
+/* Tablette : Retour dans le rail gauche, Claude remplace Fermer. */
+body.rails .pbar .nav:not(#_):is([onclick*="close"], [onclick*="hide"]),
+body.rails #pv .pbar > .k-vio { display: none; }
+.rail .railback { margin-top: 18px; }
+body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 </style>
 <script>
 (() => {
@@ -1725,7 +1730,12 @@ async function getFile(n, b) {
     document.body.append(a); };
   const t = [...document.querySelectorAll("#tools button")];
   const by = f => t.find(b => (b.getAttribute("onclick") || "").includes(f));
-  side("l", [$("filesBtn"), $("newsBtn")]);
+  // Claude = la conversation : ferme tout panneau (onglet d'accueil).
+  const c = document.createElement("button"); c.className = "k-blue";
+  c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
+  c.onclick = () => home();
+  side("l", [c, $("filesBtn"), $("newsBtn"), $("pvback")]);
+  $("pvback").classList.add("railback");
   const o = document.createElement("button"); o.className = "k-vio";
   o.innerHTML = '<span class="ms">tune</span><b>Options</b>';
   o.onclick = () => options();  // défini dans le script suivant
@@ -1747,7 +1757,9 @@ function popen(title, ...kids) {
   $("pvb").scrollTop = 0; $("pv").classList.remove("hide");
   if (!$("fv").classList.contains("hide")) {
     $("fv").classList.add("hide"); fpick(false); } }
+function home() { pclose(); $("fv").classList.add("hide"); fpick(false); }
 function pclose() { $("pv").classList.add("hide");
+  $("pvback").style.visibility = "hidden";
   // Options : les boutons empruntés retournent dans le tiroir.
   for (const b of $("pvb").querySelectorAll("[data-home]"))
     document.getElementById(b.dataset.home).append(b); }
