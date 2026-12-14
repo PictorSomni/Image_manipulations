@@ -629,11 +629,7 @@ function busy(t) {
   b.classList.toggle("hide", !t);
   // Entrée : l'encart se déplie puis monte en douceur (pas de pop).
   if (t && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    b.animate([{opacity: 0, scale: ".85", translate: "0 40px",
-      filter: "brightness(1.8)"},
-      {opacity: 1, scale: "1", translate: "0 0", filter: "none"}],
-      {duration: 1100, delay: 150, fill: "backwards",
-       easing: "cubic-bezier(.25, .7, .3, 1)"});
+    nova(b);
   const end = performance.now() + 380;
   (function f() {
     if (stick) log.scrollTop = log.scrollHeight;
@@ -1381,6 +1377,8 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 .calnav b { flex: 1; text-align: center; font-size: 18px; color: #f2fbff;
   text-transform: capitalize; }
 .calnav button { width: 44px; height: 44px; border-radius: 10px; }
+.nova { position: fixed; z-index: 90; pointer-events: none;
+  translate: -50% -50%; mix-blend-mode: screen; }
 </style>
 <script>
 (() => {
@@ -2147,6 +2145,46 @@ function drawAgenda() {
   popen("Agenda", nav, grid,
     next.length ? el("h4", {textContent: "À venir"}) : null,
     ...next.slice(0, 8));
+}
+</script>
+<script>
+// Arrivée « supernova Tron » de l'encart de réflexion : flash au centre,
+// onde qui balaie l'écran, puis l'encart se trace (clip-path, jamais
+// d'opacité sur le fil : pièges Safari). Ensuite ses animations habituelles.
+function nova(b) {
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2,
+    y = r.top + r.height / 2, D = Math.hypot(innerWidth, innerHeight) * 2;
+  const fx = (css, kf, o) => {
+    const e = document.body.appendChild(el("div", {className: "nova"}));
+    Object.assign(e.style, {left: x + "px", top: y + "px"}, css);
+    e.animate(kf, {fill: "both", ...o}).finished.then(() => e.remove());
+  };
+  // 1. noyau : éclair blanc-bleu
+  fx({width: "60px", height: "60px", borderRadius: "50%",
+      background: "radial-gradient(#fff, #9FE6FF 30%, #3AA8FF00 70%)"},
+    [{scale: 0, opacity: 1}, {scale: 3, opacity: 1, offset: .3},
+     {scale: 5, opacity: 0}], {duration: 700, easing: "ease-out"});
+  // 2. trait horizontal (flare Tron)
+  fx({width: "100vw", height: "2px", background:
+      "linear-gradient(90deg, #0000, #CFF4FF, #fff, #CFF4FF, #0000)",
+      boxShadow: "0 0 18px #5AB8FF"},
+    [{scale: "0 1", opacity: 1}, {scale: "1 1", opacity: 1, offset: .45},
+     {scale: "1.2 .2", opacity: 0}], {duration: 800,
+      easing: "cubic-bezier(.2, .8, .2, 1)"});
+  // 3. gros battement : deux ondes qui traversent tout l'écran
+  for (const [w, d] of [[3, 0], [1.5, 180]])
+    fx({width: D + "px", height: D + "px", borderRadius: "50%",
+        border: w + "px solid #8FD4FF",
+        boxShadow: "0 0 30px #5AB8FF, inset 0 0 30px #5AB8FF"},
+      [{scale: 0, opacity: 1}, {scale: 1, opacity: 0}],
+      {duration: 1100, delay: 120 + d, easing: "cubic-bezier(.1, .6, .3, 1)"});
+  // 4. l'encart se définit : ligne au centre puis ouverture en hauteur
+  b.animate([{clipPath: "inset(50% 50% 50% 50% round 10px)"},
+    {clipPath: "inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round 10px)",
+     offset: .45},
+    {clipPath: "inset(0 0 0 0 round 10px)"}],
+    {duration: 900, delay: 350, fill: "backwards",
+     easing: "cubic-bezier(.5, 0, .2, 1)"});
 }
 </script>
 </body>
