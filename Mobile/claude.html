@@ -2220,7 +2220,7 @@ function nova(b) {
   // contour + halo. Le contenu (ronds, grille, texte) n'arrive qu'à la fin.
   // point 1×1 → largeur max (centré) → courte pause → hauteur (centrée)
   const F = [[0, 1, 1], [.08, 1, 1], [.4, Wb, 1], [.5, Wb, 1],
-    [.75, Wb, Hb], [1, Wb, Hb]], T = 1000, D0 = 0;
+    [.75, Wb, Hb], [1, Wb, Hb]], T = 720, D0 = 0;
   const fr = mk({...at, borderRadius: "10px", border: "1px solid #F4FBFF",
     boxSizing: "border-box", boxShadow: glow});
   run(fr, F.map(([o, w, h]) => ({offset: o, width: w + "px",
@@ -2243,7 +2243,7 @@ function nova(b) {
           + `${Math.sin(a) * d * .5}px)`},
        {scale: .3, opacity: 0, translate: `calc(-50% + ${Math.cos(a) * d
           * 1.4}px) calc(-50% + ${Math.sin(a) * d * .7}px)`}],
-      700 + Math.random() * 300, {delay: 750 + Math.random() * 120,
+      700 + Math.random() * 300, {delay: 540 + Math.random() * 90,
         easing: "ease-out"});
   }
   for (let n = 0; n < 22; n++)
@@ -2252,7 +2252,7 @@ function nova(b) {
         width: "3px", height: "3px", borderRadius: "50%",
         background: "#CFF4FF", boxShadow: "0 0 6px #8FD4FF"}),
       [{opacity: 0}, {opacity: 1, offset: .3}, {opacity: 0}],
-      600 + Math.random() * 500, {delay: 700 + Math.random() * 400});
+      600 + Math.random() * 500, {delay: 500 + Math.random() * 300});
   // 8. calme : le calque disparaît, l'encart garde ses animations
   const end = performance.now() + 3000;
   (function follow(now) {
@@ -2267,31 +2267,12 @@ function nova(b) {
 // se referme vers le centre (trait lumineux), courte pause, la largeur se
 // referme en point, qui s'éteint. Renvoie l'animation de l'encart.
 function novaOut(b) {
-  const R = b.getBoundingClientRect(), Wb = R.width, Hb = R.height;
-  const L = document.body.appendChild(el("div", {className: "novaL"}));
-  Object.assign(L.style, {width: Wb + "px", height: Hb + "px",
-    left: R.left + "px", top: R.top + "px"});
-  const fr = L.appendChild(el("div"));
-  Object.assign(fr.style, {position: "absolute", left: Wb / 2 + "px",
-    top: Hb / 2 + "px", translate: "-50% -50%", borderRadius: "10px",
-    border: "1px solid #F4FBFF", boxSizing: "border-box",
-    boxShadow: "0 0 8px 2px #fff, 0 0 24px 8px #8FD4FF,"
-      + " 0 0 60px 20px #3A7BFF99"});
-  const F = [[0, Wb, Hb, 0], [.2, Wb, Hb, 1], [.45, Wb, 1, 1],
-    [.55, Wb, 1, 1], [.88, 1, 1, 1], [1, 1, 1, 0]], T = 900;
-  fr.animate(F.map(([o, w, h, a]) => ({offset: o, width: w + "px",
-    height: h + "px", opacity: a})), {duration: T, fill: "both"})
-    .finished.then(() => L.remove(), () => L.remove());
-  for (const k of b.children)
-    k.animate([{opacity: 1}, {opacity: 0, offset: .2}, {opacity: 0}],
-      {duration: T, fill: "forwards"});
-  const a = b.animate(F.map(([o, w, h]) => ({offset: o,
-    clipPath: `inset(${(Hb - h) / 2}px ${(Wb - w) / 2}px round 10px)`})),
-    {duration: T});
-  a.finished.then(() => { for (const k of b.children)
-    k.getAnimations().forEach(x => x.cancel()); }, () => {
-    L.remove(); for (const k of b.children)
-      k.getAnimations().forEach(x => x.cancel()); });
+  // Sortie discrète : pas de cadre ni de flash (l'œil doit monter vers la
+  // réponse) ; l'encart s'éteint et se replie doucement.
+  const a = b.animate([{opacity: 1, maxHeight: b.offsetHeight + "px"},
+    {opacity: 0, offset: .6}, {opacity: 0, maxHeight: "0px",
+      paddingTop: "0px", paddingBottom: "0px"}],
+    {duration: 420, easing: "ease-in"});
   return a;
 }
 </script>
