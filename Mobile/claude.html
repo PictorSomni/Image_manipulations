@@ -998,6 +998,18 @@ html.cine #busy span { color: #BFE6FF;
   -webkit-mask-composite: xor; mask-composite: exclude;
   }
 #busy::before { padding: 1px; }
+/* Bouton phare (ex. + de l'agenda) : même laser + halo bleu */
+.lz { position: relative; margin-left: auto; box-shadow: 0 0 14px
+  rgba(90, 184, 255, .55), inset 0 0 10px rgba(90, 184, 255, .25); }
+.lz::before { content: ""; position: absolute; inset: 0; padding: 1px;
+  border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle var(--lr, 30px) at var(--lx, 0)
+      var(--ly, 0), #fff, #c4ecff 45%, transparent),
+    radial-gradient(circle var(--lr, 30px) at var(--lx2, 0) var(--ly2, 0),
+      #fff, #c4ecff 45%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; }
 @keyframes laser { to { --la: 360deg; } }
 
 #busy { overflow: hidden; }
@@ -1564,7 +1576,7 @@ button.spin .ms { animation: spin 1s linear infinite; }
     if ((d -= h) < w) return [w - d, h];
     return [0, h - (d - w)];
   };
-  const SEL = "#busy, #sheet .seg button.on, #fdel";
+  const SEL = "#busy, #sheet .seg button.on, #fdel, .lz";
   (function f(t) {
     requestAnimationFrame(f);
     const els = [...document.querySelectorAll(SEL)];
@@ -2190,7 +2202,7 @@ function daySheet(s) {
       el("h3", {}, fdate(s), ib("close", close)),
       ...evs.map(e => evRow(e, null, () => daySheet(s))),
       el("div", {className: "padd"}, txt, hr, rep,
-        el("button", {className: "k-blue", onclick: add},
+        el("button", {className: "k-blue lz", onclick: add},
           el("span", {className: "ms", textContent: "add"})))));
   document.body.append(sh);
   if (!evs.length && matchMedia("(hover: hover)").matches) txt.focus();
