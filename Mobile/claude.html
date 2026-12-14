@@ -1197,8 +1197,11 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
 body:has(#pv:not(.hide)) :is(main, header, footer, nav, #busy) {
   visibility: hidden; }
 #pvt { flex: 1; font-size: 20px; align-self: center; color: #f2fbff; }
-#pvb { flex: 1; overflow-y: auto; display: flex; flex-direction: column;
-  gap: 10px; }
+#pvb { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex;
+  flex-direction: column; gap: 10px; min-width: 0;
+  touch-action: pan-y; overscroll-behavior: contain; }
+#pv { overflow: hidden; }
+#pvb * { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 body.rails #pv { margin-inline: 104px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chips button { padding: 8px 14px; border-radius: 10px; font-size: 14px; }
