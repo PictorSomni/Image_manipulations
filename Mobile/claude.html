@@ -1273,6 +1273,8 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
 .rail.l button { rotate: y 22deg; transform-origin: left; }
 .rail.r button { rotate: y -22deg; transform-origin: right; }
 .rail button:is(:hover, :active) { rotate: y 0deg; scale: 1.06; }
+/* Accueil (conversation) : l'icône Claude reste à plat, dès l'arrivée. */
+body:not(:has(#pv:not(.hide), #fv:not(.hide))) #railHome { rotate: y 0deg; }
 @keyframes railIn { 0% { opacity: 0; translate: var(--from) 0;
     rotate: y 0deg; }
   /* Arrivée puis rotation enchaînées, même courbe sur chaque moitié. */
@@ -1991,7 +1993,7 @@ async function getFile(n, b) {
   // Claude = la conversation : ferme tout panneau (onglet d'accueil).
   const c = document.createElement("button"); c.className = "k-blue";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
-  c.onclick = () => home();
+  c.onclick = () => home(); c.id = "railHome";
   side("l", [c, $("filesBtn"), $("newsBtn"), $("noteBtn")]);
   side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
   $("pvback").classList.add("railback");
