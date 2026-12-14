@@ -369,9 +369,12 @@ function stack() {
     [{translate: "0 -100vh"}, {translate: "0 0"}],
     {duration: 800, delay: wait + k * 90, fill: "backwards", easing: ease}));
   h.style.visibility = "";
+  const hd = wait + Math.max(0, ms.length - 3) * 90;  // chevauche la fin
   h.animate([{translate: "0 -120%"}, {translate: "0 0"}],
-    {duration: 800, delay: wait + ms.length * 90 + 300, fill: "backwards",
-     easing: ease});
+    {duration: 800, delay: hd, fill: "backwards", easing: ease});
+  // Rails juste derrière la barre du haut (délai relatif au chargement).
+  document.body.style.setProperty("--t0",
+    Math.round(performance.now() - opening.t0 + hd + 200) + "ms");
 }
 
 function show(on) {
@@ -1220,7 +1223,7 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
      dupliquée par icône avec un petit délai. Accélère jusqu à la butée
      (chaque segment), arrêt sec. */
   animation: railIn .45s cubic-bezier(.6, 0, 1, 1) backwards;
-  animation-delay: calc(var(--i) * 150ms + 2000ms); }
+  animation-delay: calc(var(--i) * 150ms + var(--t0, 2000ms)); }
 /* Retour apparaît à la demande : pas d'attente de démarrage. */
 .rail.top button { animation-delay: 0s; }
 .rail button .ms { font-size: 26px; }
