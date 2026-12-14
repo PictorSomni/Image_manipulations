@@ -1805,8 +1805,11 @@ async function getFile(n, b) {
   // large et très bas, étiré en hauteur = lisse, sans crénelage.
   const NF = Math.round(53 * S), FIB = Array.from({length: NF}, () => Math.pow(R(), 1.8));
   const FS = FIB.map(() => [R() * 1.2 + .3, R() * 6.3]);
-  const PAL = [[46, 26, 112], [88, 44, 150], [120, 52, 176],
-    [100, 46, 160], [70, 40, 140], [116, 70, 190], [58, 34, 128]];
+  // Couleurs de la flamme de Charles (ia_20261215_005455_1.png) :
+  // bleu-violet, violet, magenta, rose, une touche de corail.
+  const PAL = [[58, 24, 120], [104, 64, 220], [150, 70, 210],
+    [196, 74, 190], [226, 86, 160], [236, 98, 128], [160, 60, 200],
+    [84, 44, 170]];
   const pal = k => {
     k = (k % 1 + 1) % 1 * PAL.length;
     const i = k | 0, f = k - i, a = PAL[i], b = PAL[(i + 1) % PAL.length];
@@ -1882,8 +1885,8 @@ async function getFile(n, b) {
         const o = (y * W2 + x) * 4, k = Math.exp(-Math.pow((H2 - 1 - y)
           * 2 / 16, 1.2));  // bas et serré, comme l'encart
         // violet clair de base, franges RVB sur les fibres vives
-        d2[o] = Math.min(255, 196 + 60 * fr * k);
-        d2[o + 1] = Math.min(255, 168 + 40 * fg * k);
+        d2[o] = Math.min(255, 236 + 40 * fr * k);
+        d2[o + 1] = Math.min(255, 150 + 50 * fg * k);
         d2[o + 2] = Math.min(255, 255);
         d2[o + 3] = Math.min(200, 255 * k * .8 * e);
       }
