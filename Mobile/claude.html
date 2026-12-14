@@ -299,7 +299,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <button class="k-vio nav" onclick="pclose()"><span class="ms">close</span>
     <b>Fermer</b></button></div>
   <div id="pvb"></div></div>
-<main class="hide" id="log"></main>
+<main class="hide wait" id="log"></main>
 <div id="busy" class="hide"><canvas id="neur"></canvas><div class="bar"><i></i></div><div class="dots"><b></b><b></b><b></b></div><span></span></div>
 <footer class="hide">
   <input id="files" type="file" multiple class="hide">
@@ -342,10 +342,13 @@ document.addEventListener("visibilitychange", () => {
 function opening() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const c of document.querySelectorAll("#prism, #aur2, #aur3"))
-    c.animate([{opacity: 0, filter: "brightness(1)"},
-      {opacity: 1, filter: "brightness(2.6)", offset: .18},
-      {opacity: 1, filter: "brightness(1)"}],
-      {duration: 1400, easing: "ease-out"});
+    // Supernova : explosion quasi instantanée (0,2 s), longue retombée.
+    c.animate([{opacity: 0, filter: "brightness(1)", scale: .96,
+        easing: "cubic-bezier(.7, 0, 1, 1)"},
+      {opacity: 1, filter: "brightness(4)", scale: 1.06, offset: .08,
+        easing: "cubic-bezier(0, .55, .25, 1)"},
+      {opacity: 1, filter: "brightness(1)", scale: 1}],
+      {duration: 2600, fill: "backwards"});
   document.querySelector("header").animate(
     [{translate: "0 -120%", opacity: 0}, {translate: "0 0", opacity: 1}],
     {duration: 900, delay: 150, fill: "backwards",
@@ -449,6 +452,9 @@ async function poll() {
 function intro() {
   if (intro.done || !$("log").querySelector(".m, pre")) return;
   intro.done = true;
+  // Messages masqués jusqu'ici (.wait) : sinon ils s'affichent, puis
+  // disparaissent au départ du fondu.
+  requestAnimationFrame(() => $("log").classList.remove("wait"));
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   // Chaque message, pas <main> : Safari iPad ignore l'opacité animée d'un
   // conteneur défilant (d'où le « flou bref » sans fondu).
@@ -1280,6 +1286,7 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 /* Démarrage : aurores d'abord, la conversation monte en fondu (1 s),
    puis les rails arrivent (départ à 1,1 s). */
 /* (fondu joué une seule fois en JS, voir show()) */
+#log.wait > * { opacity: 0; }
 </style>
 <script>
 (() => {
