@@ -1807,17 +1807,15 @@ async function getFile(n, b) {
     // on ancre alors les aurores au bas de la zone visible.
     // La toile suit la zone visible, et les aurores partent du haut de
     // la barre de saisie (mesurée à l'écran).
-    const vv = visualViewport, kb = vv && vv.height < (c._h || innerHeight) - 80;
-    c.style.top = kb ? vv.offsetTop + "px" : "";
-    c.style.height = kb ? vv.height + "px" : "";
-    c.style.bottom = kb ? "auto" : "";
-    const fy = kb ? (ft.getBoundingClientRect().top - vv.offsetTop)
-      / vv.height : (ft.offsetTop - cr.top) / cr.height;
-    // Hauteur des aurores en pixels d'écran, pas en part de la toile
-    // (toile raccourcie par le clavier = aurores écrasées sinon).
-    // (innerHeight rétrécit aussi avec le clavier sur iOS : hauteur max.)
-    if (!kb) c._h = cr.height;  // hauteur mesurée sans clavier
-    const span = .17 * c._h / (kb ? vv.height : cr.height);
+    // Ancrage : haut réel de la barre de saisie (suit le clavier iOS).
+    // Hauteur en pixels fixes (part de la plus grande toile vue) : le
+    // clavier ne change ni l'étirement ni l'intensité.
+    // ponytail: pas de redimensionnement de toile, tout en rects.
+    c._h = Math.max(c._h || 0, cr.height);
+    // min : à l'ouverture la barre monte (translate), on ne la suit pas.
+    const fy = (Math.min(ft.getBoundingClientRect().top, ft.offsetTop)
+      - cr.top) / cr.height;
+    const span = .17 * c._h / cr.height;
     for (let x = 0; x < W; x++) {  // une fois par colonne
       const u = x / (W - 1), k = u * NF * .8 * S, uc = u * S % 1;  // fixe : rien ne glisse
       const col = pal(u * .55 + .06 * Math.sin(u * 4));
