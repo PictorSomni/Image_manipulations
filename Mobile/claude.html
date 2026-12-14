@@ -337,12 +337,28 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && session) show(true);
 });
 
+// Ouverture : noir, flash, les aurores s'allument et la barre du haut
+// descend se placer ; la conversation suit (intro()).
+function opening() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const c of document.querySelectorAll("#prism, #aur2, #aur3"))
+    c.animate([{opacity: 0, filter: "brightness(1)"},
+      {opacity: 1, filter: "brightness(2.6)", offset: .18},
+      {opacity: 1, filter: "brightness(1)"}],
+      {duration: 1400, easing: "ease-out"});
+  document.querySelector("header").animate(
+    [{translate: "0 -120%", opacity: 0}, {translate: "0 0", opacity: 1}],
+    {duration: 900, delay: 150, fill: "backwards",
+     easing: "cubic-bezier(.2, .8, .2, 1)"});
+}
+
 function show(on) {
   $("login").classList.toggle("hide", on);
   for (const el of document.querySelectorAll("header, main, footer"))
     el.classList.toggle("hide", !on);
   clearInterval(timer);
   if (on) { timer = setInterval(poll, 1500); poll(); }
+  if (on && !show.done) { show.done = true; opening(); }
 }
 
 async function login() {
@@ -431,12 +447,17 @@ async function poll() {
 // Ouverture : la conversation monte en fondu une seule fois, quand le
 // premier lot de messages est là (avant, le fondu passait sur du vide).
 function intro() {
-  if (intro.done || !$("log").childElementCount) return;
+  if (intro.done || !$("log").querySelector(".m, pre")) return;
   intro.done = true;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  $("log").animate([{opacity: 0, translate: "0 24px", filter: "blur(6px)"},
-    {opacity: 1, translate: "0 0", filter: "blur(0)"}],
-    {duration: 3000, easing: "cubic-bezier(.2, .7, .2, 1)"});
+  // Chaque message, pas <main> : Safari iPad ignore l'opacité animée d'un
+  // conteneur défilant (d'où le « flou bref » sans fondu).
+  const ms = [...$("log").children].slice(-30);
+  ms.forEach((m, k) => m.animate(
+    [{opacity: 0, translate: "0 24px", filter: "blur(6px)"},
+     {opacity: 1, translate: "0 0", filter: "blur(0)"}],
+    {duration: 3000, delay: k * 40, fill: "backwards",
+     easing: "cubic-bezier(.2, .7, .2, 1)"}));
 }
 
 let attached = [];
