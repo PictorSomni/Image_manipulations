@@ -37,6 +37,45 @@ OUTBOX = os.path.expanduser("~/partage/mobile")
 # Liens de partage : ~/partage/l/<jeton>/<nom>, servi en public par
 # file-share (Funnel :8443). Sans expiration : retiré à la main.
 SHARES = os.path.expanduser("~/.pictor_shares.json")
+# Tâches + agenda perso (Pictor Somni uniquement, jamais hub_sync).
+PERSO = os.path.expanduser("~/.pictor_perso.json")
+
+
+def _perso():
+    try:
+        with open(PERSO, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"tasks": [], "events": []}
+
+
+def _perso_save(d):
+    tmp = PERSO + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, PERSO)
+
+
+def _perso_due(now):
+    """Rappels échus : événement 15 min avant, tâche datée à l'heure.
+    Marqués « rem » pour ne partir qu'une fois."""
+    d, out = _perso(), []
+    for kind, lead in (("events", 900), ("tasks", 0)):
+        for it in d.get(kind, []):
+            if it.get("rem") or it.get("done") or not it.get("h") \
+                    or not it.get("d"):
+                continue
+            try:
+                at = time.mktime(time.strptime(it["d"] + " " + it["h"],
+                                               "%Y-%m-%d %H:%M"))
+            except ValueError:
+                continue
+            if at - lead <= now < at + 6 * 3600:
+                it["rem"] = True
+                out.append((kind, it))
+    if out:
+        _perso_save(d)
+    return out
 SHARE_URL = "https://pictorsomni.taild63b02.ts.net:8443/l/"
 
 
@@ -456,6 +495,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "mail": mail,
                                     "busy": _busy(pane), "upd": upd,
                                     "ask": _ask(pane)})
+        if path == "/perso":
+            return self._send(200, _perso())
         if path == "/job":
             return self._send(200, _job)
         if path in ("/news", "/article"):
@@ -547,6 +588,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"session": tok})
         if not self._session_ok():
             return self._send(401, {"error": "PIN"})
+        if self.path == "/perso":  # le client renvoie tout (1 seul user)
+            if not isinstance(data.get("tasks"), list) or \
+                    not isinstance(data.get("events"), list):
+                return self._send(400, {"error": "format"})
+            with _lock:
+                _perso_save({"tasks": data["tasks"],
+                             "events": data["events"]})
+            return self._send(200, {"ok": True})
         if self.path == "/subscribe":
             push.subscribe(data)
             push.send("Claude", "Notifications activées")
@@ -662,6 +711,11 @@ def _watch_loop():
                 jl = _jsonl()
                 pos = os.path.getsize(jl)
             ev, pos = _events(jl, pos)
+            with _lock:
+                due = _perso_due(time.time())
+            for kind, it in due:
+                push.send("Agenda · " + it["h"] if kind == "events"
+                          else "Rappel", it.get("t", "")[:200])
             if time.time() - _updates["at"] > 3 * 3600:
                 _check_updates()
             pane = _pane()
