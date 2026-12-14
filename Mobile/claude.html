@@ -1745,7 +1745,8 @@ function popen(title, ...kids) {
   $("pvx").replaceChildren(...(o.extra || []));
   $("pvt").textContent = title; $("pvb").replaceChildren(...kids);
   $("pvb").scrollTop = 0; $("pv").classList.remove("hide");
-  $("fv").classList.add("hide"); fpick(false); }
+  if (!$("fv").classList.contains("hide")) {
+    $("fv").classList.add("hide"); fpick(false); } }
 function pclose() { $("pv").classList.add("hide");
   // Options : les boutons empruntés retournent dans le tiroir.
   for (const b of $("pvb").querySelectorAll("[data-home]"))
