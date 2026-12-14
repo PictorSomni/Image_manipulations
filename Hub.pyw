@@ -10469,9 +10469,11 @@ def main(page: ft.Page):
         _open_folder_new_tab(paths)
 
     def _close_actions(event=None):
-        if actions_overlay in page.overlay:
-            page.overlay.remove(actions_overlay)
-        page.update()
+        # Caché plutôt que retiré : update du seul panneau, pas de la
+        # page entière (gros dossiers : ~1 s de diff par page.update).
+        if actions_overlay.visible:
+            actions_overlay.visible = False
+            actions_overlay.update()
         # Que le panneau se ferme parce qu'une action vient d'être lancée
         # ou parce que l'utilisateur l'a simplement refermé, la sélection
         # ne doit pas rester en place (retour user) — chaque lanceur lit
@@ -10515,9 +10517,12 @@ def main(page: ft.Page):
         _icon_btns["Ouvrir dans un nouvel onglet"].visible = (
             _icon_btns["sep_after_first"].visible) = (
             len(selected) == 1 and os.path.isdir(selected[0]))
+        actions_overlay.visible = True
         if actions_overlay not in page.overlay:
             page.overlay.append(actions_overlay)
-        page.update()
+            page.update()
+        else:
+            actions_overlay.update()
         # ponytail: pas de cascade ici, les lignes neuves de l'overlay
         # restaient invisibles (2e update perdue).
         page.run_task(actions_filter.focus)
