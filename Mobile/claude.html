@@ -1963,7 +1963,8 @@ async function getFile(n, b) {
     }
     const b = $("busy"), on = b && !b.classList.contains("hide");
     bk += ((on ? 1 : 0) - bk) * .06;
-    if (!$("fv").classList.contains("hide")) bk = 0;  // Fichiers : net
+    if (!$("fv").classList.contains("hide") ||
+      !$("pv").classList.contains("hide")) bk = 0;  // panneau : net
     if (bk > .01) {  // rayons divins depuis l'encart, dans tous les sens
       const br = on ? b.getBoundingClientRect() : c._br;
       if (br) {
