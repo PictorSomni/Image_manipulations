@@ -2346,7 +2346,7 @@ async function editFile(n, fresh) {
     const arr = Array.isArray(v);
     const ent = arr ? v.map((x, i) => [i, x]) : Object.entries(v);
     const kids = ent.map(([k, x]) => el("div", {className: "jr"},
-      el("span", {className: "k", textContent: arr ? k + 1 : k}),
+      el("span", {className: "k", textContent: arr ? String(k + 1).padStart(3, "0") : k}),
       tree(x, nv => { v[k] = nv; }),
       el("button", {className: "jx", textContent: "×", onclick: () => {
         arr ? v.splice(k, 1) : delete v[k]; commit(); draw(); }})));
