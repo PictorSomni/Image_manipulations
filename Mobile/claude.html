@@ -345,13 +345,13 @@ function opening() {
     // Les aurores s'allument lentement (opacité seule : le scale
     // faisait sauter les canvas).
     c.animate([{opacity: 0}, {opacity: 1}],
-      {duration: 2500, delay: 200, easing: "ease-in-out",
+      {duration: 1200, delay: 100, easing: "ease-out",
        fill: "backwards"});
   // 1) barre du bas + aurores ; 2) messages (stack, au 1er poll) ;
   // 3) barre du haut.
   document.querySelector("footer").animate(
     [{translate: "0 120%"}, {translate: "0 0"}],
-    {duration: 900, delay: 150, fill: "backwards",
+    {duration: 900, delay: 1000, fill: "backwards",
      easing: "cubic-bezier(.2, .8, .2, 1)"});
   document.querySelector("header").style.visibility = "hidden";
   opening.t0 = performance.now();
@@ -363,7 +363,7 @@ function stack() {
   if (stack.done || !opening.t0) return; stack.done = true;
   const h = document.querySelector("header");
   const ease = "cubic-bezier(.2, .8, .2, 1)";
-  const wait = Math.max(0, 700 - (performance.now() - opening.t0));
+  const wait = Math.max(0, 1400 - (performance.now() - opening.t0));
   const ms = [...$("log").children].slice(-12).reverse();
   ms.forEach((m, k) => m.animate(
     [{translate: "0 -100vh"}, {translate: "0 0"}],
