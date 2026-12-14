@@ -1240,7 +1240,7 @@ body.rails #pv { margin-inline: 104px; }
 body.rails .pbar .nav:not(#_):is([onclick*="close"], [onclick*="hide"]),
 body.rails #pv .pbar > .k-vio { display: none; }
 .rail .railback[style*="hidden"] { display: none; }
-.rail .railback { margin-bottom: 18px; }
+.rail.top { top: 14px; translate: none; z-index: 60; }
 body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 </style>
 <script>
@@ -1735,7 +1735,8 @@ async function getFile(n, b) {
   const c = document.createElement("button"); c.className = "k-blue";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
   c.onclick = () => home();
-  side("l", [$("pvback"), c, $("filesBtn"), $("newsBtn")]);
+  side("l", [c, $("filesBtn"), $("newsBtn")]);
+  side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
   $("pvback").classList.add("railback");
   const o = document.createElement("button"); o.className = "k-vio";
   o.innerHTML = '<span class="ms">tune</span><b>Options</b>';
