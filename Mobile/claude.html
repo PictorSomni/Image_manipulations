@@ -2504,7 +2504,7 @@ async function editFile(n, fresh) {
   const vb = el("button", {className: "k-blue", onclick: () => {
       mode = mode === "view" ? "edit" : "view"; draw(); }},
     el("span", {className: "ms"}));
-  if (isM) vb.hidden = true;  // Markdown interactif : pas de bascule
+  if (isM) vb.style.display = "none";  // Markdown interactif : pas de bascule
   const fmt = el("button", {className: "k-vio", onclick: () => {
       try { ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
         check(); draw(); } catch { toast("JSON invalide", "error"); } }},
