@@ -343,16 +343,6 @@ function show(on) {
     el.classList.toggle("hide", !on);
   clearInterval(timer);
   if (on) { timer = setInterval(poll, 1500); poll(); }
-  // Ouverture : la conversation monte en fondu une seule fois (une
-  // animation CSS rejouait à chaque réaffichage).
-  if (on && !show.done && !matchMedia("(prefers-reduced-motion: reduce)")
-      .matches) {
-    show.done = true;
-    $("log").animate([{opacity: 0, translate: "0 24px", filter: "blur(6px)"},
-      {opacity: 1, translate: "0 0", filter: "blur(0)"}],
-      {duration: 3000, delay: 100, easing: "cubic-bezier(.2, .7, .2, 1)",
-       fill: "backwards"});
-  }
 }
 
 async function login() {
@@ -434,7 +424,19 @@ async function poll() {
       else if (e.k === "ctx") ctx(e.n);
       else if (e.k === "end") sent = 0;
     }
+    intro();
   } catch (e) {}
+}
+
+// Ouverture : la conversation monte en fondu une seule fois, quand le
+// premier lot de messages est là (avant, le fondu passait sur du vide).
+function intro() {
+  if (intro.done || !$("log").childElementCount) return;
+  intro.done = true;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  $("log").animate([{opacity: 0, translate: "0 24px", filter: "blur(6px)"},
+    {opacity: 1, translate: "0 0", filter: "blur(0)"}],
+    {duration: 3000, easing: "cubic-bezier(.2, .7, .2, 1)"});
 }
 
 let attached = [];
