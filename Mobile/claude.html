@@ -1186,7 +1186,7 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
 .rail button:is(:hover, :active) { rotate: y 0deg; scale: 1.06; }
 @keyframes railIn { 0% { opacity: 0; translate: var(--from) 0;
     rotate: y 0deg; }
-  /* Double rafale : arrivée 0,17 s, 0,5 s droite, rotation 0,17 s. */
+  /* Arrivée puis rotation enchaînées, même courbe sur chaque moitié. */
   50% { opacity: 1; translate: 0 0; rotate: y 0deg; } }
 .rail.l { --from: -140%; --spin: 90deg; }
 .rail.r { --from: 140%; --spin: -90deg; }
