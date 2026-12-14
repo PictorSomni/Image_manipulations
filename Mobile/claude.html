@@ -1626,24 +1626,37 @@ function drawFiles() {
 }
 // Mode liste : glisser une ligne vers la gauche = corbeille du Pi
 function swipe(b, n) {
-  let x0 = null, dx = 0;
+  // Garde-fou : au-delà du seuil, il faut maintenir 1,2 s (le rouge
+  // monte) ; relâché avant, la ligne revient sans rien supprimer.
+  let x0 = null, dx = 0, timer = null, armed = false;
+  const disarm = () => { clearTimeout(timer); timer = null; armed = false;
+    b.style.transition = "none"; b.style.background = ""; };
   b.addEventListener("touchstart", e => {
     if (!$("fgrid").classList.contains("list")) return;
-    x0 = e.touches[0].clientX; dx = 0; b.style.transition = "none"; },
-    {passive: true});
+    x0 = e.touches[0].clientX; dx = 0; disarm(); }, {passive: true});
   b.addEventListener("touchmove", e => {
     if (x0 === null) return;
     dx = Math.min(0, e.touches[0].clientX - x0);
     b.style.transform = `translateX(${dx}px)`;
-    b.style.background = dx < -90 ? "#C8304A" : ""; }, {passive: true});
+    if (dx < -90 && !timer && !armed) {
+      b.style.transition = "background 1.2s linear";
+      b.style.background = "#C8304A";
+      timer = setTimeout(() => { timer = null; armed = true;
+        navigator.vibrate?.(30); b.style.outline = "2px solid #FF8FA3"; },
+        1200);
+    } else if (dx >= -90 && (timer || armed)) disarm();
+  }, {passive: true});
   b.addEventListener("touchend", async () => {
     if (x0 === null) return;
-    x0 = null; b.style.transition = "transform .25s, opacity .25s";
-    if (dx < -90) {
+    x0 = null; const go = armed; clearTimeout(timer); timer = null;
+    b.style.outline = "";
+    b.style.transition = "transform .25s, opacity .25s, background .25s";
+    if (go) {
       b.style.transform = "translateX(-110%)"; b.style.opacity = 0;
       await call("/trash", {names: [n]}); FL = FL.filter(f => f.n !== n);
       setTimeout(drawFiles, 260);
     } else { b.style.transform = ""; b.style.background = ""; }
+    armed = false;
     if (dx < -10) b.addEventListener("click", e => e.stopImmediatePropagation(),
       {capture: true, once: true}); });
 }
