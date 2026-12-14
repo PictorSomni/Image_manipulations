@@ -8900,7 +8900,7 @@ def main(page: ft.Page):
         # les photos débordent sur une/des feuille(s) suivante(s) — même
         # bascule bouton plein que le reste ; "Toutes" = comportement
         # historique (une seule feuille, quel que soit le nombre de photos).
-        _MAX_PER_SHEET_CHOICES = [2, 4, 8, 9, 42, None]
+        _MAX_PER_SHEET_CHOICES = [2, 4, 8, 9, 50, None]
         max_per_sheet_mode = {"value": None}
 
         def _on_max_per_sheet_change(e):
@@ -9458,12 +9458,12 @@ def main(page: ft.Page):
             page.update()
             await _focus_dialog_field(format_dd)
             if len(photo_paths) > 150:
-                # Planche contact : Grille 20x30, 42 par feuille.
+                # Planche contact : Grille 20x30, 50 par feuille.
                 if "20x30" in CONSTANTS.FORMATS:
                     format_dd.value = "20x30"
                 max_per_sheet_btn.selected_index = (
-                    _MAX_PER_SHEET_CHOICES.index(42))
-                max_per_sheet_mode["value"] = 42
+                    _MAX_PER_SHEET_CHOICES.index(50))
+                max_per_sheet_mode["value"] = 50
                 _style_segments(max_per_sheet_btn, max_per_sheet_texts)
                 mode_btn.selected_index = 1
                 _on_mode_change(None)
