@@ -1347,6 +1347,9 @@ body.rails #pv { margin-inline: 104px; }
 #pvb .osub .chips { display: grid; gap: 8px; margin: 0;
   grid-template-columns: repeat(5, 1fr); }
 #pvb .osub .chips button { justify-content: center; }
+/* Barres des panneaux : Fermer = croix, Retour = flèche (place). */
+.fvbar .nav:not(.railback) > b { display: none; }
+.fvbar .nav:not(.railback):not(#_) { padding: 0 14px; }
 /* Tablette : Retour dans le rail gauche, Claude remplace Fermer. */
 body.rails .pbar .nav:not(#_):is([onclick*="close"], [onclick*="hide"]),
 body.rails #pv .pbar > .k-vio { display: none; }
