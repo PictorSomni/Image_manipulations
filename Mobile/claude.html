@@ -1830,6 +1830,7 @@ async function article(it) {
 }
 // Options : préférences + Pi, empruntés au tiroir (même boutons, mêmes ids).
 function options() {
+  pclose();  // rend d'abord les boutons déjà empruntés (2e appui)
   const take = (...bs) => el("div", {className: "opt"},
     ...bs.filter(Boolean).map(b => {
       b.dataset.home = b.parentNode.id || (b.parentNode.id =
