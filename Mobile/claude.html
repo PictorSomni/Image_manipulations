@@ -1140,6 +1140,16 @@ html.cine footer:focus-within {
 html.cine :is(header, nav, footer, .card, .m, #sheet > *, .ask, #busy) {
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
+.toast { position: fixed; z-index: 99; left: 50%; top: calc(14px +
+  env(safe-area-inset-top)); translate: -50% 0; display: flex; gap: 8px;
+  align-items: center; padding: 12px 18px; border-radius: 10px;
+  font-size: 15px; font-weight: 600; color: #f2fbff;
+  background: rgba(12, 22, 34, .94); border: 1px solid #45C3FF;
+  box-shadow: 0 0 24px -2px rgba(69, 195, 255, .6);
+  animation: tin .3s ease; transition: opacity .4s, translate .4s; }
+.toast .ms { color: #45C3FF; }
+.toast.out { opacity: 0; translate: -50% -12px; }
+@keyframes tin { from { opacity: 0; translate: -50% -12px; } }
 </style>
 <script>
 (() => {
@@ -1344,6 +1354,15 @@ function fcount() { $("fdel").textContent = `Supprimer (${FSEL.size})`;
   const all = FSEL.size && [...FSEL].every(n => FL.find(f => f.n === n)?.sh);
   $("fshare").textContent = all ? `Retirer le lien (${FSEL.size})`
     : `Partager (${FSEL.size})`; }
+// Toast : bandeau éphémère au-dessus de tout (y compris Fichiers).
+function toast(text, icon = "check_circle") {
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = `<span class="ms"></span><span></span>`;
+  t.firstChild.textContent = icon; t.lastChild.textContent = text;
+  document.body.append(t);
+  setTimeout(() => t.classList.add("out"), 2600);
+  setTimeout(() => t.remove(), 3000);
+}
 async function fshare() {
   if (!FSEL.size) return;
   const all = [...FSEL].every(n => FL.find(f => f.n === n)?.sh);
@@ -1351,7 +1370,10 @@ async function fshare() {
   FSEL.clear(); FL = await call("/files"); fpick(false);
   const links = Object.values(r).join("\n");
   if (links) { try { await navigator.clipboard.writeText(links); } catch {}
-    add("tool", "Lien copié :\n" + links); }
+    add("tool", "Lien copié :\n" + links);
+    toast(Object.keys(r).length > 1 ? "Liens copiés" : "Lien copié",
+      "link"); }
+  else toast("Lien retiré", "link_off");
 }
 function fpick(on) {
   on = on ?? !$("fv").classList.contains("pick");
