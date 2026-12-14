@@ -139,7 +139,8 @@ def build(ui):
                 _log_to_terminal(f"✍️ Affinée : {info['refined']}", BLUE)
 
     def _ai_gal_sync_buttons():
-        for b in (ai_retouch_button, ai_delete_button):
+        for b in (ai_retouch_button, ai_delete_button,
+                  ai_infinity_button):
             b.disabled = not ai_gal_selected
         ai_copy_folder_button.disabled = not (ai_gal_selected
                                               and state["folder"])
@@ -148,7 +149,7 @@ def build(ui):
                 next(iter(ai_gal_selected))) in ai_prompts)
         page.update(ai_retouch_button, ai_delete_button,
                     ai_prompt_button, ai_copy_prompt_button,
-                    ai_copy_folder_button)
+                    ai_copy_folder_button, ai_infinity_button)
 
     ai_gal_checks = {}
     ai_gal_anchor = {"path": None}
@@ -211,6 +212,11 @@ def build(ui):
                 continue
             ai_gallery.controls = [t for t in ai_gallery.controls
                                    if t.data != p]
+            # Supprimée = plus jointe à la prochaine demande (retour user).
+            entry = next((e for e in ai_pending_images if e["path"] == p),
+                         None)
+            if entry:
+                _ai_remove_image(entry)
         ai_gal_selected.clear()
         page.update(ai_gallery)
         _ai_gal_sync_buttons()
@@ -420,6 +426,19 @@ def build(ui):
         label="Affiner", value=True, active_color=YELLOW,
         label_text_style=ft.TextStyle(size=CONSTANTS.TEXT_SM, color=WHITE),
         tooltip="Affiner la demande avant de générer")
+    def _ai_gal_infinity(event=None):
+        prog = next((p for p in ui._load_open_with_programs()
+                     if "infinity" in p["label"].lower()), None)
+        if prog is None:
+            _log_to_terminal("Infinity n'est pas dans « Ouvrir avec »",
+                             YELLOW)
+            return
+        if ai_gal_selected:
+            ui._open_files_with(prog, sorted(ai_gal_selected))
+
+    ai_infinity_button = _side_btn("Ouvrir dans Infinity",
+                                   ft.Icons.OPEN_IN_NEW, BLUE,
+                                   _ai_gal_infinity)
     ai_delete_button = _side_btn("Supprimer", ft.Icons.DELETE_OUTLINE, RED,
                                  _ai_gal_delete)
 
@@ -671,7 +690,8 @@ def build(ui):
     ai_send_button.icon_color = GREY
     tool_wraps = [ft.Container(b) for b in (
         ai_retouch_button, ai_nb3_button, ai_copy_folder_button,
-        ai_prompt_button, ai_copy_prompt_button, ai_delete_button)]
+        ai_prompt_button, ai_copy_prompt_button, ai_infinity_button,
+        ai_delete_button)]
     image_side = ft.Column(
         [*image_wraps,
          ft.Container(ft.Divider(height=1, color=GREY), width=190,
@@ -755,6 +775,9 @@ def build(ui):
         ai_status_text)
 
     image_view.controls.insert(1, image_settings)
+    # Même hauteur d'en-tête des deux côtés (retour user).
+    claude_view.controls.insert(1, ft.Container(
+        height=CONSTANTS.HUB_TOOLBAR_H + 4, bgcolor=BACKGROUND))
     # 2e ligne de réglages sur toute la largeur, comme la barre.
     image_view.horizontal_alignment = ft.CrossAxisAlignment.STRETCH
     ia_surface = ft.Row([
