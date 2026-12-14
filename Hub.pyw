@@ -115,6 +115,8 @@ _APP_DIR = os.path.dirname(os.path.abspath(__file__))
 _RECENT_FILE = CONSTANTS.state_file(".recent_folders.json")
 _FAVORITES_FILE = CONSTANTS.state_file(".favorites.json")
 _OPEN_TABS_FILE = CONSTANTS.state_file(".open_tabs.json")
+# Présent = mode tactile (glisser-déposer coupé, le doigt fait défiler).
+_TOUCH_MODE_FILE = CONSTANTS.state_file(".touch_mode")
 _KANBAN_CACHE_FILE = CONSTANTS.state_file(".kanban_cache.json")
 # Corbeille locale des tâches (retour user : historique Notion payant
 # au-delà de quelques jours) — jamais purgée automatiquement.
@@ -1617,6 +1619,10 @@ def main(page: ft.Page):
                                           max(0, grab["y"] - 6), 0, 0)
             t.update()
             feedback.update()
+        if os.path.exists(_TOUCH_MODE_FILE):
+            # Mode tactile : pas de Draggable, le doigt fait défiler
+            # (retour user, clients âgés). Copier/Couper/Coller restent.
+            return tile
         drag = ft.Draggable(
             key=f"{state['render_gen']}|{path}", group="files", data=path,
             on_drag_start=_start,
@@ -3332,7 +3338,10 @@ def main(page: ft.Page):
         _search_debounce["token"] += 1   # annule un rendu de frappe en attente
         state["search"] = ""
         search_field.value = ""
-        token = state["thumb_token"]
+        # Jeton propre à la navigation : celui des miniatures bouge à
+        # chaque rendu (onglet, liste…) et le dossier lu était jeté,
+        # voile « Lecture du dossier » sans fin (retour user).
+        token = state["nav_token"] = state.get("nav_token", 0) + 1
         fut = _scan_pool.submit(_scan_folder, path, state["hide_hidden"])
         try:
             # Dossier normal : rendu synchrone comme avant. NAS/SD lente :
@@ -3347,7 +3356,7 @@ def main(page: ft.Page):
                     r = await asyncio.wrap_future(fut)
                 except OSError as exc:
                     r = exc
-                if state["thumb_token"] == token:
+                if state["nav_token"] == token:
                     _navigate_done(path, r)
             _run_task(_finish)
             return
@@ -5605,6 +5614,25 @@ def main(page: ft.Page):
         ],
         visible=False,
     )
+    def _toggle_touch_mode(event):
+        if os.path.exists(_TOUCH_MODE_FILE):
+            os.remove(_TOUCH_MODE_FILE)
+        else:
+            open(_TOUCH_MODE_FILE, "w").close()
+        _style_touch_btn()
+        _render()
+
+    def _style_touch_btn():
+        on = os.path.exists(_TOUCH_MODE_FILE)
+        touch_btn.selected = on
+        touch_btn.icon_color = BLUE if on else LIGHT_GREY
+        touch_btn.tooltip = ("Mode tactile : le doigt fait défiler"
+                             if on else "Mode souris : glisser-déposer")
+
+    touch_btn = ft.IconButton(ft.Icons.TOUCH_APP,
+                              on_click=_toggle_touch_mode)
+    _style_touch_btn()
+
     selection_actions_row = ft.Row([
         _seg_btn(ft.Icons.SELECT_ALL, "Tout sélectionner", _toggle_all,
                  color=VIOLET),
@@ -5612,6 +5640,7 @@ def main(page: ft.Page):
         _seg_btn(ft.Icons.EVENT, "Même date", _select_same_date,
                  color=VIOLET),
         view_filter,
+        touch_btn,
         ft.Container(expand=True),
         print_count_btn,
         print_count_menu,
