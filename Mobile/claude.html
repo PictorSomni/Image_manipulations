@@ -1922,7 +1922,8 @@ async function getFile(n, b) {
     const b = $("busy"), on = b && !b.classList.contains("hide");
     // N'apparaît qu'une fois l'encart formé (entrée nova = 0,85 s).
     if (!on) c._t0 = 0; else if (!c._t0) c._t0 = ms;
-    bk += ((on && !busy.out && ms - c._t0 > 900 ? 1 : 0) - bk) * .06;
+    const up = on && !busy.out && ms - c._t0 > 900;
+    bk += ((up ? 1 : 0) - bk) * (up ? .06 : .3);  // s'éteint en ~0,4 s
     if (!$("fv").classList.contains("hide")) bk = 0;  // Fichiers : net
     if (bk < .02) { if (!on || busy.out) g.clearRect(0, 0, W, H); return; }
     // Sortie de l'encart : le halo reste sur place et s'éteint en fondu.
