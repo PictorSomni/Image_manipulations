@@ -428,6 +428,60 @@ ACTIONS = {
 }
 _job = {"name": None, "out": "", "done": True, "code": None}
 
+# ── IA (déplacée de Hub mobile) : Gemini, images rangées dans OUTBOX
+# (Fichiers) pour que Claude les voie tout de suite.
+_ia = {"done": True, "status": "", "images": []}
+
+
+def _ia_run(prompt, srcs, fmt, quality, count):
+    from ai_tools import (_gemini_generate_image,
+                          _gemini_refine_image_prompt)
+    import CONSTANTS
+    blobs = []
+    for p in srcs:
+        with open(p, "rb") as f:
+            blobs.append(f.read())
+    if fmt == "Auto":  # celui de la 1re photo, sinon carré
+        fmt = "1:1"
+        if srcs:
+            from PIL import Image
+            with Image.open(srcs[0]) as im:
+                fmt = f"{im.width}:{im.height}"
+    src = (blobs[0] if len(blobs) == 1 else blobs) or None
+    _ia["status"] = "Affinage…"
+    try:
+        refined = _gemini_refine_image_prompt(
+            intent_prompt=prompt, user_request=prompt,
+            mode="edit_image" if src else "generate_image",
+            model=CONSTANTS.AI_IMAGE_REFINER_MODEL) or prompt
+    except Exception:
+        refined = prompt
+    _ia["status"] = f"{count} image(s) en cours…"
+    stamp = time.strftime("ia_%Y%m%d_%H%M%S")
+    out, err = [], []
+
+    def one(i):
+        try:
+            msg, img = _gemini_generate_image(
+                refined, input_image_bytes=src, aspect_ratio=fmt,
+                resolution=quality)
+        except Exception as exc:
+            msg, img = str(exc), None
+        if img:
+            n = f"{stamp}_{i + 1}.png"
+            with open(os.path.join(OUTBOX, n), "wb") as f:
+                f.write(img)
+            out.append(n)
+        else:
+            err.append(msg)
+    ts = [threading.Thread(target=one, args=(i,)) for i in range(count)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    _ia.update(done=True, images=sorted(out), refined=refined,
+               status=("Erreur : " + str(err[0])[:200]) if err else "")
+
 
 def _run_job(name):
     p = subprocess.Popen(["bash", "-lc", ACTIONS[name]],
@@ -552,6 +606,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, _perso())
         if path == "/job":
             return self._send(200, _job)
+        if path == "/ia":
+            return self._send(200, _ia)
         if path in ("/news", "/article"):
             # Actus (déplacé de Hub mobile) : même cache 1 h, même process.
             from __main__ import load_news, rss_feeds  # ponytail: lancé par mobile.py
@@ -747,6 +803,27 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if self.path == "/hidden":  # page quittée : notifier tout de suite
             _watch["seen"] = 0
+            return self._send(200, {"ok": True})
+        if self.path == "/ia":
+            if not _ia["done"]:
+                return self._send(409, {"error": "déjà en cours"})
+            srcs = []
+            for p in data.get("src") or []:
+                p = os.path.realpath(p if os.path.isabs(p)
+                                     else os.path.join(OUTBOX, p))
+                if os.path.dirname(p) not in map(os.path.realpath, (
+                        INBOX, OUTBOX)) or \
+                        not os.path.isfile(p):
+                    return self._send(400, {"error": "source"})
+                srcs.append(p)
+            os.makedirs(OUTBOX, exist_ok=True)
+            _ia.update(done=False, status="…", images=[])
+            threading.Thread(target=_ia_run, daemon=True, args=(
+                str(data["prompt"]).strip(), srcs[:6],
+                data.get("format", "Auto"),
+                data.get("quality") if data.get("quality") in (
+                    "1K", "2K", "4K") else "1K",
+                max(1, min(4, int(data.get("count", 1)))))).start()
             return self._send(200, {"ok": True})
         if self.path == "/cc":
             # Commandes de session, liste blanche (jamais de texte libre).

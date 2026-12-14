@@ -280,6 +280,8 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     <b>Fichiers</b></button>
   <button id="newsBtn" class="k-green" onclick="news()"><span class="ms">newspaper</span>
     <b>Actus</b></button>
+  <button id="iaBtn" class="k-mag" onclick="ia()"><span class="ms">auto_awesome</span>
+    <b>IA</b></button>
   <button id="noteBtn" class="k-yel" onclick="newNote()"><span class="ms">edit_note</span>
     <b>Notes</b></button>
   <button id="todoBtn" class="k-vio" onclick="todo()"><span class="ms">task_alt</span>
@@ -1249,6 +1251,21 @@ html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
 /* Rails latéraux (tablette) : favoris 3D façon CSS3 d'époque — les
    boutons arrivent des deux tranches en miroir, décalés, puis restent
    légèrement pivotés en faux relief. Téléphone : tiroir Outils. */
+#pvb .iap { width: 100%; box-sizing: border-box; font: inherit;
+  color: inherit; background: rgba(0, 0, 0, .25); border: 1px solid
+  rgba(255, 255, 255, .15); border-radius: 10px; padding: 10px; }
+.iasrc { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;
+  align-items: center; }
+.iasrc div { position: relative; }
+.iasrc img { width: 72px; height: 72px; object-fit: cover;
+  border-radius: 10px; display: block; }
+.iasrc div button { position: absolute; top: -8px; right: -8px;
+  padding: 2px; border-radius: 50%; }
+.iast { text-align: center; opacity: .8; margin: 8px 0; }
+.iares { display: grid; grid-template-columns: repeat(auto-fill,
+  minmax(140px, 1fr)); gap: 10px; max-width: 760px; margin: 0 auto; }
+.iares div { aspect-ratio: 1; border-radius: 10px; background: #808080
+  center / cover no-repeat; cursor: pointer; }
 .rail { position: fixed; z-index: 5; top: 50%; translate: 0 -50%;
   display: flex; flex-direction: column; gap: 14px; perspective: 600px; }
 .rail.l { left: 14px; } .rail.r { right: 14px; }
@@ -2066,7 +2083,7 @@ async function getFile(n, b) {
   const c = document.createElement("button"); c.className = "k-blue";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
   c.onclick = () => home(); c.id = "railHome";
-  side("l", [c, $("filesBtn"), $("newsBtn"), $("noteBtn")]);
+  side("l", [c, $("filesBtn"), $("newsBtn"), $("noteBtn"), $("iaBtn")]);
   side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
   $("pvback").classList.add("railback");
   const o = document.createElement("button"); o.className = "k-vio";
@@ -2112,6 +2129,68 @@ const el = (tag, props, ...kids) => {
   const e = Object.assign(document.createElement(tag), props || {});
   e.append(...kids.filter(k => k instanceof Node || typeof k === "string"
     || typeof k === "number" && k)); return e; };
+// IA (déplacée de Hub mobile) : Gemini, images dans Fichiers.
+const IA = {prompt: "", src: [], format: "Auto", quality: "1K", count: 1};
+function ia() {
+  drawer(false);
+  const chips = (k, vals) => el("div", {className: "chips"},
+    ...vals.map(([v, t]) => el("button", {className: IA[k] === v ? "on"
+      : "", textContent: t, onclick: e => { IA[k] = v;
+        e.target.parentNode.querySelectorAll("button").forEach(
+          b => b.classList.toggle("on", b === e.target)); }})));
+  const sub = (t, r) => el("div", {className: "osub"},
+    el("span", {textContent: t}), r);
+  const ta = el("textarea", {className: "iap", rows: 4, value: IA.prompt,
+    placeholder: "Décris l'image", oninput: () => { IA.prompt = ta.value; }});
+  const srcs = el("div", {className: "iasrc"});
+  const pick = el("input", {type: "file", accept: "image/*", multiple: true,
+    hidden: true, onchange: async () => {
+      for (const f of [...pick.files].slice(0, 6 - IA.src.length)) {
+        const r = await fetch("/upload?n=" + encodeURIComponent(f.name),
+          {method: "POST", body: f, headers: {"X-Session": session}});
+        const d = await r.json();
+        if (!r.ok) { toast(d.error || r.status); continue; }
+        IA.src.push({p: d.path, u: URL.createObjectURL(f)});
+      }
+      drawSrc(); }});
+  const drawSrc = () => srcs.replaceChildren(...IA.src.map((s, i) =>
+    el("div", {}, el("img", {src: s.u}), ib("close", () => {
+      IA.src.splice(i, 1); drawSrc(); }))),
+    IA.src.length < 6 ? el("button", {className: "k-blue", onclick: () =>
+      pick.click()}, el("span", {className: "ms", textContent:
+      "add_photo_alternate"}), IA.src.length ? " Ajouter"
+      : " Photo source") : "");
+  drawSrc();
+  const st = el("div", {className: "iast"}), res = el("div",
+    {className: "iares"});
+  const go = el("button", {className: "k-mag iago", onclick: async () => {
+    if (!IA.prompt.trim()) return ta.focus();
+    try { await call("/ia", {prompt: IA.prompt, src: IA.src.map(s => s.p),
+      format: IA.format, quality: IA.quality, count: IA.count}); }
+    catch (e) { return toast(e.message); }
+    poll(); }}, el("span", {className: "ms", textContent: "auto_awesome"}),
+    " Générer");
+  const poll = async () => {
+    const j = await call("/ia").catch(() => null);
+    if (!j || !$("pv").contains(go)) return;
+    go.disabled = !j.done; go.classList.toggle("lz", !j.done);
+    st.textContent = j.status || "";
+    res.replaceChildren(...(j.images || []).map(n => {
+      const d = el("div", {onclick: () => getFile(n)}); thumb(n, d);
+      return d; }));
+    if (!j.done) setTimeout(poll, 2000);
+  };
+  popen("IA",
+    osec("Demande", ta, srcs, pick),
+    osec("Réglages",
+      sub("Format", chips("format", [["Auto", "Auto"], ["1:1", "Carré"],
+        ["2:3", "Portrait"], ["3:2", "Paysage"]])),
+      sub("Qualité", chips("quality", [["1K", "1K"], ["2K", "2K"],
+        ["4K", "4K"]])),
+      sub("Nombre", chips("count", [1, 2, 3, 4].map(n => [n, "×" + n])))),
+    el("div", {className: "opt"}, go), st, res);
+  poll();
+}
 let NEWS = null, NCAT = null;
 async function news(force) {
   popen("Actus", el("div", {className: "muted"}, "Chargement des flux…"));
