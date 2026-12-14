@@ -3103,7 +3103,13 @@ def main(page: ft.Page):
                 stem = f"{fmt}_{stem}"
             elif stem != Path(name).stem:
                 stem = Path(name).stem  # pas recadré : nom inchangé
-            out_path = folder_path / f"{stem}.jpg"
+            # Fond transparent (détourage) : le pipeline sort du RGB, on
+            # remet l'alpha d'origine et on enregistre en PNG.
+            alpha = img.mode == "RGBA" and result.size == img.size
+            if alpha:
+                result = result.convert("RGB")
+                result.putalpha(img.getchannel("A"))
+            out_path = folder_path / f"{stem}.{'png' if alpha else 'jpg'}"
             # Métadonnées gardées ; recadrage en mode résolution = 300 DPI
             # pour que Photoshop retrouve la taille d'impression.
             dpi = (300, 300) if fmt and not fmt.startswith("Ratio_") \
@@ -3112,10 +3118,15 @@ def main(page: ft.Page):
             # Photoshop lit la résolution EXIF avant celle du JFIF.
             src_exif[0x011A], src_exif[0x011B] = dpi
             src_exif[0x0128] = 2  # pouces
-            result.save(str(out_path), format="JPEG",
-                        subsampling=0, quality=100, dpi=dpi,
-                        exif=src_exif.tobytes(),
-                        icc_profile=image_ops._SRGB_ICC)
+            if alpha:
+                result.save(str(out_path), format="PNG", dpi=dpi,
+                            exif=src_exif.tobytes(),
+                            icc_profile=image_ops._SRGB_ICC)
+            else:
+                result.save(str(out_path), format="JPEG",
+                            subsampling=0, quality=100, dpi=dpi,
+                            exif=src_exif.tobytes(),
+                            icc_profile=image_ops._SRGB_ICC)
             state["staged"].pop(name, None)
             # L'original est déjà en sécurité dans ORIGINAUX/ : on retire
             # la source d'extension différente pour ne garder qu'une seule
