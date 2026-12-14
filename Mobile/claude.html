@@ -1329,6 +1329,24 @@ body.rails #pv { margin-inline: 104px; }
   white-space: normal; line-height: 1.2; }
 #pvb h4 { margin: 8px 0 0; color: #8FD4FF; font-size: 13px;
   text-transform: uppercase; letter-spacing: .08em; }
+/* Options : sections en cartes, centrées, grilles régulières. */
+#pvb .osec { width: 100%; max-width: 760px; margin: 0 auto 22px;
+  padding: 18px 22px 22px; border-radius: 14px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(143, 212, 255, .14); }
+#pvb .osec > h4 { display: flex; align-items: center; gap: 12px;
+  margin: 0 0 16px; padding-bottom: 12px;
+  border-bottom: 1px solid rgba(143, 212, 255, .14); }
+#pvb .osec .opt { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ccst { margin-left: auto; font-size: 13px; text-transform: none;
+  letter-spacing: 0; color: #cfe6f5; }
+.ccst b { color: #7CF0B0; font-weight: 600; }
+#pvb .osub { display: grid; grid-template-columns: 110px 1fr;
+  align-items: center; gap: 14px; margin-bottom: 14px; }
+#pvb .osub > span { color: #9fb6c8; font-size: 14px; }
+#pvb .osub .chips { display: grid; gap: 8px; margin: 0;
+  grid-template-columns: repeat(5, 1fr); }
+#pvb .osub .chips button { justify-content: center; }
 /* Tablette : Retour dans le rail gauche, Claude remplace Fermer. */
 body.rails .pbar .nav:not(#_):is([onclick*="close"], [onclick*="hide"]),
 body.rails #pv .pbar > .k-vio { display: none; }
@@ -2114,33 +2132,40 @@ function options() {
   const t = [...document.querySelectorAll("#tools button, .rail button," +
     "#ctx button")];
   const by = f => t.find(b => (b.getAttribute("onclick") || "").includes(f));
-  popen("Options", el("h4", {textContent: "Préférences"}),
-    take($("tts"), $("notifBtn"), document.querySelector("#ctx button")),
-    el("h4", {textContent: "Pi"}),
-    take(by("shell"), by("bilan"), by("relancer"), by("reboot")),
+  popen("Options",
+    osec("Préférences", take($("tts"), $("notifBtn"),
+      document.querySelector("#ctx button"))),
+    osec("Pi", take(by("shell"), by("bilan"), by("relancer"),
+      by("reboot"))),
     ccBox());
 }
+const osec = (t, ...kids) => el("section", {className: "osec"},
+  el("h4", {textContent: t}), ...kids);
 // Session Claude : état + réglages à la volée (tapés dans tmux).
 function ccBox() {
-  const st = el("p", {className: "ccst"});
+  const st = el("span", {className: "ccst"});
   const row = (cmd, vals, cur) => el("div", {className: "chips"},
     ...vals.map(v => el("button", {className: v === cur ? "on" : "",
       textContent: v, onclick: e => {
         cc(cmd + " " + v);
         e.target.parentNode.querySelectorAll("button").forEach(
           b => b.classList.toggle("on", b === e.target)); }})));
-  const box = el("div", {}, el("h4", {textContent: "Claude"}), st);
+  const box = osec("Claude"); box.firstChild.append(st);
   const cc = c => call("/cc", {c}).then(() => toast(c, "check"))
     .catch(e => toast(e.message));
   call("/cc").then(s => {
     const h = Math.floor((s.up || 0) / 3600),
       m = Math.floor((s.up || 0) % 3600 / 60);
-    st.textContent = (s.up == null ? "Arrêté" : `En route ${h} h ${m}`)
-      + " · Remote " + (s.remote ? "actif" : "inactif");
-    box.append(el("h4", {textContent: "Réflexion"}),
-      row("/effort", ["low", "medium", "high", "xhigh", "max"], s.effort),
-      el("h4", {textContent: "Modèle"}),
-      row("/model", ["opus", "sonnet", "haiku", "fable"], s.model),
+    st.replaceChildren(s.up == null ? "Arrêté" : `${h} h ${m}`, " · ",
+      el("b", {textContent: s.remote ? "Remote actif" : "Remote inactif",
+        style: s.remote ? "" : "color:#FF7F8E"}));
+    const sub = (t, r) => el("div", {className: "osub"},
+      el("span", {textContent: t}), r);
+    box.append(
+      sub("Réflexion", row("/effort",
+        ["low", "medium", "high", "xhigh", "max"], s.effort)),
+      sub("Modèle", row("/model",
+        ["opus", "sonnet", "haiku", "fable"], s.model)),
       el("div", {className: "opt"},
         el("button", {className: "k-blue", onclick: () =>
           cc("/remote-control")}, el("span", {className: "ms",
