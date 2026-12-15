@@ -1881,10 +1881,25 @@ function fcount() {
   $("fshare").innerHTML = `<span class="ms">${all ? "link_off" : "share"}</span>`;
   $("fshare").ariaLabel = all ? "Retirer le lien" : "Partager";
   $("fren").hidden = FSEL.size !== 1; }
-// Nom : boîte native (la feuille maison ne prenait pas le clavier iOS).
-// ponytail: pas de présélection sans l'extension, prompt() ne le permet pas.
-const fask = (title, value) =>
-  Promise.resolve(prompt(title, value)?.trim() || null);
+// Feuille « nom », même recette que l'Agenda (daySheet) ; résout le
+// texte ou null. Le champ caché qui gardait le focus (recherche,
+// message) avalait la frappe sur iOS : on le libère d'abord.
+const fask = (title, value) => new Promise(ok => {
+  document.activeElement?.blur();
+  const inp = el("input", {value, enterKeyHint: "done"});
+  const shut = v => { sh.remove(); ok(v); };
+  const go = () => shut(inp.value.trim() || null);
+  inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  const sh = el("div", {className: "sheet", onclick: e => {
+      if (e.target === sh) shut(null); }},
+    el("div", {}, el("h3", {style: "text-transform: none"}, title,
+      ib("close", () => shut(null))),
+      el("div", {className: "padd"}, inp, el("button", {
+        className: "k-green lz", onclick: go},
+        el("span", {className: "ms", textContent: "check"})))));
+  document.body.append(sh);
+  if (matchMedia("(hover: hover)").matches) inp.focus();
+});
 const ferr = e => toast(e.message === "nom" ? "Nom invalide" : e.message,
   "error");
 // Renommer : un seul élément sélectionné, extension pré-gardée.
