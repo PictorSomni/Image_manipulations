@@ -2983,7 +2983,7 @@ async function editFile(n, fresh) {
   const pr = el("button", {className: "k-pink", onclick: async () => {
       if (before !== null) { ta.value = before; before = null;
         pr.firstChild.textContent = "auto_awesome"; check(); return draw(); }
-      if (!ta.value.trim()) return;
+      if (!ta.value.trim()) return toast("Note vide", "info");
       const s0 = ta.selectionStart, s1 = ta.selectionEnd;
       const part = box.contains(ta) && s1 > s0;
       const src = part ? ta.value.slice(s0, s1) : ta.value;
