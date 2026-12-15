@@ -2191,8 +2191,12 @@ function enter(nodes) {
   });
 }
 function popen(title, ...kids) {
+  // Nouveau aussi quand on remplace un « Chargement… » (Actus) : la
+  // cascade se joue sur le vrai contenu.
   const fresh = $("pv").classList.contains("hide") ||
-    $("pvt").textContent !== title;
+    $("pvt").textContent !== title ||
+    $("pvb").children.length === 1 &&
+    $("pvb").firstElementChild.classList.contains("muted");
   let o = {};
   if (kids[0] && kids[0].back !== undefined) o = kids.shift();
   $("pvback").style.visibility = o.back ? "visible" : "hidden";
