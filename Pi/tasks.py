@@ -254,6 +254,20 @@ def _push(page):
                              "new_str": page["notes"]})
 
 
+def import_pages(pages):
+    """Cartes modifiées sur le PC de secours pendant une panne du Pi : elles
+    remplacent celles du Pi (le secours gagne) et repartent vers Notion."""
+    with LOCK:
+        _load()
+        for pid, page in pages.items():
+            old = _db["pages"].get(pid) or {}
+            page = dict(page, dirty=True, notes_dirty=True)
+            page["notion"] = page.get("notion") or old.get("notion", "")
+            _db["pages"][pid] = page
+        _save()
+    _wake.set()
+
+
 def mirror_loop():
     while True:
         _wake.wait(60)

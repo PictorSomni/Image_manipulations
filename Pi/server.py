@@ -8,7 +8,14 @@ Fichiers joints aux tâches : /files/<page_id> (GET : liste) et
 /files/<page_id>/<nom> (GET, PUT corps brut, DELETE → _Supprimés).
 
 POST /tasks {"tool", "args"} : tâches stockées sur le Pi (tasks.py),
-recopiées vers Notion en fond."""
+recopiées vers Notion en fond.
+
+GET /export : zip des listes + tâches (copie du PC de secours, 15 min).
+POST /import {"pages": {pid: page}} : tâches modifiées pendant une panne,
+reprises telles quelles (le secours gagne) puis recopiées vers Notion.
+
+HUB_SYNC_SECOURS=1 : tourne sur le PC du magasin quand le Pi est
+injoignable (Data/hub_secours.py) — ni Notion, ni mails, ni Claude."""
 import shutil
 import time
 import urllib.parse
@@ -20,6 +27,8 @@ import os
 import re
 import subprocess
 import threading
+import zipfile
+import io
 
 import check_pi
 import tasks
@@ -27,7 +36,9 @@ import mail_reply  # noqa: E402  (Data/ ajouté au chemin par tasks)
 import mail_watch  # noqa: E402
 
 ROOT = os.path.expanduser("~/hub_sync/data")
-KEY = open(os.path.expanduser("~/.hub_sync_key")).read().strip()
+SECOURS = bool(os.environ.get("HUB_SYNC_SECOURS"))
+KEY = os.environ.get("HUB_SYNC_KEY") or open(
+    os.path.expanduser("~/.hub_sync_key")).read().strip()
 # Une clé par appareil (« nom clé » par ligne, relu à chaque requête :
 # retirer une ligne révoque l'appareil sans redémarrer). KEY reste valable.
 KEYS_FILE = os.path.expanduser("~/.hub_sync_keys")
@@ -155,7 +166,8 @@ class H(http.server.BaseHTTPRequestHandler):
                 self.send_error(413)
                 return True
             os.makedirs(folder, exist_ok=True)
-            name, data = mail_watch.to_jpeg(name, self.rfile.read(size))
+            name, data = (name, self.rfile.read(size)) if SECOURS \
+                else mail_watch.to_jpeg(name, self.rfile.read(size))
             path = os.path.join(folder, name)
             with open(path + ".tmp", "wb") as fh:
                 fh.write(data)
@@ -176,6 +188,13 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self._files("GET"):
+            return
+        if self.path.rstrip("/").endswith("/export") \
+                or self.path == "/export":
+            if not _key_ok(self.headers.get("X-Hub-Key", "")):
+                self.send_error(403)
+                return
+            self._reply(200, _export(), "application/zip")
             return
         path = self._path()
         if not path:
@@ -205,6 +224,19 @@ class H(http.server.BaseHTTPRequestHandler):
                 self.send_error(400)
                 return
             self._reply(200, out.encode(), "text/plain; charset=utf-8")
+            return
+        if self.path.rstrip("/").rsplit("/", 1)[-1] == "import":
+            size = int(self.headers.get("Content-Length", 0))
+            try:
+                pages = json.loads(self.rfile.read(size))["pages"]
+                tasks.import_pages(pages)
+            except (ValueError, KeyError, TypeError):
+                self.send_error(400)
+                return
+            self._reply(204)
+            return
+        if SECOURS:  # ni mails ni Claude sans le Pi
+            self.send_error(503)
             return
         if self.path.rstrip("/").rsplit("/", 1)[-1] == "mail":
             # Mails du studio (Data/mail_reply.py), envoyés après validation.
@@ -329,11 +361,33 @@ def _liste_trash(path, new):
     os.replace(tpath + ".tmp", tpath)
 
 
-os.makedirs(ROOT, exist_ok=True)
-threading.Thread(target=tasks.mirror_loop, daemon=True).start()
-threading.Thread(target=check_pi.loop, daemon=True).start()
-threading.Thread(target=mail_watch.loop, daemon=True).start()
-# Secours sur un autre ordinateur : HUB_SYNC_BIND = son adresse Tailscale.
-http.server.ThreadingHTTPServer(
-    (os.environ.get("HUB_SYNC_BIND", "127.0.0.1"),
-     int(os.environ.get("HUB_SYNC_PORT", 8095))), H).serve_forever()
+def _export():
+    """Listes + tâches + clés des appareils, pour le PC de secours."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for n in os.listdir(ROOT):
+            if NAME_RE.match(n):
+                z.write(os.path.join(ROOT, n), "data/" + n)
+        with tasks.LOCK:
+            if os.path.exists(tasks.STORE):
+                z.write(tasks.STORE, "tasks/taches.json")
+        if os.path.exists(KEYS_FILE):
+            z.write(KEYS_FILE, "keys")
+    return buf.getvalue()
+
+
+def serve(bind=None, port=None):
+    """Serveur prêt (sans le lancer) : .serve_forever() / .shutdown()."""
+    os.makedirs(ROOT, exist_ok=True)
+    return http.server.ThreadingHTTPServer(
+        (bind or os.environ.get("HUB_SYNC_BIND", "127.0.0.1"),
+         port or int(os.environ.get("HUB_SYNC_PORT", 8095))), H)
+
+
+if __name__ == "__main__":
+    if not SECOURS:
+        threading.Thread(target=tasks.mirror_loop, daemon=True).start()
+        threading.Thread(target=check_pi.loop, daemon=True).start()
+        threading.Thread(target=mail_watch.loop, daemon=True).start()
+    # Secours (Pi/secours.sh) : HUB_SYNC_BIND = adresse Tailscale.
+    serve().serve_forever()

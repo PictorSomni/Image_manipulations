@@ -72,6 +72,7 @@ import credentials
 import mtp_devices
 import rss_feeds
 import hub_sync
+import hub_secours
 import hub_notes
 import hub_ia_chat
 import hub_ia_gallery
@@ -12560,11 +12561,33 @@ print("[délai dépassé]")
 
     page.on_keyboard_event = _on_key_escape
 
+    # Pi injoignable : données servies par le PC du magasin.
+    secours_banner = ft.Container(
+        content=ft.Row([
+            ft.Icon(ft.Icons.WIFI_OFF, color="#1A0000",
+                    size=CONSTANTS.ICON_SM),
+            ft.Text("Mode secours", color="#1A0000",
+                    weight=ft.FontWeight.BOLD, size=CONSTANTS.TEXT_SM),
+        ], alignment=ft.MainAxisAlignment.CENTER, spacing=8),
+        bgcolor=RED, padding=ft.Padding(0, 6, 0, 6), visible=False)
+
+    def _secours_changed(on):
+        async def _do():
+            secours_banner.visible = on
+            secours_banner.update()
+            toasts_msg = "Mode secours" if on else "Pi revenu"
+            await toasts.show(toasts_msg, RED if on else GREEN)
+        _run_task(_do)
+
+    hub_secours.on_change(_secours_changed)
+
     page.add(ft.Column([
         titlebar,
+        secours_banner,
         body,
     ], expand=True, spacing=0))
     _apply_titlebar_width()   # état initial : pas d'attente du 1er resize
+    hub_secours.start()
 
     def _auto_update():
         started = time.monotonic()
