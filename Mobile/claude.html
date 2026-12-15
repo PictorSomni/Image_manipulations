@@ -1584,6 +1584,11 @@ button.spin .ms { animation: spin 1s linear infinite; }
 })();
 </script>
 <script>
+// Batterie : un panneau ouvert masque les aurores, on ne les dessine plus.
+const PANEL = () => !$("pv").classList.contains("hide") ||
+  !$("fv").classList.contains("hide");
+</script>
+<script>
 /* Grille de points à ondes (gouttes aléatoires + toucher) */
 (() => {
   const cv = document.getElementById("neur"), box = cv.parentNode;
@@ -1657,8 +1662,12 @@ button.spin .ms { animation: spin 1s linear infinite; }
     return [0, h - (d - w)];
   };
   const SEL = "#busy, #sheet .seg button.on, #fdel, .lz, .rail .act";
+  let lt = 0;
   (function f(t) {
     requestAnimationFrame(f);
+    // Batterie : 30 i/s suffisent (sauf l'encart de réflexion, à 60).
+    if (t - lt < 30 && $("busy").classList.contains("hide")) return;
+    lt = t;
     const els = [...document.querySelectorAll(SEL)];
     const a = document.activeElement;
     if (a && a.matches("input, textarea")) els.push(a);
@@ -1889,7 +1898,7 @@ async function getFile(n, b) {
   let last = 0;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
-    if (document.hidden || ms - last < 66) return;  // 15 i/s
+    if (document.hidden || ms - last < 66 || PANEL()) return;  // 15 i/s
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
     // offsetTop ignore la translation : les aurores ne suivent pas la
     // barre du bas quand elle monte à l'ouverture.
@@ -1984,7 +1993,7 @@ async function getFile(n, b) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
-    if (document.hidden || ms - last < 66) return;  // 15 i/s
+    if (document.hidden || ms - last < 66 || PANEL()) return;  // 15 i/s
     last = ms; const t = ms / 1000;
     if (W !== innerWidth || H !== innerHeight) {  // 1/4 des pixels, étiré
       W = innerWidth; H = innerHeight;
@@ -2070,7 +2079,7 @@ async function getFile(n, b) {
   let last = 0, bk = 0;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
-    if (document.hidden || ms - last < 66) return;  // 15 i/s
+    if (document.hidden || ms - last < 66 || PANEL()) return;  // 15 i/s
     last = ms; const t = ms / 1000, cr = c.getBoundingClientRect();
     const vh = cr.height, vw = cr.width;  // repère du canvas, pas la fenêtre
     const b = $("busy"), on = b && !b.classList.contains("hide");
