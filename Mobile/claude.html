@@ -242,6 +242,15 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   background: rgba(20, 60, 90, .9); border: 1.5px solid #45C3FF;
   box-shadow: 0 0 22px -2px rgba(69, 195, 255, .55); }
 #fv.pick #fshare { display: block; }
+#fren { display: none; min-height: 52px; font-size: 17px;
+  font-weight: 700; border-radius: 10px; color: #f2fbff;
+  background: rgba(50, 30, 80, .9); border: 1.5px solid #C59BFF;
+  box-shadow: 0 0 22px -2px rgba(197, 155, 255, .55); }
+#fv.pick #fren:not([hidden]) { display: block; }
+#fact > #fren { flex: 0 0 56px !important; padding: 0; }
+.sheet input { font-size: 16px; padding: 10px; border-radius: 10px;
+  color: #fff; background: rgba(34, 40, 52, .9);
+  border: 1px solid rgba(197, 155, 255, .6); }
 .ft .ln { position: absolute; top: 6px; right: 6px; font-size: 18px;
   color: #45C3FF; text-shadow: 0 0 8px rgba(69, 195, 255, .9); }
 .ft { position: relative; }
@@ -305,7 +314,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     </button><button class="k-vio nav"
     onclick="$('fv').classList.add('hide'); fpick(false)">
     <span class="ms">close</span><b>Fermer</b></button></div>
-  <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fdel" onclick="fdel()"></button></div>
+  <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fren" onclick="fren()" aria-label="Renommer"><span class="ms">edit</span></button><button id="fdel" onclick="fdel()"></button></div>
   <div id="fgrid"></div>
 </div>
 <div id="pv" class="hide"><div class="fvbar pbar">
@@ -1822,7 +1831,35 @@ const FSEL = new Set();
 function fcount() { $("fdel").textContent = `Supprimer (${FSEL.size})`;
   const all = FSEL.size && [...FSEL].every(n => FL.find(f => f.n === n)?.sh);
   $("fshare").textContent = all ? `Retirer le lien (${FSEL.size})`
-    : `Partager (${FSEL.size})`; }
+    : `Partager (${FSEL.size})`;
+  $("fren").hidden = FSEL.size !== 1; }
+// Renommer : un seul fichier sélectionné, extension pré-gardée.
+function fren() {
+  const n = [...FSEL][0];
+  const inp = el("input", {value: n, enterKeyHint: "done"});
+  const shut = () => sh.remove();
+  const go = async () => {
+    const to = inp.value.trim(); shut();
+    if (!to || to === n) return;
+    try { await call("/rename", {n, to}); }
+    catch (e) { return toast(e.message === "nom" ? "Nom invalide"
+      : e.message, "error"); }
+    FSEL.clear(); FL = await call("/files"); fpick(false);
+    toast("Renommé", "edit"); };
+  inp.onkeydown = e => e.key === "Enter" && go();
+  const sh = el("div", {className: "sheet", onclick: e => {
+      if (e.target === sh) shut(); }},
+    el("div", {}, el("h3", {textContent: "Renommer",
+      style: "text-transform: none"}), inp,
+      el("div", {className: "dup"},
+        el("button", {className: "k-green", onclick: go},
+          el("span", {className: "ms", textContent: "check"}), " OK"),
+        el("button", {className: "k-vio", onclick: shut},
+          el("span", {className: "ms", textContent: "close"}),
+          " Annuler"))));
+  document.body.append(sh);
+  const dot = n.lastIndexOf(".");
+  inp.focus(); inp.setSelectionRange(0, dot > 0 ? dot : n.length); }
 // Toast : bandeau éphémère au-dessus de tout (y compris Fichiers).
 function toast(text, icon = "check_circle") {
   const t = document.createElement("div"); t.className = "toast";
