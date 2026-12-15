@@ -110,6 +110,9 @@ def _shares():
 def _share_link(n, tok):
     return SHARE_URL + tok + "/" + urllib.parse.quote(n)
 PIN_FILE = os.path.expanduser("~/.claude_web_pin")
+# Clé du Chrome du Pi (Claude vérifie l'app) : en-tête X-Pi-Key, acceptée
+# seulement depuis le Pi lui-même. Supprimer le fichier = accès retiré.
+PI_KEY_FILE = os.path.expanduser("~/.claude_web_pi_key")
 PORT = 8551
 IDLE = 30 * 24 * 3600
 SESSIONS_FILE = os.path.expanduser("~/.claude_web_sessions")
@@ -508,7 +511,20 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _pi_key_ok(self):
+        if self.client_address[0] not in (MY_IP, "127.0.0.1"):
+            return False
+        try:
+            with open(PI_KEY_FILE, encoding="utf-8") as f:
+                key = f.read().strip()
+        except OSError:
+            return False
+        got = self.headers.get("X-Pi-Key", "")
+        return bool(key) and hmac.compare_digest(got, key)
+
     def _session_ok(self):
+        if self._pi_key_ok():
+            return True
         tok = self.headers.get("X-Session", "")
         with _lock:
             now = time.time()
@@ -528,7 +544,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _guard(self):
         ip = self.client_address[0]
-        if ip == MY_IP:  # via « tailscale serve » (HTTPS) : identité en tête
+        if self._pi_key_ok():
+            ok = True
+        elif ip == MY_IP:  # via « tailscale serve » : identité en tête
             ok = self.headers.get("Tailscale-User-Login") == OWNER
         else:
             ok = _is_owner(ip)
