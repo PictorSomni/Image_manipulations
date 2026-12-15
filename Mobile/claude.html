@@ -2180,7 +2180,10 @@ function enter(nodes) {
   const leaves = (n, d = 0) => [...n.children].flatMap(c =>
     d < 2 && c.children.length > 1 && !SOLID.test(c.tagName)
       ? leaves(c, d + 1) : [c]);
-  nodes = [...nodes];
+  // Seuls les blocs à l'écran comptent : 80 actus ne doivent pas
+  // écraser la cadence (ceux plus bas sont déjà là quand on défile).
+  nodes = [...nodes].filter(n => n.getBoundingClientRect().top <
+    innerHeight);
   const D = Math.min(120, 1400 / nodes.length);
   nodes.forEach((n, k) => {
     const ls = n.children && n.children.length > 1 &&
