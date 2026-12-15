@@ -134,7 +134,15 @@ def _shares():
 
 
 def _share_link(n, tok):
-    return SHARE_URL + tok + "/" + urllib.parse.quote(n)
+    return SHARE_URL + tok + "/" + urllib.parse.quote(os.path.basename(n))
+
+
+def _rel(n):
+    """Chemin relatif sûr dans OUTBOX (sous-dossiers permis), sinon ""."""
+    parts = [x for x in str(n).replace("\\", "/").split("/") if x]
+    if not parts or any(x.startswith(".") for x in parts):
+        return ""
+    return os.path.join(*parts)
 PIN_FILE = os.path.expanduser("~/.claude_web_pin")
 # Clé du Chrome du Pi (Claude vérifie l'app) : en-tête X-Pi-Key, acceptée
 # seulement depuis le Pi lui-même. Supprimer le fichier = accès retiré.
@@ -669,25 +677,29 @@ class Handler(BaseHTTPRequestHandler):
             if url not in {it.get("link") for it in load_news()}:
                 return self._send(404, {"error": "lien inconnu"})
             return self._send(200, {"text": rss_feeds.fetch_article_text(url)})
-        if path == "/files":
+        if path == "/files":  # ?d=dossier : dossiers d'abord, puis fichiers
+            d = _rel(urllib.parse.unquote(query.partition("d=")[2]))
+            root = os.path.join(OUTBOX, d)
             os.makedirs(OUTBOX, exist_ok=True)
-            names = sorted((n for n in os.listdir(OUTBOX)
-                            if os.path.isfile(os.path.join(OUTBOX, n))
-                            and not n.startswith(".")),
-                           key=lambda n: -os.path.getmtime(
-                               os.path.join(OUTBOX, n)))
+            if not os.path.isdir(root):
+                return self._send(404, {"error": "dossier"})
+            ents = [os.path.join(d, n) for n in os.listdir(root)
+                    if not n.startswith(".")]
+            ents.sort(key=lambda n: (
+                not os.path.isdir(os.path.join(OUTBOX, n)),
+                -os.path.getmtime(os.path.join(OUTBOX, n))))
             sh = _shares()
             return self._send(200, [{
-                "n": n, "s": os.path.getsize(os.path.join(OUTBOX, n)),
+                "n": n, "d": os.path.isdir(os.path.join(OUTBOX, n)),
+                "s": os.path.getsize(os.path.join(OUTBOX, n)),
                 "t": os.path.getmtime(os.path.join(OUTBOX, n)),
                 "sh": _share_link(n, sh[n]) if n in sh else None}
-                for n in names])
+                for n in ents])
         if path == "/file":
-            # Nom seul : pas de chemin, rien hors de OUTBOX.
-            n = os.path.basename(urllib.parse.unquote(
-                query.partition("n=")[2]))
+            # Chemin relatif sans « . » : rien hors de OUTBOX.
+            n = _rel(urllib.parse.unquote(query.partition("n=")[2]))
             f = os.path.join(OUTBOX, n)
-            if not n or n.startswith(".") or not os.path.isfile(f):
+            if not n or not os.path.isfile(f):
                 return self._send(404, {"error": "inconnu"})
             ctype = mimetypes.guess_type(n)[0] or "application/octet-stream"
             with open(f, "rb") as fh:
@@ -701,14 +713,16 @@ class Handler(BaseHTTPRequestHandler):
             # Fichier joint (corps brut) → ~/hub_inbox, comme Hub.
             if not self._session_ok():
                 return self._send(401, {"error": "PIN"})
-            name = os.path.basename(urllib.parse.unquote(
-                self.path.split("n=", 1)[-1])).lstrip(".") or "fichier"
+            name = urllib.parse.unquote(self.path.split("n=", 1)[-1])
             size = int(self.headers.get("Content-Length", 0))
             if size > 200_000_000:
                 return self._send(413, {"error": "trop gros"})
             # ?to=partage : onglet Fichiers → ~/partage/mobile.
             box = OUTBOX if "to=partage&" in self.path else INBOX
-            os.makedirs(box, exist_ok=True)
+            name = (_rel(name) if box == OUTBOX else os.path.basename(
+                name).lstrip(".")) or "fichier"
+            os.makedirs(os.path.dirname(os.path.join(box, name)),
+                        exist_ok=True)
             dest = os.path.join(box, name)
             base, ext = os.path.splitext(dest)
             n = 1
@@ -768,22 +782,30 @@ class Handler(BaseHTTPRequestHandler):
                     hub_sync.claude_prompt(text, "proof"))})
             except Exception as e:  # réseau, délai, erreur Claude
                 return self._send(502, {"error": str(e)[:200]})
-        if self.path == "/rename":  # Éditeur : renommer (nom seul, OUTBOX)
+        if self.path == "/mkdir":  # Fichiers : nouveau dossier
+            d = _rel(data.get("n", ""))
+            if not d:
+                return self._send(400, {"error": "nom"})
+            if os.path.exists(os.path.join(OUTBOX, d)):
+                return self._send(409, {"error": "Ce nom existe déjà"})
+            os.makedirs(os.path.join(OUTBOX, d))
+            return self._send(200, {"ok": True})
+        if self.path == "/rename":  # renommer / déplacer dans OUTBOX
             # ponytail: un lien de partage existant sur l'ancien nom casse.
-            n = os.path.basename(str(data.get("n", "")))
-            to = os.path.basename(str(data.get("to", "")))
+            n, to = _rel(data.get("n", "")), _rel(data.get("to", ""))
             src, dst = os.path.join(OUTBOX, n), os.path.join(OUTBOX, to)
-            if not n or not to or to.startswith(".") \
-                    or not os.path.isfile(src):
+            if not n or not to or not os.path.exists(src) \
+                    or not os.path.isdir(os.path.dirname(dst)) \
+                    or (dst + os.sep).startswith(src + os.sep):
                 return self._send(400, {"error": "nom"})
             if os.path.exists(dst):
                 return self._send(409, {"error": "Ce nom existe déjà"})
             os.rename(src, dst)
             return self._send(200, {"ok": True})
         if self.path == "/save":  # Éditeur / bloc-notes : texte → OUTBOX
-            n = os.path.basename(str(data.get("n", "")))
+            n = _rel(data.get("n", ""))
             text = data.get("text")
-            if not n or n.startswith(".") or not isinstance(text, str) \
+            if not n or not isinstance(text, str) \
                     or len(text) > 5_000_000:
                 return self._send(400, {"error": "nom ou texte"})
             os.makedirs(OUTBOX, exist_ok=True)
@@ -794,16 +816,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if self.path == "/trash":  # Fichiers : corbeille du Pi, jamais rm
             for n in data.get("names", []):
-                n = os.path.basename(str(n))
+                n = _rel(n)
                 f = os.path.join(OUTBOX, n)
-                if n and not n.startswith(".") and os.path.isfile(f):
+                if n and os.path.exists(f):
                     subprocess.run(["gio", "trash", f], capture_output=True,
                                    timeout=10)
             return self._send(200, {"ok": True})
         if self.path in ("/share", "/unshare"):
             sh, base = _shares(), os.path.expanduser("~/partage/l")
             for n in data.get("names", []):
-                n = os.path.basename(str(n))
+                n = _rel(n)
                 f = os.path.join(OUTBOX, n)
                 if self.path == "/unshare":
                     tok = sh.pop(n, None)
@@ -811,20 +833,21 @@ class Handler(BaseHTTPRequestHandler):
                         subprocess.run(["gio", "trash",
                                         os.path.join(base, tok)],
                                        capture_output=True, timeout=10)
-                elif (n and not n.startswith(".") and os.path.isfile(f)
-                      and n not in sh):
+                elif n and os.path.isfile(f) and n not in sh:
                     tok = secrets.token_urlsafe(12)
                     os.makedirs(os.path.join(base, tok))
                     try:  # lien dur : pas de copie, même disque
-                        os.link(f, os.path.join(base, tok, n))
+                        os.link(f, os.path.join(base, tok,
+                                                os.path.basename(n)))
                     except OSError:
                         import shutil
-                        shutil.copy2(f, os.path.join(base, tok, n))
+                        shutil.copy2(f, os.path.join(base, tok,
+                                                     os.path.basename(n)))
                     sh[n] = tok
             with open(SHARES, "w") as fh:
                 json.dump(sh, fh)
             return self._send(200, {n: _share_link(n, sh[n])
-                                    for n in data.get("names", [])
+                                    for n in map(_rel, data.get("names", []))
                                     if n in sh})
         if self.path == "/send":
             text = str(data.get("text", "")).strip()
@@ -866,8 +889,8 @@ class Handler(BaseHTTPRequestHandler):
             for p in data.get("src") or []:
                 p = os.path.realpath(p if os.path.isabs(p)
                                      else os.path.join(OUTBOX, p))
-                if os.path.dirname(p) not in map(os.path.realpath, (
-                        INBOX, OUTBOX)) or \
+                if not any(p.startswith(os.path.realpath(b) + os.sep)
+                           for b in (INBOX, OUTBOX)) or \
                         not os.path.isfile(p):
                     return self._send(400, {"error": "source"})
                 srcs.append(p)

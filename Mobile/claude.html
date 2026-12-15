@@ -212,6 +212,8 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   font-size: 22px; font-weight: 700; color: #45C3FF; }
 .ft { white-space: normal; min-width: 0; }
 .ft b { font-size: 13px; overflow-wrap: anywhere; }
+.ft.fdir .pv { color: #FFE07A; font-size: 40px; }
+.ft.fdir .pv .ms { font-size: inherit; }
 .ft small { font-size: 11px; color: #8CC8F0; }
 .ft:disabled { opacity: .5; }
 .ft.sel { box-shadow: inset 0 0 0 2px #FF5C7A, 0 0 18px -4px #FF5C7A; }
@@ -312,7 +314,9 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     id="fli" onclick="fmode(1)"><span class="ms">view_list</span></button>
     </span><button class="k-green" onclick="$('fup').click()"><span
     class="ms">upload</span></button><input id="fup" type="file" multiple
-    class="hide" onchange="fup(this)"><button id="fpk" onclick="fpick()"><span class="ms">checklist</span>
+    class="hide" onchange="fup(this)"><button class="k-yel" onclick="fmkdir()"
+    aria-label="Nouveau dossier"><span class="ms">create_new_folder</span>
+    </button><button id="fpk" onclick="fpick()"><span class="ms">checklist</span>
     </button><button class="k-vio nav"
     onclick="$('fv').classList.add('hide'); fpick(false)">
     <span class="ms">close</span><b>Fermer</b></button></div>
@@ -1733,7 +1737,16 @@ const PANEL = () => !$("pv").classList.contains("hide") ||
 // Fichiers déposés par Claude dans ~/partage/mobile : toucher = feuille
 // de partage iOS (Enregistrer l'image, Fichiers, AirDrop…).
 // ponytail: aperçus = fichiers entiers, vignettes serveur si trop lent.
-let FL = [], thumbs = {};
+let FL = [], thumbs = {}, FDIR = "";
+const fbase = n => n.split("/").pop();
+const fin = n => (FDIR ? FDIR + "/" : "") + n;  // nom → chemin du dossier
+const fload = async () => { FL = await call("/files?d=" +
+  encodeURIComponent(FDIR)); };
+async function fgo(d) {
+  FDIR = d; FSEL.clear(); $("fq").value = "";
+  try { await fload(); } catch (e) { FDIR = ""; await fload(); }
+  drawFiles(); enter([...$("fgrid").children]);
+}
 function fmode(l) {
   $("fgrid").classList.toggle("list", !!l);
   $("fgr").classList.toggle("on", !l); $("fli").classList.toggle("on", !!l);
@@ -1742,7 +1755,7 @@ function fmode(l) {
 try { fmode(localStorage.getItem("fmode") === "1"); } catch (e) { fmode(0); }
 async function files() {
   drawer(false); if (window.pclose) pclose();  // un seul panneau à la fois
-  try { FL = await call("/files"); } catch (e) { return add("tool", e.message); }
+  try { await fload(); } catch (e) { FDIR = ""; return add("tool", e.message); }
   const fresh = $("fv").classList.contains("hide");
   $("fq").value = ""; $("fv").classList.remove("hide"); drawFiles();
   if (fresh) enter([$("fv").firstElementChild, ...$("fgrid").children]);
@@ -1766,7 +1779,7 @@ const dupAsk = n => new Promise(ok => {
 async function fup(inp) {
   for (const f of [...inp.files]) {
     let m = "";
-    if (FL.some(x => x.n === f.name)) {
+    if (FL.some(x => x.n === fin(f.name))) {
       const v = await dupAsk(f.name);
       if (!v) continue;
       if (v === "r") m = "r=1&";
@@ -1774,40 +1787,50 @@ async function fup(inp) {
     toast("Envoi : " + f.name);
     try {
       const r = await fetch("/upload?to=partage&" + m + "n=" +
-        encodeURIComponent(f.name), {method: "POST", body: f,
+        encodeURIComponent(fin(f.name)), {method: "POST", body: f,
         headers: {"X-Session": session}});
       if (!r.ok) throw new Error((await r.json()).error || r.status);
     } catch (e) { toast(f.name + " : " + e.message); }
   }
   inp.value = "";
-  try { FL = await call("/files"); drawFiles(); } catch (e) {}
+  try { await fload(); drawFiles(); } catch (e) {}
 }
 function drawFiles() {
   const q = $("fq").value.toLowerCase(), g = $("fgrid");
-  g.replaceChildren(...FL.filter(f => f.n.toLowerCase().includes(q))
-    .map(f => {
+  // Dans un dossier : 1re vignette = remonter.
+  const up = FDIR ? [el("button", {className: "ft fdir", onclick: () =>
+    fgo(FDIR.split("/").slice(0, -1).join("/"))},
+    el("div", {className: "pv"}, el("span", {className: "ms",
+      textContent: "arrow_upward"})),
+    el("b", {textContent: fbase(FDIR)}))] : [];
+  g.replaceChildren(...up, ...FL.filter(f =>
+    fbase(f.n).toLowerCase().includes(q)).map(f => {
       const b = document.createElement("button"); b.className = "ft";
       const pv = document.createElement("div"); pv.className = "pv";
       const ext = f.n.split(".").pop().toLowerCase();
-      if (/^(png|jpe?g|gif|webp|heic)$/.test(ext)) thumb(f.n, pv);
+      if (f.d) { b.classList.add("fdir"); pv.append(el("span",
+        {className: "ms", textContent: "folder"})); }
+      else if (/^(png|jpe?g|gif|webp|heic)$/.test(ext)) thumb(f.n, pv);
       else pv.textContent = ext.toUpperCase();
       const d = new Date(f.t * 1000).toLocaleString("fr-BE", {day: "numeric",
         month: "short", hour: "2-digit", minute: "2-digit"});
       b.append(pv, Object.assign(document.createElement("b"),
-        {textContent: f.n}), Object.assign(document.createElement("small"),
-        {textContent: `${d} · ${Math.max(1, Math.round(f.s / 1024))} k`}));
+        {textContent: fbase(f.n)}), Object.assign(
+        document.createElement("small"), {textContent: f.d ? d
+          : `${d} · ${Math.max(1, Math.round(f.s / 1024))} k`}));
       if (f.sh) b.append(Object.assign(document.createElement("span"),
         {className: "ms ln", textContent: "link"}));
       if (FSEL.has(f.n)) b.classList.add("sel");
       b.onclick = () => {
-        if (!$("fv").classList.contains("pick")) return IMGX.test(f.n)
-          ? viewImg(f.n) : getFile(f.n, b);
+        if (!$("fv").classList.contains("pick")) return f.d ? fgo(f.n)
+          : IMGX.test(f.n) ? viewImg(f.n) : getFile(f.n, b);
         FSEL.has(f.n) ? FSEL.delete(f.n) : FSEL.add(f.n);
         b.classList.toggle("sel"); fcount(); };
       swipe(b, f.n);
       return b;
     }));
   if (!g.children.length) g.textContent = "Aucun fichier";
+  else if (!FL.length) g.append(el("small", {textContent: "Dossier vide"}));
 }
 // Mode liste : glisser une ligne vers la gauche = corbeille du Pi
 function swipe(b, n) {
@@ -1851,33 +1874,39 @@ function fcount() {
   $("fshare").innerHTML = `<span class="ms">${all ? "link_off" : "share"}</span>`;
   $("fshare").ariaLabel = all ? "Retirer le lien" : "Partager";
   $("fren").hidden = FSEL.size !== 1; }
-// Renommer : un seul fichier sélectionné, extension pré-gardée.
-function fren() {
-  const n = [...FSEL][0];
-  const inp = el("input", {value: n, enterKeyHint: "done"});
-  const shut = () => sh.remove();
-  const go = async () => {
-    const to = inp.value.trim(); shut();
-    if (!to || to === n) return;
-    try { await call("/rename", {n, to}); }
-    catch (e) { return toast(e.message === "nom" ? "Nom invalide"
-      : e.message, "error"); }
-    FSEL.clear(); FL = await call("/files"); fpick(false);
-    toast("Renommé", "edit"); };
+// Feuille « nom » : OK / Annuler ; résout le texte saisi ou null.
+const fask = (title, value, sel) => new Promise(ok => {
+  const inp = el("input", {value, enterKeyHint: "done"});
+  const shut = v => { sh.remove(); ok(v); };
+  const go = () => shut(inp.value.trim() || null);
   inp.onkeydown = e => e.key === "Enter" && go();
   const sh = el("div", {className: "sheet", onclick: e => {
-      if (e.target === sh) shut(); }},
-    el("div", {}, el("h3", {textContent: "Renommer",
+      if (e.target === sh) shut(null); }},
+    el("div", {}, el("h3", {textContent: title,
       style: "text-transform: none"}), inp,
       el("div", {className: "dup"},
         el("button", {className: "k-green", onclick: go},
           el("span", {className: "ms", textContent: "check"}), " OK"),
-        el("button", {className: "k-vio", onclick: shut},
+        el("button", {className: "k-vio", onclick: () => shut(null)},
           el("span", {className: "ms", textContent: "close"}),
           " Annuler"))));
   document.body.append(sh);
-  const dot = n.lastIndexOf(".");
-  inp.focus(); inp.setSelectionRange(0, dot > 0 ? dot : n.length); }
+  inp.focus(); inp.setSelectionRange(0, sel ?? value.length);
+});
+const ferr = e => toast(e.message === "nom" ? "Nom invalide" : e.message,
+  "error");
+// Renommer : un seul élément sélectionné, extension pré-gardée.
+async function fren() {
+  const n = [...FSEL][0], b = fbase(n), dot = b.lastIndexOf(".");
+  const to = await fask("Renommer", b, dot > 0 ? dot : b.length);
+  if (!to || to === b) return;
+  try { await call("/rename", {n, to: fin(to)}); } catch (e) { return ferr(e); }
+  FSEL.clear(); await fload(); fpick(false); toast("Renommé", "edit"); }
+async function fmkdir() {
+  const n = await fask("Nouveau dossier", "");
+  if (!n) return;
+  try { await call("/mkdir", {n: fin(n)}); } catch (e) { return ferr(e); }
+  await fload(); drawFiles(); toast("Dossier créé", "create_new_folder"); }
 // Toast : bandeau éphémère au-dessus de tout (y compris Fichiers).
 function toast(text, icon = "check_circle") {
   const t = document.createElement("div"); t.className = "toast";
@@ -1891,7 +1920,7 @@ async function fshare() {
   if (!FSEL.size) return;
   const all = [...FSEL].every(n => FL.find(f => f.n === n)?.sh);
   const r = await call(all ? "/unshare" : "/share", {names: [...FSEL]});
-  FSEL.clear(); FL = await call("/files"); fpick(false);
+  FSEL.clear(); await fload(); fpick(false);
   const links = Object.values(r).join("\n");
   if (links) { try { await navigator.clipboard.writeText(links); } catch {}
     add("tool", "Lien copié :\n" + links);
@@ -1908,7 +1937,7 @@ function fpick(on) {
 async function fdel() {
   if (!FSEL.size) return;
   await call("/trash", {names: [...FSEL]});
-  FSEL.clear(); FL = await call("/files"); fpick(false);
+  FSEL.clear(); await fload(); fpick(false);
 }
 async function thumb(n, el) {
   if (!thumbs[n]) thumbs[n] = fetch("/file?n=" + encodeURIComponent(n),
@@ -2942,14 +2971,16 @@ async function editFile(n, fresh) {
   $("pvt").classList.add("ren");
   $("pvt").onclick = async () => {
     const ext = n.match(/\.[^.]+$/)?.[0] || "";
-    let to = prompt("Nom du fichier", n.slice(0, n.length - ext.length));
+    let to = prompt("Nom du fichier",
+      fbase(n).slice(0, fbase(n).length - ext.length));
     to = to?.trim().replace(/[\/\\]/g, "-");
     if (!to) return;
     if (!/\.[^.]+$/.test(to)) to += ext;
+    to = n.slice(0, n.lastIndexOf("/") + 1) + to;
     if (to === n) return;
     if (saved !== null) try { await call("/rename", {n, to}); }
       catch (e) { return toast(e.message, "error"); }
-    n = to; $("pvt").textContent = n; FL = null; toast("Renommé", "edit");
+    n = to; $("pvt").textContent = fbase(n); FL = null; toast("Renommé", "edit");
   };
   }
   if (isJ || isM) draw(); else box.append(ta);
