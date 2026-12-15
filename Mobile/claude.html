@@ -2217,6 +2217,7 @@ function popen(title, ...kids) {
   $("pvx").replaceChildren(...(o.extra || []));
   $("pvt").onclick = null; $("pvt").classList.remove("ren");
   $("pvt").textContent = title;  // ignore null/false/0 (enfants optionnels)
+  unborrow();
   $("pvb").replaceChildren(...kids.filter(k => k instanceof Node
     || typeof k === "string"));
   $("pvb").scrollTop = 0; $("pv").classList.remove("hide");
@@ -2230,8 +2231,10 @@ function home() {
   if (back) enter([...$("log").children].slice(-6));
 }
 function pclose() { $("pv").classList.add("hide");
-  $("pvback").style.visibility = "hidden";
-  // Options : les boutons empruntés retournent dans le tiroir.
+  $("pvback").style.visibility = "hidden"; unborrow(); }
+// Options : les boutons empruntés retournent dans le tiroir (aussi quand
+// un autre panneau remplace Options, sinon ils sont perdus).
+function unborrow() {
   for (const b of $("pvb").querySelectorAll("[data-home]"))
     document.getElementById(b.dataset.home).append(b); }
 const el = (tag, props, ...kids) => {
