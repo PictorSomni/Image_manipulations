@@ -677,6 +677,13 @@ class Handler(BaseHTTPRequestHandler):
             if url not in {it.get("link") for it in load_news()}:
                 return self._send(404, {"error": "lien inconnu"})
             return self._send(200, {"text": rss_feeds.fetch_article_text(url)})
+        if path == "/dirs":  # Fichiers > Déplacer : tous les dossiers
+            out = []
+            for root, ds, _ in os.walk(OUTBOX):
+                ds[:] = sorted(d for d in ds if not d.startswith("."))
+                out += [os.path.relpath(os.path.join(root, d), OUTBOX)
+                        for d in ds]
+            return self._send(200, out)
         if path == "/files":  # ?d=dossier : dossiers d'abord, puis fichiers
             d = _rel(urllib.parse.unquote(query.partition("d=")[2]))
             root = os.path.join(OUTBOX, d)

@@ -250,6 +250,13 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   background: rgba(50, 30, 80, .9); border: 1.5px solid #C59BFF;
   box-shadow: 0 0 22px -2px rgba(197, 155, 255, .55); }
 #fv.pick #fren:not([hidden]) { display: block; }
+#fmv { display: none; min-height: 52px; font-size: 17px;
+  font-weight: 700; border-radius: 10px; color: #FFF6D0;
+  background: rgba(80, 64, 16, .9); border: 1.5px solid #FFE07A;
+  box-shadow: 0 0 22px -2px rgba(255, 224, 122, .5); }
+#fv.pick #fmv { display: block; }
+#fv .fvbar { flex-wrap: wrap; }
+#fq { order: 9; flex: 1 1 100% !important; }
 #fv.pick #fact { margin-bottom: 14px; }
 #fact .ms { font-size: 24px; vertical-align: middle; }
 .sheet input { font-size: 16px; padding: 10px; border-radius: 10px;
@@ -320,7 +327,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     </button><button class="k-vio nav"
     onclick="$('fv').classList.add('hide'); fpick(false)">
     <span class="ms">close</span><b>Fermer</b></button></div>
-  <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fren" onclick="fren()" aria-label="Renommer"><span class="ms">edit</span></button><button id="fdel" onclick="fdel()" aria-label="Supprimer"><span class="ms">delete</span></button></div>
+  <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fren" onclick="fren()" aria-label="Renommer"><span class="ms">edit</span></button><button id="fmv" onclick="fmove()"><span class="ms">drive_file_move</span> Déplacer</button><button id="fdel" onclick="fdel()" aria-label="Supprimer"><span class="ms">delete</span></button></div>
   <div id="fgrid"></div>
 </div>
 <div id="pv" class="hide"><div class="fvbar pbar">
@@ -1902,6 +1909,31 @@ async function fren() {
   if (!to || to === b) return;
   try { await call("/rename", {n, to: fin(to)}); } catch (e) { return ferr(e); }
   FSEL.clear(); await fload(); fpick(false); toast("Renommé", "edit"); }
+// Déplacer la sélection : liste de tous les dossiers (+ racine).
+async function fmove() {
+  if (!FSEL.size) return;
+  const sel = [...FSEL];
+  const ds = ["", ...(await call("/dirs"))].filter(d => d !== FDIR &&
+    !sel.some(n => d === n || d.startsWith(n + "/")));
+  const to = await new Promise(ok => {
+    const sh = el("div", {className: "sheet", onclick: e => {
+        if (e.target === sh) { sh.remove(); ok(null); } }},
+      el("div", {}, el("h3", {textContent: "Déplacer vers",
+        style: "text-transform: none"}),
+        el("div", {className: "dup"}, ...ds.map(d => el("button", {
+          className: "k-yel", onclick: () => { sh.remove(); ok(d); }},
+          el("span", {className: "ms", textContent: d ? "folder" : "home"}),
+          " " + (d || "Fichiers"))), el("button", {className: "k-vio",
+          onclick: () => { sh.remove(); ok(null); }},
+          el("span", {className: "ms", textContent: "close"}), " Annuler"))));
+    document.body.append(sh);
+  });
+  if (to === null) return;
+  for (const n of sel) try {
+    await call("/rename", {n, to: (to ? to + "/" : "") + fbase(n)});
+  } catch (e) { ferr(e); }
+  FSEL.clear(); await fload(); fpick(false);
+  toast("Déplacé", "drive_file_move"); }
 async function fmkdir() {
   const n = await fask("Nouveau dossier", "");
   if (!n) return;
