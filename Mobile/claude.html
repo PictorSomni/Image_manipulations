@@ -1898,7 +1898,10 @@ const fask = (title, value, sel) => new Promise(ok => {
           el("span", {className: "ms", textContent: "close"}),
           " Annuler"))));
   document.body.append(sh);
-  inp.focus(); inp.setSelectionRange(0, sel ?? value.length);
+  // iOS : focus() hors geste direct fige le champ (pas de clavier, plus
+  // tapable) ; on laisse toucher le champ, comme Notes/Agenda.
+  if (matchMedia("(hover: hover)").matches) {
+    inp.focus(); inp.setSelectionRange(0, sel ?? value.length); }
 });
 const ferr = e => toast(e.message === "nom" ? "Nom invalide" : e.message,
   "error");
