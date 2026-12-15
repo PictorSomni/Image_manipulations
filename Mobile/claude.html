@@ -49,6 +49,9 @@ button[class*="k-"], button.warn { color: var(--k);
 .k-blue { --k: #5CC8FF; } .k-bd { --k: #7A9CFF; } .k-vio { --k: #C59BFF; }
 .k-green { --k: #5FD38D; } .k-mint { --k: #6FF0D8; } .k-yel { --k: #FFE07A; }
 .k-red { --k: #FF7F8E; } .k-mag { --k: #EB94FF; }
+/* Rails : 8 teintes bien distinctes, repérables d'un coup d'œil. */
+.k-ice { --k: #D8F1FF; } .k-cob { --k: #5B8BFF; } .k-cyan { --k: #3FE0F0; }
+.k-pink { --k: #FF6FB5; } .k-ora { --k: #FF9A4D; }
 /* Bouton activé : fond plein de sa couleur, sinon simple contour */
 button[class*="k-"] { transition: background .25s, color .25s; }
 button[class*="k-"].on { background: var(--k); color: #1a1c20; }
@@ -276,17 +279,17 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
   <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
-  <button id="filesBtn" class="k-blue" onclick="files()"><span class="ms">folder_open</span>
+  <button id="filesBtn" class="k-cob" onclick="files()"><span class="ms">folder_open</span>
     <b>Fichiers</b></button>
   <button id="newsBtn" class="k-green" onclick="news()"><span class="ms">newspaper</span>
     <b>Actus</b></button>
-  <button id="iaBtn" class="k-mag" onclick="ia()"><span class="ms">auto_awesome</span>
+  <button id="iaBtn" class="k-pink" onclick="ia()"><span class="ms">auto_awesome</span>
     <b>IA</b></button>
   <button id="noteBtn" class="k-yel" onclick="newNote()"><span class="ms">edit_note</span>
     <b>Notes</b></button>
   <button id="todoBtn" class="k-vio" onclick="todo()"><span class="ms">task_alt</span>
     <b>Tâches</b></button>
-  <button id="agBtn" class="k-mint" onclick="agenda()"><span class="ms">calendar_month</span>
+  <button id="agBtn" class="k-cyan" onclick="agenda()"><span class="ms">calendar_month</span>
     <b>Agenda</b></button>
   </div></div>
   <div id="upd"></div>
@@ -2134,13 +2137,13 @@ async function getFile(n, b) {
   const t = [...document.querySelectorAll("#tools button")];
   const by = f => t.find(b => (b.getAttribute("onclick") || "").includes(f));
   // Claude = la conversation : ferme tout panneau (onglet d'accueil).
-  const c = document.createElement("button"); c.className = "k-blue";
+  const c = document.createElement("button"); c.className = "k-ice";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
   c.onclick = () => home(); c.id = "railHome";
   side("l", [c, $("filesBtn"), $("newsBtn"), $("noteBtn")]);
   side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
   $("pvback").classList.add("railback");
-  const o = document.createElement("button"); o.className = "k-vio";
+  const o = document.createElement("button"); o.className = "k-ora";
   o.innerHTML = '<span class="ms">tune</span><b>Options</b>';
   o.onclick = () => options();  // défini dans le script suivant
   side("r", [$("todoBtn"), $("agBtn"), $("iaBtn"), o]);
