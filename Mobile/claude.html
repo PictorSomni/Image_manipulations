@@ -2983,14 +2983,17 @@ async function editFile(n, fresh) {
   const pr = el("button", {className: "k-pink", onclick: async () => {
       if (before !== null) { ta.value = before; before = null;
         pr.firstChild.textContent = "auto_awesome"; check(); return draw(); }
-      if (!ta.value.trim()) return toast("Note vide", "info");
+      // Note vide : on choisit d'abord l'action, puis le texte ou le sujet.
+      const empty = !ta.value.trim();
       const s0 = ta.selectionStart, s1 = ta.selectionEnd;
-      const part = box.contains(ta) && s1 > s0;
-      const src = part ? ta.value.slice(s0, s1) : ta.value;
+      const part = !empty && box.contains(ta) && s1 > s0;
       const mode = await sheet("Claude", done => [el("div",
         {className: "dup"}, ...AIM.map(([m, i, l]) =>
           pick("k-pink", i, l, m, done)))]);
       if (!mode) return;
+      const src = empty ? await fask(AIM.find(x => x[0] === mode)[2], "")
+        : part ? ta.value.slice(s0, s1) : ta.value;
+      if (!src) return;
       pr.disabled = true; pr.classList.add("spin");
       let out;
       try {
@@ -3017,7 +3020,8 @@ async function editFile(n, fresh) {
       before = ta.value;
       if (how === "rep") ta.value = part ? before.slice(0, s0) + out
         + before.slice(s1) : out;
-      else ta.value = before.replace(/\s*$/, "\n\n") + out + "\n";
+      else ta.value = (empty ? "" : before.replace(/\s*$/, "\n\n")) + out
+        + "\n";
       check(); draw(); pr.firstChild.textContent = "undo"; }},
     el("span", {className: "ms", textContent: "auto_awesome"}));
   ta.addEventListener("input", () => { if (before !== null) {
