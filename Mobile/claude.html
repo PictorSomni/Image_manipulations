@@ -1545,6 +1545,14 @@ button.spin .ms { animation: spin 1s linear infinite; }
   color: #FF8FA3; background: rgba(255, 107, 129, .12); }
 .jt .ja { margin: 6px 0 4px 14px; padding: 7px 12px; border-radius: 8px;
   color: #6FF0D8; background: rgba(111, 240, 216, .12); }
+/* Téléphone en paysage : la saisie reste toujours visible. */
+@media (orientation: landscape) and (max-height: 500px) {
+  header { flex-shrink: 1; min-height: 0; overflow-y: auto; }
+  main { min-height: 0; }
+  #msg { max-height: 22dvh; }
+  body.rails #busy { margin-inline: 104px; }
+  body.rails footer:not(#_) { padding-inline: 104px; }
+  .rail { gap: 8px; } .rail button { min-height: 0; padding: 6px 4px; } }
 </style>
 <script>
 (() => {
