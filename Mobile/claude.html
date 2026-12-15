@@ -50,7 +50,7 @@ button[class*="k-"], button.warn { color: var(--k);
 .k-green { --k: #5FD38D; } .k-mint { --k: #6FF0D8; } .k-yel { --k: #FFE07A; }
 .k-red { --k: #FF7F8E; } .k-mag { --k: #EB94FF; }
 /* Rails : 8 teintes bien distinctes, repérables d'un coup d'œil. */
-.k-ice { --k: #D8F1FF; } .k-cob { --k: #5B8BFF; } .k-cyan { --k: #3FE0F0; }
+.k-ice { --k: #A9DCFF; } .k-cob { --k: #5B8BFF; } .k-cyan { --k: #3FE0F0; }
 .k-pink { --k: #FF6FB5; } .k-ora { --k: #FF9A4D; }
 /* Bouton activé : fond plein de sa couleur, sinon simple contour */
 button[class*="k-"] { transition: background .25s, color .25s; }
@@ -1013,10 +1013,12 @@ html.cine #busy span { color: #BFE6FF;
   rgba(90, 184, 255, .55), inset 0 0 10px rgba(90, 184, 255, .25); }
 .lz::before, .rail .act::before { content: ""; position: absolute; inset: 0; padding: 1px;
   border-radius: inherit; pointer-events: none;
+  /* Laser = teinte du bouton éclaircie (pas de blanc pur). */
+  --lc: color-mix(in srgb, var(--k, #8FD4FF) 55%, #fff);
   background: radial-gradient(circle var(--lr, 30px) at var(--lx, 0)
-      var(--ly, 0), #fff, #c4ecff 45%, transparent),
+      var(--ly, 0), var(--lc), var(--k, #c4ecff) 45%, transparent),
     radial-gradient(circle var(--lr, 30px) at var(--lx2, 0) var(--ly2, 0),
-      #fff, #c4ecff 45%, transparent);
+      var(--lc), var(--k, #c4ecff) 45%, transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude; }
