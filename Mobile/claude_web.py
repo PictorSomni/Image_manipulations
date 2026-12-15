@@ -96,6 +96,32 @@ def _perso_due(now):
     return out
 
 
+MORNING = "08:30"  # heure du récap du jour
+
+
+def _morning_due(now):
+    """Récap du matin : tout ce qui tombe aujourd'hui, avec ou sans heure.
+    Une fois par jour, rattrapé jusqu'à midi si le Pi était éteint."""
+    import datetime as dt
+    d = _perso()
+    today = dt.date.fromtimestamp(now)
+    hm = time.strftime("%H:%M", time.localtime(now))
+    if d.get("morning") == today.isoformat() or not MORNING <= hm < "12:00":
+        return None
+    items = []
+    for it in d.get("events", []) + d.get("tasks", []):
+        try:
+            if it.get("d") and not it.get("done") and _occurs(it, today):
+                items.append((it.get("h") or "", it.get("t", "")))
+        except ValueError:
+            continue
+    d["morning"] = today.isoformat()
+    _perso_save(d)
+    items.sort()
+    return "\n".join((h + " " if h else "· ") + t[:80]
+                     for h, t in items) or None
+
+
 SHARE_URL = "https://pictorsomni.taild63b02.ts.net:8443/l/"
 
 
@@ -936,12 +962,13 @@ def _watch_loop():
                 jl = _jsonl()
                 pos = os.path.getsize(jl)
             ev, pos = _events(jl, pos)
+            # Rappels à l'heure (15 min avant / à l'heure) remplacés par
+            # le récap du matin. Pour les remettre : boucle sur
+            # _perso_due(time.time()) comme avant (git log).
             with _lock:
-                due = _perso_due(time.time())
-            for kind, it in due:
-                _notify("rappels", "Agenda · " + it["h"]
-                        if kind == "events" else "Rappel",
-                        it.get("t", "")[:200])
+                recap = _morning_due(time.time())
+            if recap:
+                _notify("rappels", "Aujourd'hui", recap[:900])
             if time.time() - _updates["at"] > 3 * 3600:
                 _check_updates()
             pane = _pane()
