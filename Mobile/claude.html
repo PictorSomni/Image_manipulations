@@ -1549,6 +1549,12 @@ button.spin .ms { animation: spin 1s linear infinite; }
 @media (orientation: landscape) and (max-height: 500px) {
   header { flex-shrink: 1; min-height: 0; overflow-y: auto; }
   main { min-height: 0; }
+  /* Fondus et marge du bas réduits : sinon le fil est invisible. */
+  html.cine main { padding-bottom: 50px;
+    -webkit-mask-image: linear-gradient(transparent 40px, #000 60px,
+      #000 calc(100% - 60px), transparent calc(100% - 44px));
+    mask-image: linear-gradient(transparent 40px, #000 60px,
+      #000 calc(100% - 60px), transparent calc(100% - 44px)); }
   #msg { max-height: 22dvh; }
   body.rails #busy { margin-inline: 104px; }
   body.rails footer:not(#_) { padding-inline: 104px; }
@@ -2190,27 +2196,38 @@ async function getFile(n, b) {
 // Rails : à partir de 820 px, les boutons des Outils (et Compacter)
 // passent sur les deux tranches. Gauche = nous deux, droite = le Pi.
 (() => {
-  if (!matchMedia("(min-width: 820px)").matches) return;
   const $ = id => document.getElementById(id);
+  const rails = [];  // [aside, boutons]
   const side = (cls, btns) => {
     const a = document.createElement("aside"); a.className = "rail " + cls;
-    btns.filter(Boolean).forEach((b, i) => {
-      b.style.setProperty("--i", i); a.append(b); });
-    document.body.append(a); };
-  const t = [...document.querySelectorAll("#tools button")];
-  const by = f => t.find(b => (b.getAttribute("onclick") || "").includes(f));
+    document.body.append(a); rails.push([a, btns.filter(Boolean)]); };
   // Claude = la conversation : ferme tout panneau (onglet d'accueil).
   const c = document.createElement("button"); c.className = "k-ice";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
   c.onclick = () => home(); c.id = "railHome";
   side("l", [c, $("filesBtn"), $("newsBtn"), $("noteBtn")]);
   side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
-  $("pvback").classList.add("railback");
   const o = document.createElement("button"); o.className = "k-ora";
   o.innerHTML = '<span class="ms">tune</span><b>Options</b>';
   o.onclick = () => options();  // défini dans le script suivant
   side("r", [$("todoBtn"), $("agBtn"), $("iaBtn"), o]);
-  document.body.classList.add("rails");
+  // Place d'origine de chaque bouton, pour le rendre en portrait.
+  const home0 = new Map();
+  for (const [, bs] of rails) for (const b of bs)
+    if (b.parentNode) home0.set(b, b.parentNode.insertBefore(
+      document.createComment("rail"), b));
+  // Rotation du téléphone : les rails vont et viennent sans recharger.
+  const mq = matchMedia("(min-width: 820px)");
+  const apply = () => {
+    if (mq.matches) for (const [a, bs] of rails) bs.forEach((b, i) => {
+      b.style.setProperty("--i", i); a.append(b); });
+    else {
+      for (const [b, m] of home0) m.before(b);
+      document.querySelectorAll("#tools button").forEach((b, i) =>
+        b.style.setProperty("--i", i)); }
+    $("pvback").classList.toggle("railback", mq.matches);
+    document.body.classList.toggle("rails", mq.matches); };
+  apply(); mq.addEventListener("change", apply);
   // Onglet actif : laser. Retour à la conversation = Claude.
   const act = b => document.querySelectorAll(".rail button").forEach(
     x => x.classList.toggle("act", x === b));
