@@ -444,11 +444,11 @@ async def main(page: ft.Page) -> None:
     retouch_quality_dropdown = _seg(
         [(q, q) for q in ("1K", "2K", "4K")], "1K")
 
-    # Modèle de retouche : NB2 (Gemini) ou Muse.
-    # Qualité seulement pour NB2 : Muse est limité à ~1K (retour user).
+    # Modèle de retouche : NB3 ou NB2.1 (Gemini).
+    # Muse masqué (code gardé) : remettre ("muse-image-1.0", "Muse").
     retouch_model_dropdown = _seg(
         [("gemini-nano-banana-3", "NB3"),
-         ("gemini-nano-banana-2.1", "NB2.1"), ("muse-image-1.0", "Muse")],
+         ("gemini-nano-banana-2.1", "NB2.1")],
         "gemini-nano-banana-3", color=VIOLET,
         on_change=lambda e: (
             setattr(retouch_quality_dropdown, "visible",
