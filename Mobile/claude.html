@@ -284,7 +284,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     <b>Outils</b><span class="ms chev">chevron_right</span></button>
   <div id="tools"><div>
   <button id="tts" class="k-vio" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
-  <button id="notifBtn" class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
+  <button id="notifBtn" hidden class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
   <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
   <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
@@ -785,17 +785,27 @@ async function notifs() {
       $("notifBtn").classList.remove("on");
       return add("tool", "Notifications coupées sur cet appareil.");
     }
-    if (await Notification.requestPermission() !== "granted")
-      return add("tool", "Notifications refusées dans les réglages.");
-    const key = (await call("/vapid")).key;
-    const raw = Uint8Array.from(atob(key.replace(/-/g, "+")
-      .replace(/_/g, "/")), c => c.charCodeAt(0));
-    const sub = await reg.pushManager.subscribe({userVisibleOnly: true,
-      applicationServerKey: raw});
-    await call("/subscribe", sub.toJSON());
+    if (!await notifSub()) return;
     $("notifBtn").classList.add("on");
     add("tool", "Notifications activées sur cet appareil.");
   } catch (e) { add("tool", "Notifications : " + e.message); }
+}
+// Abonne cet appareil (sans rien faire s'il l'est déjà).
+async function notifSub() {
+  if (!window.isSecureContext || !("serviceWorker" in navigator)) {
+    toast("Ouvre la page en HTTPS", "error"); return false; }
+  const reg = await navigator.serviceWorker.register("/sw.js");
+  if (await reg.pushManager.getSubscription()) return true;
+  if (await Notification.requestPermission() !== "granted") {
+    toast("Notifications refusées dans les réglages", "error");
+    return false; }
+  const key = (await call("/vapid")).key;
+  const raw = Uint8Array.from(atob(key.replace(/-/g, "+")
+    .replace(/_/g, "/")), c => c.charCodeAt(0));
+  const sub = await reg.pushManager.subscribe({userVisibleOnly: true,
+    applicationServerKey: raw});
+  await call("/subscribe", sub.toJSON());
+  return true;
 }
 // État du bouton au chargement
 if (window.isSecureContext && "serviceWorker" in navigator)
@@ -1418,7 +1428,8 @@ body.rails #pv { margin-inline: 104px; }
 @media (max-width: 500px) {
   #pvb .osub { grid-template-columns: 1fr; gap: 8px; }
   #pvb .osub .chips { grid-template-columns: repeat(4, 1fr); }
-  #pvb .osub .chips button { padding: 8px 4px; } }
+  #pvb .osub .chips button { padding: 8px 4px; }
+  #pvb .osec .opt { grid-template-columns: repeat(2, 1fr); } }
 /* Barres des panneaux : Fermer = croix, Retour = flèche (place). */
 .fvbar .nav:not(.railback) > b { display: none; }
 .fvbar .nav:not(.railback):not(#_) { padding: 0 14px; }
@@ -2495,7 +2506,9 @@ function options() {
     "#ctx button")];
   const by = f => t.find(b => (b.getAttribute("onclick") || "").includes(f));
   popen("Options",
-    osec("Préférences", take($("tts"), $("notifBtn"),
+    // Notifs masqué : Rappels/Réponses abonnent l'appareil eux-mêmes.
+    // Pour le remettre : take($("tts"), $("notifBtn"), ...).
+    osec("Préférences", take($("tts"),
       document.querySelector("#ctx button"), ...notifKinds())),
     osec("Pi", take(by("shell"), by("bilan"), by("relancer"),
       by("reboot"))),
@@ -2508,8 +2521,10 @@ function notifKinds() {
     onclick: async e => {
       const b = e.currentTarget, on = !b.classList.contains("on");
       b.classList.toggle("on", on);
-      try { await call("/notif", {[k]: on}); }
-      catch (err) { b.classList.toggle("on", !on); toast(err.message); }
+      try { if (on && !await notifSub()) throw new Error("");
+        await call("/notif", {[k]: on}); }
+      catch (err) { b.classList.toggle("on", !on);
+        if (err.message) toast(err.message); }
     }}, el("span", {className: "ms", textContent: icon}), " " + label);
   const r = mk("rappels", "event", "Rappels"),
     a = mk("reponses", "chat", "Réponses");
