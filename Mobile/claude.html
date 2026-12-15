@@ -1829,8 +1829,9 @@ async function getFile(n, b) {
   const NF = Math.round(53 * S), FIB = Array.from({length: NF}, () => Math.pow(R(), 1.8));
   const FS = FIB.map(() => [R() * 1.2 + .3, R() * 6.3]);
   // Du mauve presque noir au magenta, tous les dégradés entre les deux.
-  const PAL = [[16, 6, 24], [34, 10, 48], [60, 16, 78], [96, 22, 112],
-    [140, 30, 146], [196, 48, 184], [124, 26, 132], [44, 12, 60]];
+  // Écart resserré : mauves plus présents, magenta moins dominant.
+  const PAL = [[44, 18, 62], [64, 24, 88], [88, 30, 112], [112, 36, 132],
+    [138, 42, 150], [164, 52, 166], [120, 38, 140], [58, 22, 80]];
   const pal = k => {
     k = (k % 1 + 1) % 1 * PAL.length;
     const i = k | 0, f = k - i, a = PAL[i], b = PAL[(i + 1) % PAL.length];
@@ -1893,9 +1894,9 @@ async function getFile(n, b) {
       let core = 0;  // éclats fixes qui s'allument et s'éteignent
       for (const [px, sp, ph] of CORES) core += Math.exp(-Math.pow((u - px) /
         (.07 / S), 2)) * Math.pow(.5 + .5 * Math.sin(t * sp + ph), 3);
-      cols[x * 5] = col[0] * (.45 + 1.1 * fib(k + .45, t)) + 210 * core;
-      cols[x * 5 + 1] = col[1] * (.45 + 1.1 * fib(k, t)) + 110 * core;
-      cols[x * 5 + 2] = col[2] * (.45 + 1.1 * fib(k - .45, t)) + 200 * core;
+      cols[x * 5] = col[0] * (.45 + 1.1 * fib(k + .45, t)) + 160 * core;
+      cols[x * 5 + 1] = col[1] * (.45 + 1.1 * fib(k, t)) + 84 * core;
+      cols[x * 5 + 2] = col[2] * (.45 + 1.1 * fib(k - .45, t)) + 160 * core;
       cols[x * 5 + 3] = .45 + .75 * fib(k, t) + core;
       cols[x * 5 + 4] = core;
     }
