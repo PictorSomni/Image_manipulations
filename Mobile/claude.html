@@ -2163,7 +2163,7 @@ async function getFile(n, b) {
 // conteneur qui défile : piège Safari iPad).
 function enter(nodes) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  // Même rythme partout : chaque bloc arrive à son tour (120 ms), puis
+  // Même rythme partout : chaque bloc arrive à son tour (40 ms), puis
   // son contenu ligne par ligne (40 ms, comme la conversation). Le
   // contenu est pris au plus fin (boutons d'une grille, jours d'un mois)
   // Jamais d'opacité imbriquée (Safari iPad : boutons restés
@@ -2184,7 +2184,7 @@ function enter(nodes) {
   // écraser la cadence (ceux plus bas sont déjà là quand on défile).
   nodes = [...nodes].filter(n => n.getBoundingClientRect().top <
     innerHeight);
-  const D = Math.min(120, 1400 / nodes.length);
+  const D = Math.min(40, 1400 / nodes.length);
   nodes.forEach((n, k) => {
     const ls = n.children && n.children.length > 1 &&
       !SOLID.test(n.tagName) ? leaves(n) : [];
