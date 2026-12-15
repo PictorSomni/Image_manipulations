@@ -2961,27 +2961,67 @@ async function editFile(n, fresh) {
       try { ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
         check(); draw(); } catch { toast("JSON invalide", "error"); } }},
     el("span", {className: "ms", textContent: "format_align_left"}));
-  // Relecture par Claude : orthographe/grammaire seulement (même consigne
-  // que Hub). Retoucher le bouton juste après = annuler.
+  // ✨ Claude sur la note (ou la sélection) : choix de l'action, aperçu,
+  // puis remplacer / ajouter dessous / copier. Retoucher ✨ = annuler.
   let before = null;
-  const pr = el("button", {className: "k-blue", onclick: async () => {
+  const AIM = [["proof", "spellcheck", "Relire"],
+    ["post", "campaign", "Post réseaux"],
+    ["forme", "format_list_bulleted", "Mettre en forme"],
+    ["nl", "translate", "Néerlandais"], ["en", "translate", "Anglais"]];
+  const sheet = (title, kids) => new Promise(ok => {
+    document.activeElement?.blur();
+    const sh = el("div", {className: "sheet", onclick: e => {
+        if (e.target === sh) { sh.remove(); ok(null); } }},
+      el("div", {}, el("h3", {textContent: title,
+        style: "text-transform: none"}), ...kids(v => { sh.remove();
+          ok(v); })));
+    document.body.append(sh);
+  });
+  const pick = (cls, icon, label, v, done) => el("button", {className: cls,
+    onclick: () => done(v)}, el("span", {className: "ms",
+      textContent: icon}), " " + label);
+  const pr = el("button", {className: "k-pink", onclick: async () => {
       if (before !== null) { ta.value = before; before = null;
-        pr.firstChild.textContent = "spellcheck"; check(); return draw(); }
+        pr.firstChild.textContent = "auto_awesome"; check(); return draw(); }
       if (!ta.value.trim()) return;
+      const s0 = ta.selectionStart, s1 = ta.selectionEnd;
+      const part = box.contains(ta) && s1 > s0;
+      const src = part ? ta.value.slice(s0, s1) : ta.value;
+      const mode = await sheet("Claude", done => [el("div",
+        {className: "dup"}, ...AIM.map(([m, i, l]) =>
+          pick("k-pink", i, l, m, done)))]);
+      if (!mode) return;
       pr.disabled = true; pr.classList.add("spin");
+      let out;
       try {
         const r = await fetch("/proof", {method: "POST",
-          body: JSON.stringify({text: ta.value}), headers: {"X-Session":
+          body: JSON.stringify({text: src, mode}), headers: {"X-Session":
             session, "Content-Type": "application/json"}});
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || "Erreur");
-        before = ta.value; ta.value = d.text; check(); draw();
-        pr.firstChild.textContent = "undo"; toast("Texte relu", "spellcheck");
+        out = d.text;
       } catch (e) { toast(e.message, "error"); }
-      pr.disabled = false; pr.classList.remove("spin"); }},
-    el("span", {className: "ms", textContent: "spellcheck"}));
+      pr.disabled = false; pr.classList.remove("spin");
+      if (!out) return;
+      const how = await sheet(AIM.find(x => x[0] === mode)[2], done => [
+        el("div", {style: "white-space: pre-wrap; margin-top: 12px; "
+          + "max-height: 50dvh; overflow-y: auto; color: #e8f4ff",
+          textContent: out}),
+        el("div", {className: "dup"},
+          pick("k-green", "check", "Remplacer", "rep", done),
+          pick("k-blue", "playlist_add", "Ajouter dessous", "add", done),
+          pick("k-yel", "content_copy", "Copier", "copy", done))]);
+      if (how === "copy") { await navigator.clipboard.writeText(out);
+        return toast("Copié", "content_copy"); }
+      if (!how) return;
+      before = ta.value;
+      if (how === "rep") ta.value = part ? before.slice(0, s0) + out
+        + before.slice(s1) : out;
+      else ta.value = before.replace(/\s*$/, "\n\n") + out + "\n";
+      check(); draw(); pr.firstChild.textContent = "undo"; }},
+    el("span", {className: "ms", textContent: "auto_awesome"}));
   ta.addEventListener("input", () => { if (before !== null) {
-    before = null; pr.firstChild.textContent = "spellcheck"; } });
+    before = null; pr.firstChild.textContent = "auto_awesome"; } });
   const leave = () => ta.value === (saved ?? "") || confirm(
     "Quitter sans enregistrer ?");
   const opts = {back: () => { if (!leave()) return; EDIT = null; files(); },

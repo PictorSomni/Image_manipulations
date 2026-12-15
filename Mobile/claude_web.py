@@ -137,6 +137,23 @@ def _share_link(n, tok):
     return SHARE_URL + tok + "/" + urllib.parse.quote(os.path.basename(n))
 
 
+# Bouton ✨ de l'éditeur de notes (perso, pas Studio C) : mode → (consigne,
+# skill). « proof » = relecture stricte de hub_sync.
+NOTE_MODES = {
+    "proof": ("proof", None),
+    "post": ("Écris un post réseaux sociaux court et vivant à partir de ce "
+             "texte, avec des émojis partout et 3 à 5 hashtags. Garde la "
+             "langue, le tutoiement ou vouvoiement du texte.", "social"),
+    "forme": ("Mets en forme cette dictée en note Markdown propre : titres, "
+              "listes, paragraphes courts. Corrige l'orthographe, garde tout "
+              "le contenu et le ton, n'invente rien.", None),
+    "nl": ("Traduis ce texte en néerlandais (Belgique). Garde la mise en "
+           "forme Markdown.", None),
+    "en": ("Traduis ce texte en anglais. Garde la mise en forme Markdown.",
+           None),
+}
+
+
 def _rel(n):
     """Chemin relatif sûr dans OUTBOX (sous-dossiers permis), sinon ""."""
     parts = [x for x in str(n).replace("\\", "/").split("/") if x]
@@ -785,8 +802,10 @@ class Handler(BaseHTTPRequestHandler):
             if not text.strip():
                 return self._send(400, {"error": "texte vide"})
             try:
+                how, skill = NOTE_MODES.get(data.get("mode"),
+                                            NOTE_MODES["proof"])
                 return self._send(200, {"text": hub_sync.ask_claude(
-                    hub_sync.claude_prompt(text, "proof"))})
+                    hub_sync.claude_prompt(text, how), skill=skill)})
             except Exception as e:  # réseau, délai, erreur Claude
                 return self._send(502, {"error": str(e)[:200]})
         if self.path == "/mkdir":  # Fichiers : nouveau dossier
