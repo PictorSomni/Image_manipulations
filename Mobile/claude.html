@@ -1881,34 +1881,16 @@ function fcount() {
   $("fshare").innerHTML = `<span class="ms">${all ? "link_off" : "share"}</span>`;
   $("fshare").ariaLabel = all ? "Retirer le lien" : "Partager";
   $("fren").hidden = FSEL.size !== 1; }
-// Feuille « nom » : OK / Annuler ; résout le texte saisi ou null.
-const fask = (title, value, sel) => new Promise(ok => {
-  const inp = el("input", {value, enterKeyHint: "done"});
-  const shut = v => { sh.remove(); ok(v); };
-  const go = () => shut(inp.value.trim() || null);
-  inp.onkeydown = e => e.key === "Enter" && go();
-  const sh = el("div", {className: "sheet", onclick: e => {
-      if (e.target === sh) shut(null); }},
-    el("div", {}, el("h3", {textContent: title,
-      style: "text-transform: none"}), inp,
-      el("div", {className: "dup"},
-        el("button", {className: "k-green", onclick: go},
-          el("span", {className: "ms", textContent: "check"}), " OK"),
-        el("button", {className: "k-vio", onclick: () => shut(null)},
-          el("span", {className: "ms", textContent: "close"}),
-          " Annuler"))));
-  document.body.append(sh);
-  // iOS : focus() hors geste direct fige le champ (pas de clavier, plus
-  // tapable) ; on laisse toucher le champ, comme Notes/Agenda.
-  if (matchMedia("(hover: hover)").matches) {
-    inp.focus(); inp.setSelectionRange(0, sel ?? value.length); }
-});
+// Nom : boîte native (la feuille maison ne prenait pas le clavier iOS).
+// ponytail: pas de présélection sans l'extension, prompt() ne le permet pas.
+const fask = (title, value) =>
+  Promise.resolve(prompt(title, value)?.trim() || null);
 const ferr = e => toast(e.message === "nom" ? "Nom invalide" : e.message,
   "error");
 // Renommer : un seul élément sélectionné, extension pré-gardée.
 async function fren() {
-  const n = [...FSEL][0], b = fbase(n), dot = b.lastIndexOf(".");
-  const to = await fask("Renommer", b, dot > 0 ? dot : b.length);
+  const n = [...FSEL][0], b = fbase(n);
+  const to = await fask("Renommer", b);
   if (!to || to === b) return;
   try { await call("/rename", {n, to: fin(to)}); } catch (e) { return ferr(e); }
   FSEL.clear(); await fload(); fpick(false); toast("Renommé", "edit"); }
