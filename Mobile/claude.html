@@ -1286,6 +1286,10 @@ html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
   255, .3); border-radius: 12px; }
 .iares div { aspect-ratio: 1; border-radius: 10px; background: #808080
   center / cover no-repeat; cursor: pointer; }
+/* Autre onglet que Claude : plus aucune aurore. */
+:is(#prism, #prism2, #aur2, #aur3) { transition: opacity .3s; }
+body:has(#pv:not(.hide), #fv:not(.hide)) :is(#prism, #prism2, #aur2,
+  #aur3) { opacity: 0 !important; }
 .rail { position: fixed; z-index: 5; top: 50%; translate: 0 -50%;
   display: flex; flex-direction: column; gap: 14px; perspective: 600px; }
 .rail.l { left: 14px; } .rail.r { right: 14px; }
@@ -2028,7 +2032,7 @@ async function getFile(n, b) {
   // même recette que le prisme : fibres verticales fixes qui apparaissent
   // et s'effacent, franges RVB décalées d'une colonne
   const FB = Array.from({length: W}, () => [Math.pow(R(), 1.8),
-    R() * .6 + .2, R() * 6.3]);
+    R() * 1.1 + .4, R() * 6.3]);
   // teinte prismatique par fibre, sur fond bleu-blanc qui reste dominant
   const SP = [[90, 230, 255], [120, 150, 255], [170, 120, 255],
     [235, 120, 230], [110, 200, 255], [200, 215, 255]];
@@ -2042,7 +2046,7 @@ async function getFile(n, b) {
   // qui s'allument et s'éteignent, surtout au-dessus de l'encart (surface
   // d'étoile). Position relative à l'encart (0..1 sur sa largeur).
   const SPK = Array.from({length: 7}, (_, i) => [(i + .2 + R() * .6) / 7,
-    R() * .5 + .3, R() * 6.3]);
+    R() * .9 + .5, R() * 6.3]);
   let last = 0, bk = 0;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
