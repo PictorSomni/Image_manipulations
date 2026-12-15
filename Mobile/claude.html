@@ -1414,6 +1414,11 @@ body.rails #pv { margin-inline: 104px; }
 #pvb .osub .chips { display: grid; gap: 8px; margin: 0;
   grid-template-columns: repeat(5, 1fr); }
 #pvb .osub .chips button { justify-content: center; }
+/* Téléphone portrait : intitulé au-dessus, boutons pleine largeur. */
+@media (max-width: 500px) {
+  #pvb .osub { grid-template-columns: 1fr; gap: 8px; }
+  #pvb .osub .chips { grid-template-columns: repeat(4, 1fr); }
+  #pvb .osub .chips button { padding: 8px 4px; } }
 /* Barres des panneaux : Fermer = croix, Retour = flèche (place). */
 .fvbar .nav:not(.railback) > b { display: none; }
 .fvbar .nav:not(.railback):not(#_) { padding: 0 14px; }
