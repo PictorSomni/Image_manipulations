@@ -2161,17 +2161,32 @@ async function getFile(n, b) {
 // conteneur qui défile : piège Safari iPad).
 function enter(nodes) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  // Un cran plus fin : les lignes d'un bloc arrivent une par une.
-  nodes = [...nodes].flatMap(n => n.children && n.children.length > 1 &&
-    !/^(IMG|CANVAS|BUTTON|TEXTAREA)$/.test(n.tagName) ? [n, ...n.children]
-    : [n]);  // le conteneur d'abord, puis son contenu
-  // 40 ms comme la conversation ; longue liste (agenda) : resserré pour
-  // tout faire tenir en ~1,4 s, sans rien laisser apparaître d'un coup.
-  const step = Math.min(40, 1400 / nodes.length);
-  nodes.forEach((n, i) => n.animate && n.animate(
-    [{opacity: 0, translate: "0 16px", scale: .98}, {opacity: 1,
-      translate: "0 0", scale: 1}], {duration: 750, delay: step * i,
-      easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards"}));
+  // Même rythme partout : chaque bloc arrive à son tour (120 ms), puis
+  // son contenu ligne par ligne (40 ms, comme la conversation). Le
+  // contenu est pris au plus fin (boutons d'une grille, jours d'un mois)
+  // Jamais d'opacité imbriquée (Safari iPad : boutons restés
+  // invisibles) : un bloc qui a du contenu n'anime que son fond, son
+  // bord et sa position ; seul le contenu passe en fondu.
+  const T = {duration: 750, easing: "cubic-bezier(.2, .8, .2, 1)",
+    fill: "backwards"};
+  const anim = (n, delay, shell) => n.animate && n.animate(shell
+    ? [{backgroundColor: "transparent", borderColor: "transparent",
+      boxShadow: "none", translate: "0 16px"}, {translate: "0 0"}]
+    : [{opacity: 0, translate: "0 16px"}, {opacity: 1, translate: "0 0"}],
+    {...T, delay});
+  const SOLID = /^(IMG|CANVAS|BUTTON|TEXTAREA|INPUT|LABEL|H4|B|SPAN)$/;
+  const leaves = (n, d = 0) => [...n.children].flatMap(c =>
+    d < 2 && c.children.length > 1 && !SOLID.test(c.tagName)
+      ? leaves(c, d + 1) : [c]);
+  nodes = [...nodes];
+  const D = Math.min(120, 1400 / nodes.length);
+  nodes.forEach((n, k) => {
+    const ls = n.children && n.children.length > 1 &&
+      !SOLID.test(n.tagName) ? leaves(n) : [];
+    anim(n, k * D, ls.length > 0);
+    const st = Math.min(40, 900 / (ls.length || 1));
+    ls.forEach((l, j) => anim(l, k * D + 80 + j * st));
+  });
 }
 function popen(title, ...kids) {
   const fresh = $("pv").classList.contains("hide") ||
