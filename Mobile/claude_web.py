@@ -582,6 +582,8 @@ class Handler(BaseHTTPRequestHandler):
             ext = want.rsplit(".", 1)[-1].lower().replace("jpg", "jpeg")
             with open(want, "rb") as f:
                 return self._send(200, f.read(), "image/" + ext)
+        if path == "/notif":
+            return self._send(200, _notif_prefs())
         if path == "/vapid":
             return self._send(200, {"key": push.public_key()})
         if path == "/poll":
@@ -819,6 +821,12 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 pass
             return self._send(200, {"ok": True})
+        if self.path == "/notif":  # Options : rappels / réponses
+            d = _notif_prefs()
+            d.update({k: bool(v) for k, v in data.items() if k in d})
+            with open(NOTIF_FILE, "w", encoding="utf-8") as f:
+                json.dump(d, f)
+            return self._send(200, d)
         if self.path == "/hidden":  # page quittée : notifier tout de suite
             _watch["seen"] = 0
             return self._send(200, {"ok": True})
@@ -891,6 +899,25 @@ class Handler(BaseHTTPRequestHandler):
 
 
 # ── Notifications : fin de réponse, ou accord attendu ─────────────────
+# Deux familles réglables dans Options : « rappels » (agenda, tâches) et
+# « reponses » (Claude a répondu, question, accord). Défaut : tout actif.
+NOTIF_FILE = os.path.expanduser("~/.claude_web_notif.json")
+
+
+def _notif_prefs():
+    try:
+        with open(NOTIF_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    return {k: d.get(k) is not False for k in ("rappels", "reponses")}
+
+
+def _notify(kind, title, body):
+    if _notif_prefs()[kind]:
+        push.send(title, body)
+
+
 # Seulement quand la page n'est pas affichée (/hidden, ou pas de /poll
 # depuis 5 s).
 _watch = {"seen": 0}
@@ -909,8 +936,9 @@ def _watch_loop():
             with _lock:
                 due = _perso_due(time.time())
             for kind, it in due:
-                push.send("Agenda · " + it["h"] if kind == "events"
-                          else "Rappel", it.get("t", "")[:200])
+                _notify("rappels", "Agenda · " + it["h"]
+                        if kind == "events" else "Rappel",
+                        it.get("t", "")[:200])
             if time.time() - _updates["at"] > 3 * 3600:
                 _check_updates()
             pane = _pane()
@@ -922,17 +950,17 @@ def _watch_loop():
                 continue
             texts = [e["t"] for e in ev if e["k"] == "text"]
             if any(e["k"] == "end" for e in ev):
-                push.send("Claude a répondu",
-                          texts[-1] if texts else "Réponse prête")
+                _notify("reponses", "Claude a répondu",
+                        texts[-1] if texts else "Réponse prête")
             ask = _ask(pane)
             if ask and ask["at"] != _watch.get("ask") and ask["q"]:
                 _watch["ask"] = ask["at"]
-                push.send("Claude te pose une question",
-                          ask["q"][0]["t"][:200])
+                _notify("reponses", "Claude te pose une question",
+                        ask["q"][0]["t"][:200])
             if waiting and not asked:
-                push.send("Claude attend ton accord",
-                          pane.strip().splitlines()[-1][:200]
-                          if pane.strip() else "")
+                _notify("reponses", "Claude attend ton accord",
+                        pane.strip().splitlines()[-1][:200]
+                        if pane.strip() else "")
             asked = waiting
         except Exception as exc:  # ne doit jamais arrêter la webapp
             print(f"[Claude web] veille : {exc}", flush=True)
