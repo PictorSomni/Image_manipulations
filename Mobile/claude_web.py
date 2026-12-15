@@ -686,7 +686,8 @@ class Handler(BaseHTTPRequestHandler):
             dest = os.path.join(box, name)
             base, ext = os.path.splitext(dest)
             n = 1
-            while os.path.exists(dest):
+            # r=1 : remplacer (choisi dans la boîte de dialogue).
+            while "r=1&" not in self.path and os.path.exists(dest):
                 dest = f"{base}_{n}{ext}"
                 n += 1
             with open(dest, "wb") as f:

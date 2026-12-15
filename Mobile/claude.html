@@ -1487,6 +1487,9 @@ body:not(:has(#pv:not(.hide))) .rail .railback { visibility: hidden; }
 @keyframes sheetIn { from { translate: 0 24px; opacity: 0; } }
 .sheet h3 { margin: 0; color: #f2fbff; text-transform: capitalize;
   display: flex; align-items: center; justify-content: space-between; }
+.sheet .dup { display: flex; flex-wrap: wrap; gap: 10px;
+  margin-top: 14px; } .sheet .dup button { flex: 1 1 140px;
+  min-height: 48px; }
 .sheet select { font-size: 16px; padding: 10px; border-radius: 10px;
   color: #fff; background: rgba(34, 40, 52, .9);
   border: 1px solid rgba(90, 184, 255, .55); }
@@ -1704,11 +1707,32 @@ async function files() {
   if (fresh) enter([$("fv").firstElementChild, ...$("fgrid").children]);
 }
 // Dépôt sur le Pi (~/partage/mobile), sans passer par la conversation.
+// Nom déjà présent : Remplacer / Garder les deux / Annuler.
+const dupAsk = n => new Promise(ok => {
+  const go = v => () => { sh.remove(); ok(v); };
+  const bt = (c, i, t, v) => el("button", {className: c, onclick: go(v)},
+    el("span", {className: "ms", textContent: i}), " " + t);
+  const sh = el("div", {className: "sheet", onclick: e => {
+      if (e.target === sh) go(null)(); }},
+    el("div", {}, el("h3", {textContent: n,
+      style: "text-transform: none"}),
+      el("div", {className: "dup"},
+        bt("k-red", "swap_horiz", "Remplacer", "r"),
+        bt("k-blue", "library_add", "Garder les deux", "k"),
+        bt("k-vio", "close", "Annuler", null))));
+  document.body.append(sh);
+});
 async function fup(inp) {
   for (const f of [...inp.files]) {
+    let m = "";
+    if (FL.some(x => x.n === f.name)) {
+      const v = await dupAsk(f.name);
+      if (!v) continue;
+      if (v === "r") m = "r=1&";
+    }
     toast("Envoi : " + f.name);
     try {
-      const r = await fetch("/upload?to=partage&n=" +
+      const r = await fetch("/upload?to=partage&" + m + "n=" +
         encodeURIComponent(f.name), {method: "POST", body: f,
         headers: {"X-Session": session}});
       if (!r.ok) throw new Error((await r.json()).error || r.status);
