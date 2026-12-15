@@ -299,7 +299,9 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     oninput="drawFiles()"><span class="fseg"><button id="fgr"
     onclick="fmode(0)"><span class="ms">grid_view</span></button><button
     id="fli" onclick="fmode(1)"><span class="ms">view_list</span></button>
-    </span><button id="fpk" onclick="fpick()"><span class="ms">checklist</span>
+    </span><button class="k-green" onclick="$('fup').click()"><span
+    class="ms">upload</span></button><input id="fup" type="file" multiple
+    class="hide" onchange="fup(this)"><button id="fpk" onclick="fpick()"><span class="ms">checklist</span>
     </button><button class="k-vio nav"
     onclick="$('fv').classList.add('hide'); fpick(false)">
     <span class="ms">close</span><b>Fermer</b></button></div>
@@ -1700,6 +1702,20 @@ async function files() {
   const fresh = $("fv").classList.contains("hide");
   $("fq").value = ""; $("fv").classList.remove("hide"); drawFiles();
   if (fresh) enter([$("fv").firstElementChild, ...$("fgrid").children]);
+}
+// Dépôt sur le Pi (~/partage/mobile), sans passer par la conversation.
+async function fup(inp) {
+  for (const f of [...inp.files]) {
+    toast("Envoi : " + f.name);
+    try {
+      const r = await fetch("/upload?to=partage&n=" +
+        encodeURIComponent(f.name), {method: "POST", body: f,
+        headers: {"X-Session": session}});
+      if (!r.ok) throw new Error((await r.json()).error || r.status);
+    } catch (e) { toast(f.name + " : " + e.message); }
+  }
+  inp.value = "";
+  try { FL = await call("/files"); drawFiles(); } catch (e) {}
 }
 function drawFiles() {
   const q = $("fq").value.toLowerCase(), g = $("fgrid");

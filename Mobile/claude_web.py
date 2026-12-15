@@ -680,8 +680,10 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", 0))
             if size > 200_000_000:
                 return self._send(413, {"error": "trop gros"})
-            os.makedirs(INBOX, exist_ok=True)
-            dest = os.path.join(INBOX, name)
+            # ?to=partage : onglet Fichiers → ~/partage/mobile.
+            box = OUTBOX if "to=partage&" in self.path else INBOX
+            os.makedirs(box, exist_ok=True)
+            dest = os.path.join(box, name)
             base, ext = os.path.splitext(dest)
             n = 1
             while os.path.exists(dest):
