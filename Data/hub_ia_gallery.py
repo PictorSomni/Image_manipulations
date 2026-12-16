@@ -24,6 +24,7 @@ import threading
 import time
 import uuid
 import shutil
+import sys
 
 
 def build(ui):
@@ -492,7 +493,8 @@ def build(ui):
     claude_last = {"text": "", "source": ""}
     # Taille réglée par le curseur de la barre d'état (_apply_font_size).
     claude_md.md_style_sheet = ft.MarkdownStyleSheet(
-        p_text_style=ft.TextStyle(size=state["font_size"] + 3))
+        p_text_style=ft.TextStyle(size=state["font_size"] + 3,
+                                  color=WHITE))
     claude_diff.size = state["font_size"] + 3
     ui.ai_text_refs.extend([(claude_md, 3), (claude_diff, 3)])
 
@@ -545,11 +547,20 @@ def build(ui):
             except Exception as exc:
                 claude_status.value = f"Claude : {exc}"
             claude_progress.visible = False
-            _run_task(page.update)
+            # run_task exige une coroutine : avec page.update tout court,
+            # l'échec était avalé et le résultat n'apparaissait qu'au
+            # prochain clic (retour user).
+            _run_task(_refresh)
         threading.Thread(target=_work, daemon=True).start()
 
+    async def _refresh():
+        page.update()
+
     async def _claude_copy(event):
-        await ft.Clipboard().set(claude_last["text"])
+        text = claude_last["text"]
+        if sys.platform == "win32":  # sinon paragraphes collés (Outlook…)
+            text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+        await ft.Clipboard().set(text)
         claude_status.value = "✓ Copié"
         page.update()
 
