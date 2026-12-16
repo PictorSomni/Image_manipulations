@@ -481,6 +481,16 @@ async function img(path) {
   } catch (e) { el.textContent = "Image : " + path.split("/").pop(); }
 }
 
+// Taille lisible : Ko, Mo, Go (retour user : « k » seul parle moins).
+function fsize(n) {
+  for (const u of ["Ko", "Mo", "Go"]) {
+    n /= 1024;
+    if (n < 1024 || u === "Go")
+      return `${n < 10 && u !== "Ko" ? n.toFixed(1).replace(".", ",")
+        : Math.max(1, Math.round(n))} ${u}`;
+  }
+}
+
 async function poll() {
   if (poll.busy) return; poll.busy = true;
   try {
@@ -1843,7 +1853,7 @@ function drawFiles() {
       b.append(pv, Object.assign(document.createElement("b"),
         {textContent: fbase(f.n)}), Object.assign(
         document.createElement("small"), {textContent: f.d ? d
-          : `${d} · ${Math.max(1, Math.round(f.s / 1024))} k`}));
+          : `${d} · ${fsize(f.s)}`}));
       if (f.sh) b.append(Object.assign(document.createElement("span"),
         {className: "ms ln", textContent: "link"}));
       if (FSEL.has(f.n)) b.classList.add("sel");
