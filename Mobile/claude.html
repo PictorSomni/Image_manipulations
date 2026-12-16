@@ -503,7 +503,10 @@ async function poll() {
       else if (e.k === "user" && pending[e.t]) {
         pending[e.t].classList.remove("pending"); delete pending[e.t];
       } else if (e.k === "user") add("user", e.t);
-      else if (e.k === "text") { add("text", e.t); if (live) say(e.t); }
+      else if (e.k === "text") { add("text", e.t);
+        // Page cachée (2e onglet, autre appareil en veille) : muette,
+        // sinon la réponse était lue en double, décalée (retour user).
+        if (live && !document.hidden) say(e.t); }
       else if (e.k === "think") add("think", e.t);
       else if (e.k === "tool") add("tool", e.t);
       else if (e.k === "img") img(e.t);
