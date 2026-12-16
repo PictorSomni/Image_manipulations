@@ -3,7 +3,7 @@
 Lit les mails reçus depuis le dernier passage (IMAP, mot de passe
 d'application dans pass), fait trier par Claude (sans outils) ce qui est
 important, l'ajoute en tête de ~/gmail_important.md et l'envoie
-dans la conversation Claude (Pictor Somni), qui l'annonce.
+dans la conversation Claude (PictorSomni), qui l'annonce.
 """
 import datetime
 import email

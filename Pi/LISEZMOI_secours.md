@@ -1,11 +1,11 @@
-# Kit de secours Pictor Somni
+# Kit de secours PictorSomni
 
-Tout pour remettre hub-sync, Hub mobile et Pictor Somni en route sur un autre
+Tout pour remettre hub-sync, Hub mobile et PictorSomni en route sur un autre
 Raspberry Pi (n'importe quel modèle) ou sur un Mac, sans internet.
 
 ## Ce que contient ce dossier
 
-- `donnees/` : tâches, agenda, listes, caisse, Pictor Somni, fichiers
+- `donnees/` : tâches, agenda, listes, caisse, PictorSomni, fichiers
   partagés, mémoire de Claude, config.
 - `anciens/` : les 3 dernières copies datées des données essentielles.
 - `secrets.tar.gz.gpg` : clés et mots de passe, chiffrés. Il faut ta phrase

@@ -5,7 +5,7 @@
 #
 # Le disque est reconnu à son dossier PictorSecours/ (à la racine).
 # Copie si la dernière date de plus de 7 jours (ou `kit_secours.sh maintenant`)
-# et rappel dans Pictor Somni après 14 jours sans copie.
+# et rappel dans PictorSomni après 14 jours sans copie.
 #
 # Sur le disque, PictorSecours/ :
 #   donnees/          miroir (seuls les changements sont copiés)

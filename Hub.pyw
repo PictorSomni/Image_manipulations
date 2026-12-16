@@ -119,7 +119,7 @@ SURFACES = [
     ("briefing", "Briefing", ft.Icons.WB_SUNNY_OUTLINED),
     ("liste", "Liste",    ft.Icons.LIST_ALT_OUTLINED),
     ("ia",    "IA",       ft.Icons.SMART_TOY_OUTLINED),
-    # Actus déplacé dans Pictor Somni (app perso, 2026-12-14) : masqué.
+    # Actus déplacé dans PictorSomni (app perso, 2026-12-14) : masqué.
     # ("actus", "Actus",    ft.Icons.RSS_FEED_OUTLINED),
     # Bloc-notes retiré du rail (retour user) : accessible en bandeau
     # depuis la barre du bas (notes_panel), plus en surface plein écran —

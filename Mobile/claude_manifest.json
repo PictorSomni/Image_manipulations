@@ -1,4 +1,4 @@
-{"name": "Pictor Somni", "short_name": "Pictor Somni", "start_url": "/",
+{"name": "PictorSomni", "short_name": "PictorSomni", "start_url": "/",
  "display": "standalone", "background_color": "#0A0D16",
  "theme_color": "#0A0D16",
  "icons": [{"src": "/icon.png", "sizes": "180x180", "type": "image/png"}]}

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Remet hub-sync, Hub mobile et Pictor Somni en route sur cette machine
+# Remet hub-sync, Hub mobile et PictorSomni en route sur cette machine
 # (Raspberry Pi OS / Linux, ou Mac) depuis le disque de secours, sans
 # internet. À lancer depuis le disque :  sh /chemin/PictorSecours/reprise.sh
 #
@@ -76,7 +76,7 @@ if command -v ${TS##* } >/dev/null; then
     $TS serve --bg --https=10000 "http://$IP:8551" || true
     $TS funnel --bg 8550 || true
     $TS funnel --bg --https=8443 --set-path=/hub 8095 || true
-    echo "== Prêt : Pictor Somni https://$($TS status --json |
+    echo "== Prêt : PictorSomni https://$($TS status --json |
         python3 -c 'import json,sys;print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))'):10000"
 else
     echo "== Prêt (Tailscale absent : adresses locales seulement)"

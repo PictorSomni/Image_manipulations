@@ -37,7 +37,7 @@ OUTBOX = os.path.expanduser("~/partage/mobile")
 # Liens de partage : ~/partage/l/<jeton>/<nom>, servi en public par
 # file-share (Funnel :8443). Sans expiration : retiré à la main.
 SHARES = os.path.expanduser("~/.pictor_shares.json")
-# Tâches + agenda perso (Pictor Somni uniquement, jamais hub_sync).
+# Tâches + agenda perso (PictorSomni uniquement, jamais hub_sync).
 PERSO = os.path.expanduser("~/.pictor_perso.json")
 
 
