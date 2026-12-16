@@ -2651,33 +2651,6 @@ def main(page: ft.Page):
 
         _run_bg_action(f"Suppression de {len(paths)} élément(s)", _work)
 
-    def _do_duplicate(paths):
-        folder = state["folder"]
-        if not folder:
-            return
-        origin_tab_id = state["tab_id"]
-
-        def _work():
-            duplicated = 0
-            for src in paths:
-                if not os.path.exists(src):
-                    continue
-                stem, ext = os.path.splitext(os.path.basename(src))
-                dest = _unique_dest(folder, f"{stem} (copie){ext}")
-                try:
-                    if os.path.isdir(src):
-                        shutil.copytree(src, dest)
-                    else:
-                        shutil.copy2(src, dest)
-                    duplicated += 1
-                except Exception as exc:
-                    _log_to_terminal(f"[ERREUR] {os.path.basename(src)} : {exc}", RED)
-            if duplicated:
-                _log_to_terminal(f"[OK] {duplicated} élément(s) dupliqué(s)", BLUE)
-            _run_task(_tool_refresh, folder, None, origin_tab_id)
-
-        _run_bg_action(f"Duplication de {len(paths)} élément(s)", _work)
-
     def _do_rotate(paths, degrees):
         # Reprend la logique de _rotate_current (viewer, ligne ~3157)
         # mais sur un lot de fichiers sélectionnés dans la grille plutôt
@@ -2727,6 +2700,79 @@ def main(page: ft.Page):
             _run_task(_tool_refresh, folder, None, origin_tab_id)
 
         _run_bg_action(f"Rotation de {len(paths)} élément(s)", _work)
+
+    def _show_properties(paths):
+        # Propriétés (retour user : tri du disque externe sans repasser
+        # par Finder/Explorateur) : taille de chaque élément, du plus
+        # gros au plus petit, calculée en fond (dossiers énormes).
+        rows = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, height=min(
+            10 + 30 * len(paths), 420))
+        total_t = ft.Text("Calcul…", size=CONSTANTS.TEXT_SM, color=WHITE,
+                          weight=ft.FontWeight.W_600)
+        dlg = _dialog(
+            title=ft.Text("Propriétés"),
+            content=ft.Column([total_t, ft.Divider(color=LIGHT_GREY), rows],
+                              tight=True, width=520),
+            actions=[_dlg_btn("Fermer", "cancel", on_click=lambda e: (
+                setattr(dlg, "open", False), page.update()))])
+        ui_helpers.show_dialog(page, dlg)
+
+        def _n(k, word):
+            return f"{k} {word}{'s' if k > 1 else ''}"
+
+        def _measure(p):
+            if not os.path.isdir(p):
+                return os.path.getsize(p), 1, 0
+            size = files = dirs = 0
+            for root, ds, fs in os.walk(p):
+                dirs += len(ds)
+                for f in fs:
+                    try:
+                        size += os.path.getsize(os.path.join(root, f))
+                        files += 1
+                    except OSError:
+                        pass
+            return size, files, dirs
+
+        def _work():
+            done, tf, td = [], 0, 0
+            for p in paths:
+                try:
+                    size, nf, nd = _measure(p)
+                except OSError:
+                    continue
+                tf, td = tf + nf, td + nd
+                done.append((size, p, nf, nd))
+                done.sort(reverse=True)
+                rows.controls = [ft.Row([
+                    ft.Icon(ft.Icons.FOLDER if os.path.isdir(q)
+                            else ft.Icons.INSERT_DRIVE_FILE_OUTLINED,
+                            color=YELLOW if os.path.isdir(q) else BLUE,
+                            size=CONSTANTS.ICON_SM),
+                    ft.Text(os.path.basename(q.rstrip("/\\")) or q,
+                            size=CONSTANTS.TEXT_SM, color=WHITE, expand=True,
+                            no_wrap=True,
+                            overflow=ft.TextOverflow.ELLIPSIS),
+                    ft.Text(_n(f, "fichier") if os.path.isdir(q) else
+                            time.strftime("%d/%m/%Y", time.localtime(
+                                os.path.getmtime(q))),
+                            size=CONSTANTS.TEXT_SM, color=LIGHT_GREY),
+                    ft.Text(_format_size(sz) or "0 o", width=90,
+                            text_align=ft.TextAlign.RIGHT,
+                            size=CONSTANTS.TEXT_SM, color=WHITE,
+                            weight=ft.FontWeight.W_600),
+                ], spacing=10) for sz, q, f, _d in done]
+                total_t.value = (
+                    f"{_format_size(sum(d[0] for d in done)) or '0 o'}"
+                    f" · {_n(tf, 'fichier')}"
+                    + (f" · {_n(td, 'dossier')}" if td else "")
+                    + ("" if len(done) == len(paths) else " · calcul…"))
+                _run_task(_refresh)
+
+        async def _refresh():
+            page.update()
+
+        threading.Thread(target=_work, daemon=True).start()
 
     def _do_zip(paths):
         folder = state["folder"]
@@ -5549,10 +5595,6 @@ def main(page: ft.Page):
         ft.Icons.CONTENT_PASTE, HOVER_YELLOW,
         lambda e: _run_action(_do_paste),
         "Coller", selection_driven=False)
-    dupliquer_btn = _edit_icon_btn(
-        ft.Icons.FILE_COPY_OUTLINED, VIOLET_LIGHT,
-        lambda e: _run_action(_do_duplicate, list(selected)) if selected else None,
-        "Dupliquer")
     # ORANGE volontaire : « Zipper » produit un fichier au lieu d'agir sur
     # place, on le repère d'un coup d'œil parmi les bleus (retour user).
     zipper_btn = _edit_icon_btn(
@@ -5563,6 +5605,10 @@ def main(page: ft.Page):
         ft.Icons.SMART_TOY_OUTLINED, VIOLET,
         lambda e: _run_action(_add_to_ai, list(selected)) if selected else None,
         "Ajouter à l'IA")
+    proprietes_btn = _edit_icon_btn(
+        ft.Icons.INFO_OUTLINE, BLUE,
+        lambda e: _show_properties(list(selected)) if selected else None,
+        "Propriétés")
     supprimer_btn = _edit_icon_btn(
         ft.Icons.DELETE_OUTLINE, RED,
         lambda e: _run_action(_do_delete, list(selected)) if selected else None,
@@ -5592,10 +5638,11 @@ def main(page: ft.Page):
         [renommer_btn,
         ft.Container(ft.VerticalDivider(color=LIGHT_GREY),
             height=CONSTANTS.HUB_TOOLBAR_H),
-        copier_btn, couper_btn, coller_btn, dupliquer_btn,
+        copier_btn, couper_btn, coller_btn,
         ft.Container(ft.VerticalDivider(color=LIGHT_GREY),
         height=CONSTANTS.HUB_TOOLBAR_H),
-        zipper_btn, ajouter_ia_btn, supprimer_btn], spacing=4)
+        zipper_btn, ajouter_ia_btn, proprietes_btn, supprimer_btn],
+        spacing=4)
 
     # Repli "..." sous CONSTANTS.HUB_TITLEBAR_NARROW_WIDTH, même principe
     # que la barre de titre (retour user) : ces 8 boutons ne wrappaient
@@ -5618,14 +5665,14 @@ def main(page: ft.Page):
                    else None),
         (ft.Icons.CONTENT_PASTE, HOVER_YELLOW, "Coller",
          lambda e: _run_action(_do_paste)),
-        (ft.Icons.FILE_COPY_OUTLINED, VIOLET_LIGHT, "Dupliquer",
-         lambda e: _run_action(_do_duplicate, list(selected)) if selected
-                   else None),
         (ft.Icons.FOLDER_ZIP_OUTLINED, ORANGE, "Zipper",
          lambda e: _run_action(_do_zip, list(selected)) if selected
                    else None),
         (ft.Icons.SMART_TOY_OUTLINED, VIOLET, "Ajouter à l'IA",
          lambda e: _run_action(_add_to_ai, list(selected)) if selected
+                   else None),
+        (ft.Icons.INFO_OUTLINE, BLUE, "Propriétés",
+         lambda e: _show_properties(list(selected)) if selected
                    else None),
         (ft.Icons.DELETE_OUTLINE, RED, "Supprimer",
          lambda e: _run_action(_do_delete, list(selected)) if selected
@@ -5634,7 +5681,7 @@ def main(page: ft.Page):
     edit_btns_menu = ft.PopupMenuButton(
         icon=ft.Icons.MORE_HORIZ, icon_color=WHITE,
         icon_size=CONSTANTS.ICON_SM,
-        tooltip="Renommer, copier, couper, coller, dupliquer, zipper, "
+        tooltip="Renommer, copier, couper, coller, zipper, "
                 "ajouter à l'IA, supprimer",
         items=[
             ft.PopupMenuItem(
@@ -9959,8 +10006,8 @@ def main(page: ft.Page):
         # pour le distinguer visuellement des autres actions presse-papiers.
         ("Couper", ft.Icons.CONTENT_CUT, BLUE, couper_btn.on_click),
         ("Coller", ft.Icons.CONTENT_PASTE, HOVER_YELLOW, coller_btn.on_click),
-        ("Dupliquer", ft.Icons.FILE_COPY_OUTLINED, VIOLET_LIGHT,
-         dupliquer_btn.on_click),
+        ("Propriétés", ft.Icons.INFO_OUTLINE, BLUE,
+         proprietes_btn.on_click),
         None,
         ("Pivoter 90° gauche", ft.Icons.ROTATE_LEFT, GREEN,
          lambda e: _run_action(_do_rotate, list(selected), 90)),
