@@ -210,14 +210,15 @@ def build(ui, bg, show, close, seg, field, dock=None):
                     text=body.value, files=_files())
             bg(work, _sent)
 
-        def _proof(e):
+        def _proof(e, mode="proof"):
             if not (body.value or "").strip():
                 return
-            status.value = "Relecture…"
+            status.value = "Relecture…" if mode == "proof" else "Réécriture…"
             page.update()
             text = body.value
             bg(lambda: hub_sync.ask_claude(  # noqa: E731
-                hub_sync.claude_prompt(text, "proof")), _drafted)
+                hub_sync.claude_prompt(text, mode),
+                skill=hub_sync.mode_skill(mode)), _drafted)
 
         def _sent(out):
             o["sending"] = False
@@ -279,6 +280,9 @@ def build(ui, bg, show, close, seg, field, dock=None):
                                on_click=_ai),
                    ui._dlg_btn("Relecture", color=ui.VIOLET,
                                on_click=_proof),
+                   ui._dlg_btn("Réécrire", color=ui.VIOLET,
+                               on_click=lambda e: _proof(
+                                   e, hub_sync.REWRITE)),
                    ui._dlg_btn("Envoyer", "primary", on_click=_send)]
         if dock:
             # Pleine largeur : reçu + consignes à gauche, réponse à droite.

@@ -141,6 +141,10 @@ def _share_link(n, tok):
 # skill). « proof » = relecture stricte de hub_sync.
 NOTE_MODES = {
     "proof": ("proof", None),
+    "rewrite": ("Réécris ce texte pour qu'il soit plus clair, fluide et "
+                "naturel : même sens, même langue, même ton, même "
+                "tutoiement ou vouvoiement ; n'invente rien. Garde la mise "
+                "en forme Markdown.", "copywriting"),
     "post": ("Écris un post réseaux sociaux court et vivant à partir de ce "
              "texte, avec des émojis partout et 3 à 5 hashtags. Garde la "
              "langue, le tutoiement ou vouvoiement du texte.", "social"),

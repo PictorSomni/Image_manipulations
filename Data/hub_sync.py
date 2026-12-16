@@ -208,14 +208,17 @@ def sync_put(name, base, mine, tries=4):
     raise RuntimeError(f"{name} : trop de modifications simultanées")
 
 
+REWRITE = ("Réécris ce texte pour qu'il soit plus clair, fluide et naturel : "
+    "même sens, même langue, même ton, même tutoiement ou vouvoiement ; "
+    "n'invente rien.")
+
+
 # Modes texte de Claude (Hub et webapp) : (libellé, consigne, aide).
 # Consigne « free » = question telle quelle, « proof » = relecture.
 CLAUDE_MODES = [
     ("Question libre", "free", "Écris à Claude…"),
     ("Relire", "proof", "Texte à relire…"),
-    ("Reformuler",
-     "Reformule ce texte en français clair et professionnel, même "
-     "sens, même tutoiement ou vouvoiement.", "Texte à reformuler…"),
+    ("Réécrire", REWRITE, "Texte à réécrire…"),
     ("Résumer", "Résume ce texte en quelques points clés, en français.",
      "Texte à résumer…"),
     ("Répondre au mail",
@@ -231,7 +234,7 @@ CLAUDE_MODES = [
      "Texte à traduire en néerlandais…"),
 ]
 # Skills du Pi (~/.claude/skills) chargés automatiquement par mode.
-MODE_SKILLS = {"Reformuler": "copywriting",
+MODE_SKILLS = {"Réécrire": "copywriting",
                "Répondre au mail": "copywriting",
                "Post réseaux": "social"}
 
