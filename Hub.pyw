@@ -7733,8 +7733,11 @@ def main(page: ft.Page):
         for c in items:
             # Pas de None : Flet perdait alors la 2e mise à jour et la
             # liste restait invisible.
-            c.animate_opacity = c.animate_offset = instant
-            c.opacity, c.offset = 0, start or ft.Offset(0, -0.15)
+            # ponytail: plus d'opacité 0. Le client Flet perdait parfois
+            # la remontée à 1 : écran vide mais survolable (retour
+            # user). Glissement seul : au pire décalé, jamais invisible.
+            c.animate_offset = instant
+            c.offset = start or ft.Offset(0, -0.15)
         return items
 
     def _cascade_show(items, delay=0.05, slow=1.0, head=0, also=()):
