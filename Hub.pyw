@@ -11320,12 +11320,6 @@ def main(page: ft.Page):
         _history_add("terminal", command_text)
         terminal_input.value = ""
         page.update()
-        if claude_mode["active"]:
-            if command_text.lower() == "/exit":
-                _toggle_claude_mode()
-            else:
-                _ask_claude(command_text)
-            return
         if (platform.system() != "Windows"
                 and command_text.split(None, 1)[0] == "sudo"):
             _prompt_sudo_password(command_text)
@@ -12028,69 +12022,6 @@ def main(page: ft.Page):
         if not _strip_state["active"]:
             _toggle_strip()
 
-    # Mode Claude (retour user) : le champ du terminal du Hub écrit dans
-    # LA session Claude Code interactive du Pi (tmux "claude", même
-    # conversation que /remote-control, contexte gardé), puis suit son
-    # journal .jsonl et affiche les réponses texte jusqu'à la fin du tour.
-    # "/exit" pour revenir aux commandes shell.
-    # ponytail: une connexion SSH par message, client persistant si lent.
-    claude_mode = {"active": False}
-    _CLAUDE_RELAY = r"""
-import glob, json, os, subprocess, sys, time
-files = glob.glob(os.path.expanduser("~/.claude/projects/*/*.jsonl"))
-path = max(files, key=os.path.getmtime)
-pos = os.path.getsize(path)
-subprocess.run(["tmux", "send-keys", "-t", "claude", "-l", sys.argv[1]])
-time.sleep(0.3)
-subprocess.run(["tmux", "send-keys", "-t", "claude", "Enter"])
-deadline = time.time() + 900
-started = False
-done_at = None
-while time.time() < deadline:
-    with open(path, encoding="utf-8") as f:
-        f.seek(pos)
-        chunk = f.read()
-    end = chunk.rfind("\n") + 1
-    pos += len(chunk[:end].encode("utf-8"))
-    for line in chunk[:end].splitlines():
-        try:
-            m = json.loads(line).get("message") or {}
-        except ValueError:
-            continue
-        # Un message envoyé pendant que Claude travaille encore est mis
-        # en file : on attend qu'il soit pris en compte, sinon la fin du
-        # tour PRÉCÉDENT était affichée à la place de la vraie réponse.
-        if (m.get("role") == "user" and isinstance(m.get("content"), str)
-                and sys.argv[1][:40] in m["content"]):
-            started = True
-        if not started or m.get("role") != "assistant":
-            continue
-        has_text = False
-        for b in m.get("content") or []:
-            if b.get("type") == "text":
-                print(b["text"], flush=True)
-                has_text = True
-            # Réflexions et actions aussi (retour user : tout voir depuis Hub).
-            elif b.get("type") == "thinking" and b.get("thinking"):
-                print("💭 " + b["thinking"].strip(), flush=True)
-            elif b.get("type") == "tool_use":
-                i = b.get("input") or {}
-                what = (i.get("description") or i.get("command")
-                        or i.get("file_path") or i.get("pattern") or "")
-                print(f"🔧 {b.get('name')} : {str(what)[:200]}", flush=True)
-        # La réflexion est journalisée sur sa propre ligne, déjà marquée
-        # end_turn, AVANT la ligne du texte : on ne s'arrête que sur une
-        # ligne end_turn avec du texte (ou 5 s après une sans texte).
-        if m.get("stop_reason") == "end_turn":
-            if has_text:
-                sys.exit(0)
-            done_at = done_at or time.time()
-    if done_at and time.time() - done_at > 5:
-        sys.exit(0)
-    time.sleep(0.5)
-print("[délai dépassé]")
-"""
-
     def _send_to_claude(event=None):
         """Copie les fichiers sélectionnés dans ~/hub_inbox du Pi (scp, ou
         copie locale sur le Pi) et tape leurs chemins dans la conversation
@@ -12140,73 +12071,6 @@ print("[délai dépassé]")
                 _log_to_terminal(f"[OK] Sur le Pi : {paths} (copié dans "
                                  "le presse-papiers)", GREEN)
         threading.Thread(target=_run, daemon=True).start()
-
-    def _toggle_claude_mode(event=None):
-        if shell_term.get("write") is not None:
-            # Hub compilé : on tape juste la commande dans le vrai shell.
-            import socket
-            cmd = ("tmux new -A -s claude" if socket.gethostname()
-                   .startswith("pictorsomni")
-                   else "ssh -t pi tmux new -A -s claude")
-            # Toggle : 2e clic = Ctrl-b d (détache tmux, ferme le ssh).
-            # ponytail: état mémorisé, désynchro si détaché à la main
-            # (un clic de plus suffit).
-            on = shell_term["claude"] = not shell_term.get("claude")
-            shell_term["write"]((cmd + "\r").encode() if on
-                     else b"\x02d")
-            _terminal_autohide["pinned"] = True
-            _show_terminal_and_schedule_hide()
-            page.update()
-            return
-        claude_mode["active"] = not claude_mode["active"]
-        terminal_input.hint_text = ("Message à Claude (/exit pour quitter)"
-                                    if claude_mode["active"] else None)
-        _log_to_terminal(
-            "🤖 Mode Claude activé — tape ton message."
-            if claude_mode["active"] else "Mode Claude désactivé.", VIOLET)
-        # Terminal épinglé tant que le mode est actif — jamais
-        # _toggle_strip, qui le masque (passe en bandeau).
-        _terminal_autohide["pinned"] = claude_mode["active"]
-        _show_terminal_and_schedule_hide()
-        page.update()
-        if claude_mode["active"]:
-            _run_task(terminal_input.focus)
-
-    def _ask_claude(message):
-        import shlex
-        _log_to_terminal(f"› {message}", VIOLET)
-        _busy_start()
-
-        def _work():
-            pi = next(s for s in CONSTANTS.SSH_SERVERS
-                      if s["host"] == "pictorsomni")
-            pwd = _ai_get_credential(pi["host"], pi["username"])
-            if pwd is None:
-                return
-            client = None
-            try:
-                import paramiko
-                client = paramiko.SSHClient()
-                client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-                client.connect(pi["host"], username=pi["username"],
-                               password=pwd, timeout=15)
-                stdin, stdout, stderr = client.exec_command(
-                    "python3 - " + shlex.quote(message))
-                stdin.write(_CLAUDE_RELAY)
-                stdin.channel.shutdown_write()
-                for line in stdout:
-                    _log_to_terminal(line.rstrip("\n"), WHITE)
-                err = stderr.read().decode("utf-8", errors="replace").strip()
-                if err:
-                    _log_to_terminal(err, RED)
-            except Exception as exc:
-                _log_to_terminal(f"[ERREUR] Claude : {exc}", RED)
-            finally:
-                if client is not None:
-                    client.close()
-                _busy_end()
-
-        threading.Thread(target=_work, daemon=True).start()
 
     def _open_in_file_explorer(event=None):
         # Comme Dashboard.pyw:4721-4736 (open_in_file_explorer) : ouvre le
@@ -12372,8 +12236,6 @@ print("[délai dépassé]")
          CARAMEL, _launch_print),
         (ft.Icons.OPEN_IN_NEW, "Ouvrir l'explorateur", GREEN,
          _open_in_file_explorer),
-        (ft.Icons.TERMINAL, "Parler à Claude",
-         VIOLET, _toggle_claude_mode),
     ]
     # Boutons carrés neutres, icône colorée, liseré fin (retour user).
     _TOOL_BTN_STYLE = ft.ButtonStyle(
