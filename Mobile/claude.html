@@ -114,6 +114,9 @@ header.open #tools { grid-template-rows: 1fr; }
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
 header.open #tools button { animation: drIn .34s cubic-bezier(.2,.8,.2,1)
   backwards; animation-delay: calc(var(--i, 0) * 28ms + 60ms); }
+/* Séparation : apps au-dessus, actions du Pi dessous */
+.tsep { grid-column: 1 / -1; width: 100%; margin: 4px 0; border: 0;
+  border-top: 1px solid #ffffff22; }
 @keyframes drIn { from { opacity: 0; transform: translateY(-10px)
   scale(.96); } }
 .ask { margin: 6px 0; color: var(--text); }
@@ -294,12 +297,6 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <button id="drawer" onclick="drawer()"><span class="ms">build</span>
     <b>Outils</b><span class="ms chev">chevron_right</span></button>
   <div id="tools"><div>
-  <button id="tts" class="k-vio" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
-  <button id="notifBtn" hidden class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
-  <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
-  <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
-  <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
-  <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
   <button id="filesBtn" class="k-cob" onclick="files()"><span class="ms">folder_open</span>
     <b>Fichiers</b></button>
   <button id="newsBtn" class="k-green" onclick="news()"><span class="ms">newspaper</span>
@@ -312,6 +309,13 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     <b>Tâches</b></button>
   <button id="agBtn" class="k-cyan" onclick="agenda()"><span class="ms">calendar_month</span>
     <b>Agenda</b></button>
+  <button id="tts" class="k-vio" onclick="toggleTts()"><span class="ms">volume_off</span> Lecture</button>
+  <button id="notifBtn" hidden class="k-mint" onclick="notifs()"><span class="ms">notifications</span> Notifs</button>
+  <hr class="tsep">
+  <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
+  <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
+  <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
+  <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
   </div></div>
   <div id="upd"></div>
 </header>
