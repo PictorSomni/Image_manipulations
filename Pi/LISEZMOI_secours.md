@@ -9,7 +9,8 @@ Raspberry Pi (n'importe quel modèle) ou sur un Mac, sans internet.
   partagés, mémoire de Claude, config.
 - `anciens/` : les 3 dernières copies datées des données essentielles.
 - `secrets.tar.gz.gpg` : clés et mots de passe, chiffrés. Il faut ta phrase
-  secrète du kit pour les ouvrir.
+  secrète du kit pour les ouvrir : elle est dans
+  l'app Mots de passe d'Apple (iCloud).
 - `code/` : le dépôt Image_manipulations complet.
 - `reprise.sh` : remet tout en place.
 
