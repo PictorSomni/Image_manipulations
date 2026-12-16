@@ -182,15 +182,40 @@ def _get_db_path(folder_path: str) -> Optional[str]:
         if os.path.exists(db_path):
             return db_path
         # Tester la création (ouvre en mode ajout, ne tronque pas)
+        st = os.stat(folder_path)
         with open(db_path, "ab"):
             pass
+        _restore_mtime(folder_path, st)
         return db_path
     except OSError:
         return None
 
 
+def _restore_mtime(folder, st):
+    try:
+        os.utime(folder, ns=(st.st_atime_ns, st.st_mtime_ns))
+    except OSError:
+        pass
+
+
+class _Conn(sqlite3.Connection):
+    """Le .thumbcache.db et ses fichiers WAL (-wal/-shm créés puis effacés
+    à chaque connexion) changeaient la date du dossier : visiter un
+    dossier le faisait remonter en tête du tri par date (retour user).
+    On remet la date d'avant à la fermeture. ponytail: un vrai ajout de
+    fichier pendant ces quelques ms perd sa date de dossier."""
+
+    def close(self):
+        super().close()
+        _restore_mtime(self.folder, self.st)
+
+
 def _open_db(db_path: str) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path, timeout=10, check_same_thread=False)
+    folder = os.path.dirname(db_path)
+    st = os.stat(folder)
+    conn = sqlite3.connect(db_path, timeout=10, check_same_thread=False,
+                           factory=_Conn)
+    conn.folder, conn.st = folder, st
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.execute(_CREATE_TABLE_SQL)
