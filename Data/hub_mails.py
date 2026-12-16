@@ -594,6 +594,52 @@ def build(ui):
             padding=ft.Padding(20, 16, 20, 18),
             col={"xs": 12, "md": 6})
 
+    def _dot(color):
+        return ft.Container(width=7, height=7, border_radius=4,
+                            bgcolor=color, margin=ft.Margin(0, 9, 4, 0),
+                            shadow=ft.BoxShadow(blur_radius=8,
+                                                color=color))
+
+    def _bullets(body, color):
+        """Puces Markdown → point coloré à halo, comme Hub mobile."""
+        out, buf = [], []
+
+        def _flush():
+            if "".join(buf).strip():
+                out.append(_md("\n".join(buf).strip()))
+            buf.clear()
+        for line in body.splitlines():
+            m = re.match(r"\s*[-*+] (.*)", line)
+            if m:
+                _flush()
+                out.append(ft.Row([_dot(color), ft.Container(
+                    _md(m.group(1)), expand=True)], spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.START))
+            else:
+                buf.append(line)
+        _flush()
+        return out
+
+    def _md(text):
+        return ft.Markdown(text, selectable=True, md_style_sheet=md_style,
+                           extension_set=ft.MarkdownExtensionSet.
+                           GITHUB_WEB)
+
+    def _slot(color, title, sub=None, trailing=None, on_click=None):
+        """Ligne de tâche : trait coloré à gauche, tuile teintée."""
+        text = ft.Column([ft.Text(title, color=WHITE, size=15)] + (
+            [ft.Text(sub, color=LIGHT_GREY, size=13, selectable=True)]
+            if sub else []), spacing=2, tight=True, expand=True)
+        return ft.Container(
+            ft.Row([ft.Container(width=3, height=36, border_radius=2,
+                                 bgcolor=color), text]
+                   + ([trailing] if trailing else []), spacing=10),
+            bgcolor=ui_helpers.mix(color, hub_theme.hex_("#1a1e26"),
+                                   0.10),
+            border=ft.Border.all(1, ft.Colors.with_opacity(0.3, color)),
+            border_radius=8, padding=ft.Padding(10, 8, 10, 8),
+            ink=True, on_click=on_click)
+
     md_style = ft.MarkdownStyleSheet(
         p_text_style=ft.TextStyle(color=ui_helpers.CINE_TEXT, size=16),
         list_bullet_text_style=ft.TextStyle(
@@ -817,14 +863,11 @@ def build(ui):
             btns.append(ft.IconButton(
                 ft.Icons.DONE, icon_color=WHITE, tooltip="Prévenu",
                 on_click=lambda e, r=row: _prevenu(r)))
-            return ft.ListTile(
-                title=ft.Text(row["demande"] or "(sans titre)",
-                              color=WHITE),
-                subtitle=ft.Text(row.get("telephone") or row.get("email")
-                                 or "Pas de contact", color=LIGHT_GREY,
-                                 selectable=True),
-                trailing=ft.Row(btns, tight=True, spacing=0),
-                on_click=lambda e, r=row: hooks["open_task"](r))
+            return _slot(green, row["demande"] or "(sans titre)",
+                         row.get("telephone") or row.get("email")
+                         or "Pas de contact",
+                         ft.Row(btns, tight=True, spacing=0),
+                         lambda e, r=row: hooks["open_task"](r))
         # Le matin : ce qui part aujourd'hui et ce qui est prêt.
         today = datetime.date.today().isoformat()
         open_ = [r for r in rows if r["etat"] != "Terminé"]
@@ -832,19 +875,16 @@ def build(ui):
                   if (r.get("deadline") or "9")[:10] <= today]
         ready = [r for r in open_ if r.get("projet") == "Fichiers prêts"]
 
-        def _plain(row):
-            return ft.ListTile(
-                title=ft.Text(row["demande"] or "(sans titre)",
-                              color=WHITE),
-                subtitle=ft.Text(row["deadline"][:10], color=LIGHT_GREY)
-                if row.get("deadline") else None,
-                on_click=lambda e, r=row: hooks["open_task"](r))
+        def _plain(row, color):
+            return _slot(color, row["demande"] or "(sans titre)",
+                         (row.get("deadline") or "")[:10] or None,
+                         on_click=lambda e, r=row: hooks["open_task"](r))
         for title, color, lst in (
                 ("Pour aujourd'hui", CONSTANTS.COLOR_MAGENTA, urgent),
                 ("Fichiers prêts", CONSTANTS.COLOR_BLUE_DARK, ready)):
             if lst:
                 cards.append(_card(f"{title} · {len(lst)}", color,
-                                   [_plain(r) for r in lst[:8]]))
+                                   [_plain(r, color) for r in lst[:8]]))
         if waiting:
             cards.append(_card(f"À prévenir · {len(waiting)}", green,
                                [_wait_line(r) for r in waiting]))
@@ -882,9 +922,7 @@ def build(ui):
                 continue  # remplacé par les cartes interactives
             color = next((c for k, c in section_colors
                           if k in title.lower()), accent)
-            cards.append(_card(title, color, [ft.Markdown(
-                body.strip(), selectable=True, md_style_sheet=md_style,
-                extension_set=ft.MarkdownExtensionSet.GITHUB_WEB)]))
+            cards.append(_card(title, color, _bullets(body, color)))
         if "kanban_rows" in hooks:
             cards += _task_cards(refill, b)
         extra += _extra_cards(b)

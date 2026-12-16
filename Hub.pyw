@@ -7775,7 +7775,7 @@ def main(page: ft.Page):
         écran vide mais survolable (retour user). Une fois l'anim finie,
         on renvoie un état visible. ponytail: 0.999 car Flet n'envoie que
         ce qui change (1 → 1 ne part pas)."""
-        time.sleep(1.2 if slow == 1.0 else 0.5 + 0.06 * len(items))
+        time.sleep(0.8 if slow == 1.0 else min(0.9, 0.4 + 0.05 * len(items)))
         for c in items:
             try:
                 _thaw(c)
