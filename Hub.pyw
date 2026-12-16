@@ -7737,7 +7737,7 @@ def main(page: ft.Page):
             c.opacity, c.offset = 0, start or ft.Offset(0, -0.15)
         return items
 
-    def _cascade_show(items, delay=0.05, slow=1.0, head=0):
+    def _cascade_show(items, delay=0.05, slow=1.0, head=0, also=()):
         """2e moitié, dans un thread : apparition étagée. L'opacité
         monte avec le mouvement (EASE_IN), pas avant (retour user).
         head : les n premiers (boutons) d'abord, très vite, puis le
@@ -7768,6 +7768,26 @@ def main(page: ft.Page):
             page.update()
         except Exception:
             pass
+        _cascade_settle(list(items) + list(also), slow)
+
+    def _cascade_settle(items, slow):
+        """Filet : une mise à jour perdue laissait tout à opacité 0,
+        écran vide mais survolable (retour user). Une fois l'anim finie,
+        on renvoie un état visible. ponytail: 0.999 car Flet n'envoie que
+        ce qui change (1 → 1 ne part pas)."""
+        time.sleep(1.2 if slow == 1.0 else 0.5 + 0.06 * len(items))
+        for c in items:
+            try:
+                _thaw(c)
+                c.animate_opacity = ft.Animation(0)
+                c.opacity = 0.999 if c.opacity != 0.999 else 1
+                c.offset = ft.Offset(0, 0)
+            except Exception:
+                pass
+        try:
+            page.update()
+        except Exception:
+            pass
 
     def _files_head():
         return len(tools_nav_row.controls) + len(launcher_row.controls)
@@ -7783,7 +7803,8 @@ def main(page: ft.Page):
         page.update()
         # Contrôles tout neufs : Flutter doit les avoir montés, sinon la
         # 2e mise à jour est perdue et ils restent invisibles.
-        threading.Thread(target=_cascade_show, args=(items, 0.3, 1.0, head),
+        threading.Thread(target=_cascade_show,
+                         args=(items, 0.3, 1.0, head, unveil or ()),
                          daemon=True).start()
 
     def _unveil(v):
