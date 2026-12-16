@@ -52,6 +52,27 @@ from types import SimpleNamespace
 
 import flet as ft
 import flet.canvas as ftcv
+from flet.messaging import flet_socket_server as _fss
+
+
+def _thread_safe_send(orig, loop={}):
+    """Flet 1.1.4 : page.update() depuis un thread met le message dans une
+    asyncio.Queue sans réveiller la boucle, il ne part qu'au prochain
+    clic (écrans vides, réponse IA bloquée — retour user). On la
+    réveille. ponytail: à retirer si Flet corrige send_message."""
+    def send(self, message):
+        orig(self, message)  # encodé ici : différer = crash (dict modifié)
+        try:
+            loop["l"] = asyncio.get_running_loop()
+        except RuntimeError:
+            ev = loop.get("l")
+            if ev is not None and not ev.is_closed():
+                ev.call_soon_threadsafe(lambda: None)  # réveil seul
+    return send
+
+
+_fss.FletSocketServer.send_message = _thread_safe_send(
+    _fss.FletSocketServer.send_message)
 import flet_code_editor as fce
 from PIL import Image as PILImage, ImageDraw as PILImageDraw, ImageOps as PILImageOps
 
@@ -2054,8 +2075,38 @@ def main(page: ft.Page):
 
         cancel = threading.Event()
         paste_cancel["ev"] = cancel
+        prog = {"total": 0, "done": 0, "t0": 0.0, "last": 0.0}
+
+        def _size(p):
+            if not os.path.isdir(p):
+                return os.path.getsize(p)
+            return sum(os.path.getsize(os.path.join(r, f))
+                       for r, _d, fs in os.walk(p) for f in fs)
+
+        def _tick(n):
+            # Vraie progression (retour user) : % + temps restant estimé
+            # au débit moyen depuis le début, toutes les 0,5 s max.
+            prog["done"] += n
+            now = time.monotonic()
+            if not prog["total"] or now - prog["last"] < 0.5:
+                return
+            prog["last"] = now
+            f = min(prog["done"] / prog["total"], 1.0)
+            msg = f"Copie · {f:.0%}"
+            if f > 0.02:
+                left = (now - prog["t0"]) * (1 - f) / f
+                msg += (f" · {left:.0f} s restantes" if left < 90
+                        else f" · {left / 60:.0f} min restantes")
+            _run_task(toasts.busy_progress, f, msg)
 
         def _work():
+            if not is_cut:
+                try:
+                    prog["total"] = sum(_size(p) for p in src_paths
+                                        if os.path.exists(p))
+                except OSError:
+                    pass
+                prog["t0"] = time.monotonic()
             pasted, skipped, errors = 0, 0, 0
             total = len(src_paths)
             forced_choice = None
@@ -2132,6 +2183,7 @@ def main(page: ft.Page):
                     if cancel.is_set():
                         raise _PasteCancelled
                     fo.write(chunk)
+                    _tick(len(chunk))
             shutil.copystat(src, dst)
             return dst
 
@@ -7734,11 +7786,8 @@ def main(page: ft.Page):
         for c in items:
             # Pas de None : Flet perdait alors la 2e mise à jour et la
             # liste restait invisible.
-            # ponytail: plus d'opacité 0. Le client Flet perdait parfois
-            # la remontée à 1 : écran vide mais survolable (retour
-            # user). Glissement seul : au pire décalé, jamais invisible.
-            c.animate_offset = instant
-            c.offset = start or ft.Offset(0, -0.15)
+            c.animate_opacity = c.animate_offset = instant
+            c.opacity, c.offset = 0, start or ft.Offset(0, -0.15)
         return items
 
     def _cascade_show(items, delay=0.05, slow=1.0, head=0, also=()):

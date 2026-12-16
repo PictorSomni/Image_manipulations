@@ -91,9 +91,11 @@ class Toasts:
                 tooltip="Copier", on_click=_copy))
         row = ft.Row(items, spacing=10,
                      vertical_alignment=ft.CrossAxisAlignment.START)
-        content = (ft.Column([row, ft.ProgressBar(
+        bar = ft.ProgressBar(
             color=color, bgcolor=ft.Colors.with_opacity(0.15, color),
-            height=3)], spacing=8, tight=True) if progress else row)
+            height=3)
+        content = (ft.Column([row, bar], spacing=8, tight=True)
+                   if progress else row)
         card = ft.Container(
             ft.Stack([
                 ft.Container(content, padding=ft.Padding(16, 10, 12, 10)),
@@ -109,6 +111,7 @@ class Toasts:
             animate_opacity=_DUR, animate_offset=_DUR,
             animate_scale=ft.Animation(260, ft.AnimationCurve.EASE_OUT_BACK),
             on_click=lambda e: page_run(self._drop, e.control))
+        card.bar = bar
         card.data = label
         return card
 
@@ -186,6 +189,13 @@ class Toasts:
             self.page.update(card)
             i += 1
             await asyncio.sleep(0.18)
+
+    async def busy_progress(self, value, message):
+        # Vraie barre (copie) : fraction 0-1 + « 42 % · 3 min restantes ».
+        if self.busy is not None:
+            self.busy.bar.value = value
+            self.busy.data.value = message
+            self.page.update(self.busy)
 
     async def busy_cancel(self, fn):
         # Bouton Annuler sur la carte « en cours » (copie longue).
