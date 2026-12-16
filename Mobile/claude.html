@@ -506,7 +506,7 @@ async function poll() {
       else if (e.k === "text") { add("text", e.t);
         // Page cachée (2e onglet, autre appareil en veille) : muette,
         // sinon la réponse était lue en double, décalée (retour user).
-        if (live && !document.hidden) say(e.t); }
+        if (live && !document.hidden) sayOnce(e.t); }
       else if (e.k === "think") add("think", e.t);
       else if (e.k === "tool") add("tool", e.t);
       else if (e.k === "img") img(e.t);
@@ -750,6 +750,17 @@ function say(t) {
   talking = u; u.onend = u.onerror = () => { if (talking === u)
     talking = null; };
   speechSynthesis.speak(u);
+}
+// Plusieurs pages ouvertes (iOS garde d'anciennes vues de l'app) :
+// la 1re qui lit une réponse la marque, les autres se taisent.
+function sayOnce(t) {
+  try {
+    const h = t.length + ":" + t.slice(0, 80);
+    const o = JSON.parse(localStorage.getItem("said") || "{}");
+    if (o.h === h && Date.now() - o.at < 20000) return;
+    localStorage.setItem("said", JSON.stringify({h, at: Date.now()}));
+  } catch (e) {}
+  say(t);
 }
 // ponytail: notre propre état ; speechSynthesis.speaking n'est pas fiable
 // sur iOS (faux pendant la lecture), d'où la relecture au lieu de l'arrêt.
