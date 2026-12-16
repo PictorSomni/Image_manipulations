@@ -560,7 +560,9 @@ async function send() {
   $("msg").value = ""; grow();
   sent = follow = Date.now(); busy("Envoi…");
   log.scrollTop = log.scrollHeight;
-  try { await call("/send", {text: t}); } catch (e) { add("tool", e.message); }
+  try { const d = await call("/send", {text: t});
+    if (d.out) { add("tool", d.out); sent = 0; busy(""); } }
+  catch (e) { add("tool", e.message); }
 }
 
 // Questions à choix de Claude : un bouton par réponse (touche 1-9 dans

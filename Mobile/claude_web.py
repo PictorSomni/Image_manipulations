@@ -885,6 +885,25 @@ class Handler(BaseHTTPRequestHandler):
                 _tmux(text, literal=True)
                 time.sleep(0.3)
                 _tmux("Enter")
+            # Commande « / » (/context, /cost…) : sa sortie ne va que dans
+            # le terminal, pas dans le journal → on la lit à l'écran tmux.
+            # ponytail: 3 s d'attente fixes ; les menus (/mcp…) sont
+            # refermés (Échap), on ne peut pas les piloter d'ici.
+            if text.startswith("/") and text != "/compact":
+                time.sleep(3)
+                scr = subprocess.run(
+                    ["tmux", "capture-pane", "-p", "-J", "-t", "claude",
+                     "-S", "-80"], capture_output=True, text=True,
+                    timeout=10).stdout
+                i = scr.rfind(text)
+                out = scr[i:] if i >= 0 else scr
+                j = out.rfind("\n❯")  # coupe la zone de saisie en bas
+                out = (out[:j] if j > 0 else out).strip()
+                # « Esc to » majuscule = menu ; « esc to interrupt »
+                # (Claude au travail) ne doit surtout pas déclencher Échap.
+                if "Esc to" in out:
+                    _tmux("Escape")
+                return self._send(200, {"ok": True, "out": out})
             return self._send(200, {"ok": True})
         if self.path == "/action":
             name = data.get("a")
