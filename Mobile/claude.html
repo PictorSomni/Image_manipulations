@@ -892,9 +892,14 @@ document.querySelector("header").addEventListener("click", e => {
 function grow() {
   const m = $("msg");
   m.style.height = "auto";
+  // iOS : 35dvh ignore le clavier, les boutons passaient dessous.
+  // On plafonne au quart de la zone vraiment visible.
+  const vh = (window.visualViewport || window).height || innerHeight;
+  m.style.maxHeight = Math.max(80, vh * 0.25) + "px";
   m.style.height = m.scrollHeight + "px";
 }
 $("msg").addEventListener("input", grow);
+window.visualViewport?.addEventListener("resize", grow);
 $("pin").addEventListener("keydown", e => e.key === "Enter" && login());
 if (session) show(true);
 </script>
