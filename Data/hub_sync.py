@@ -211,6 +211,17 @@ def sync_put(name, base, mine, tries=4):
 REWRITE = ("Réécris ce texte pour qu'il soit plus clair, fluide et naturel : "
     "même sens, même langue, même ton, même tutoiement ou vouvoiement ; "
     "n'invente rien.")
+# Réécrire dans la fenêtre Mail : des idées en vrac → vrai mail marketing.
+MAIL_REWRITE = (
+    "Transforme ces idées en vrac en un mail complet et soigné du Studio C, "
+    "magasin photo à Leuze (studio, tirages, encadrement, objets "
+    "personnalisés) : accroche, paragraphes courts, mise en page aérée, "
+    "**gras** pour l'essentiel, listes à puces « - » si utile, un appel à "
+    "l'action clair. Ton chaleureux et vendeur, sans en faire trop. Garde "
+    "le tutoiement ou le vouvoiement des notes (vouvoie par défaut). "
+    "N'invente ni prix, ni date, ni promesse absents des notes. Commence "
+    "par « Bonjour, » et termine exactement par « Belle journée, » puis "
+    "« Studio C » à la ligne.")
 
 
 # Modes texte de Claude (Hub et webapp) : (libellé, consigne, aide).

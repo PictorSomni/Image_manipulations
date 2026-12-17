@@ -218,7 +218,8 @@ def build(ui, bg, show, close, seg, field, dock=None):
             text = body.value
             bg(lambda: hub_sync.ask_claude(  # noqa: E731
                 hub_sync.claude_prompt(text, mode),
-                skill=hub_sync.mode_skill(mode)), _drafted)
+                skill="copywriting" if mode == hub_sync.MAIL_REWRITE
+                else hub_sync.mode_skill(mode)), _drafted)
 
         def _sent(out):
             o["sending"] = False
@@ -282,7 +283,7 @@ def build(ui, bg, show, close, seg, field, dock=None):
                                on_click=_proof),
                    ui._dlg_btn("Réécrire", color=ui.VIOLET,
                                on_click=lambda e: _proof(
-                                   e, hub_sync.REWRITE)),
+                                   e, hub_sync.MAIL_REWRITE)),
                    ui._dlg_btn("Envoyer", "primary", on_click=_send)]
         if dock:
             # Pleine largeur : reçu + consignes à gauche, réponse à droite.

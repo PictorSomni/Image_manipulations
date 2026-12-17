@@ -395,11 +395,15 @@ def send(to, subject, text, reply_to=None, files=()):
     if reply_to:
         msg["In-Reply-To"] = msg["References"] = reply_to
     body = text.rstrip() + FOOTER
-    msg.set_content(body)
-    # Version HTML : même texte + logo sous la signature.
+    msg.set_content(body.replace("**", ""))
+    # Version HTML : même texte (**gras**, puces « - ») + logo.
+    rich = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>",
+                  html.escape(body))
+    rich = re.sub(r"(?m)^- ", "&nbsp;&nbsp;• ", rich)
     msg.add_alternative(
-        '<div style="font-family:sans-serif">'
-        + html.escape(body).replace("\n", "<br>")
+        '<div style="font-family:sans-serif;font-size:15px;'
+        'line-height:1.5;max-width:600px">'
+        + rich.replace("\n", "<br>")
         + '<br><br><img src="cid:logo" width="200" alt="Studio C"></div>',
         subtype="html")
     with open(LOGO, "rb") as f:
