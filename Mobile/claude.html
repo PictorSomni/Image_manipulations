@@ -765,7 +765,13 @@ function say(t) {
 }
 // Plusieurs pages ouvertes (iOS garde d'anciennes vues de l'app) :
 // la 1re qui lit une réponse la marque, les autres se taisent.
+function shopOpen() {
+  // ponytail: horaires Studio C en dur, jours fériés ignorés.
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  return ![0, 2].includes(d.getDay()) && m >= 570 && m < 1080;
+}
 function sayOnce(t) {
+  if (shopOpen()) return;  // magasin ouvert : lecture auto coupée
   try {
     const h = t.length + ":" + t.slice(0, 80);
     const o = JSON.parse(localStorage.getItem("said") || "{}");
