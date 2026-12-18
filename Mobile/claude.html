@@ -2060,7 +2060,11 @@ async function getFile(n, b) {
 }
 </script>
 <script>
-{ // Prisme : traînées d'énergie en éventail depuis la zone de saisie,
+// ponytail: aurores coupées (ressources, retour user) ; true = retour.
+const AURORA = false;
+if (!AURORA) for (const id of ["prism", "aur2", "aur3"])
+  $(id).style.display = "none";
+if (AURORA) { // Prisme : traînées d'énergie en éventail depuis la zone de saisie,
   // lumière éclatée en bandes (indigo, violet, magenta, pétrole, cyan),
   // fibres fines, franges RVB décalées (aberration chromatique), cœur
   // presque blanc qui pulse. Basse résolution étirée = flou gratuit.
@@ -2194,7 +2198,7 @@ async function getFile(n, b) {
 }
 </script>
 <script>
-{ // Calque net : lueurs bleues qui flânent, particules, et rayons
+if (AURORA) { // Calque net : lueurs bleues qui flânent, particules, et rayons
   // divins autour de l'encart quand Claude réfléchit.
   const c = $("aur2"), g = c.getContext("2d"), R = Math.random;
   const glows = Array.from({length: 4}, () => ({x: R(), y: R() * .7,
@@ -2274,7 +2278,7 @@ async function getFile(n, b) {
   }
   requestAnimationFrame(frame);
 }
-{ // Halo bleu-blanc autour de la réflexion, devant les messages, sous
+if (AURORA) { // Halo bleu-blanc autour de la réflexion, devant les messages, sous
   // header et footer. Basse résolution étirée = continue, sans trous.
   const c = $("aur3"), g = c.getContext("2d"), W = c.width, H = c.height;
   const img = g.createImageData(W, H), d = img.data, R = Math.random;
