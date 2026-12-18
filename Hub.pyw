@@ -744,7 +744,13 @@ def main(page: ft.Page):
             _dialog_blur.visible = on
             if controls:
                 controls = (*controls, _dialog_blur)
-        _page_update(*controls)
+        try:
+            _page_update(*controls)
+        except RuntimeError:
+            # ponytail: course Flet (un thread modifie un contrôle pendant
+            # le diff, « dictionary changed size ») → on retente une fois.
+            # Verrou global si ça revient souvent.
+            _page_update(*controls)
     object.__setattr__(page, "update", _update_with_blur)
 
     page.dark_theme = page.theme = hub_theme.theme_extras(ft.Theme(
