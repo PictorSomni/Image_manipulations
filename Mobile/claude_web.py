@@ -491,10 +491,11 @@ _job = {"name": None, "out": "", "done": True, "code": None}
 _ia = {"done": True, "status": "", "images": []}
 
 
-def _ia_run(prompt, srcs, fmt, quality, count):
+def _ia_run(prompt, srcs, fmt, quality, count, refine):
     from ai_tools import (_gemini_generate_image,
                           _gemini_refine_image_prompt)
     import CONSTANTS
+    import hub_sync
     blobs = []
     for p in srcs:
         with open(p, "rb") as f:
@@ -506,14 +507,18 @@ def _ia_run(prompt, srcs, fmt, quality, count):
             with Image.open(srcs[0]) as im:
                 fmt = f"{im.width}:{im.height}"
     src = (blobs[0] if len(blobs) == 1 else blobs) or None
-    _ia["status"] = "Affinage…"
-    try:
-        refined = _gemini_refine_image_prompt(
-            intent_prompt=prompt, user_request=prompt,
-            mode="edit_image" if src else "generate_image",
-            model=CONSTANTS.AI_IMAGE_REFINER_MODEL) or prompt
-    except Exception:
-        refined = prompt
+    refined = prompt
+    if refine != "Non":
+        _ia["status"] = f"Affinage par {refine}…"
+        try:
+            refined = _gemini_refine_image_prompt(
+                intent_prompt=prompt, user_request=prompt,
+                mode="edit_image" if src else "generate_image",
+                model=CONSTANTS.AI_IMAGE_REFINER_MODEL,
+                ask=hub_sync.ask_claude if refine == "Claude"
+                else None) or prompt
+        except Exception:
+            pass
     _ia["refined"] = refined
     _ia["status"] = f"{count} image(s) en cours…"
     stamp = time.strftime("ia_%Y%m%d_%H%M%S")
@@ -957,7 +962,9 @@ class Handler(BaseHTTPRequestHandler):
                 data.get("format", "Auto"),
                 data.get("quality") if data.get("quality") in (
                     "1K", "2K", "4K") else "1K",
-                max(1, min(4, int(data.get("count", 1)))))).start()
+                max(1, min(4, int(data.get("count", 1)))),
+                data.get("refine") if data.get("refine") in (
+                    "Non", "Claude") else "Gemini")).start()
             return self._send(200, {"ok": True})
         if self.path == "/cc":
             # Commandes de session, liste blanche (jamais de texte libre).

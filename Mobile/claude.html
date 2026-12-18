@@ -2483,7 +2483,8 @@ const el = (tag, props, ...kids) => {
   e.append(...kids.filter(k => k instanceof Node || typeof k === "string"
     || typeof k === "number" && k)); return e; };
 // IA (déplacée de Hub mobile) : Gemini, images dans Fichiers.
-const IA = {prompt: "", src: [], format: "Auto", quality: "1K", count: 1};
+const IA = {prompt: "", src: [], format: "Auto", quality: "1K", count: 1,
+  refine: "Claude"};
 function ia() {
   drawer(false);
   const chips = (k, vals) => el("div", {className: "chips"},
@@ -2522,7 +2523,8 @@ function ia() {
     if (!IA.prompt.trim()) return ta.focus();
     lock(true);  // tout de suite : pas de 2e envoi pendant l'appel
     try { await call("/ia", {prompt: IA.prompt, src: IA.src.map(s => s.p),
-      format: IA.format, quality: IA.quality, count: IA.count}); }
+      format: IA.format, quality: IA.quality, count: IA.count,
+      refine: IA.refine}); }
     catch (e) { lock(false); return toast(e.message); }
     poll(); }}, el("span", {className: "ms", textContent: "auto_awesome"}),
     lbl);
@@ -2551,7 +2553,9 @@ function ia() {
         ["2:3", "Portrait"], ["3:2", "Paysage"]])),
       sub("Qualité", chips("quality", [["1K", "1K"], ["2K", "2K"],
         ["4K", "4K"]])),
-      sub("Nombre", chips("count", [1, 2, 3, 4].map(n => [n, "×" + n])))),
+      sub("Nombre", chips("count", [1, 2, 3, 4].map(n => [n, "×" + n]))),
+      sub("Affinage", chips("refine", [["Non", "Non"], ["Gemini",
+        "Gemini"], ["Claude", "Claude"]]))),
     el("div", {className: "iarow"}, go),
     osec("Images", st, pr, res));
   poll();
