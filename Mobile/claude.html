@@ -278,7 +278,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
 #prism { position: fixed; inset: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 0; }
 #prism2 { position: absolute; left: 0; bottom: 100%; width: 100%;
-  height: 48px; pointer-events: none; }
+  height: 72px; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -2088,7 +2088,8 @@ async function getFile(n, b) {
   // 2e couche : même recette et mêmes tailles que le halo de l'encart
   // de réflexion (#aur3 : 160 colonnes, 1 fibre par colonne, falloff
   // dy/16), en violet clair. Canvas dans la barre : suit le clavier.
-  const W2 = 160, H2 = 24;  // 24 lignes de 2 px = 48 px
+  // Fibres 2x plus larges, 1,5x plus haut (retour user).
+  const W2 = 80, H2 = 36;  // 36 lignes de 2 px = 72 px
   const FB2 = Array.from({length: W2}, () => [Math.pow(R(), 1.8),
     R() * 1.1 + .4, R() * 6.3]);
   const fb2 = (x, t) => {
@@ -2144,13 +2145,13 @@ async function getFile(n, b) {
       cols[x * 5 + 4] = core;
     }
     for (let x = 0; x < W2; x++) {
-      const fr = fb2(x + 2, t), fg = fb2(x, t), fbb = fb2(x - 2, t);
+      const fr = fb2(x + 1, t), fg = fb2(x, t), fbb = fb2(x - 1, t);
       const e = .35 + 1.3 * fg;
       for (let y = 0; y < H2; y++) {
         const px = (H2 - 1 - y) * 2, o = (y * W2 + x) * 4;
         // bas et serré, comme l'encart ; nul au bord haut (pas de ligne)
         const k = Math.min(1, sun * 1.6) *
-          Math.exp(-Math.pow(px / (16 * Math.max(.1, sun)), 1.2)) *
+          Math.exp(-Math.pow(px / (24 * Math.max(.1, sun)), 1.2)) *
           Math.pow(1 - px / (2 * H2 - 2), 2);
         // violet clair de base, franges RVB sur les fibres vives
         d2[o] = Math.min(255, 232 + 40 * fr * k);
