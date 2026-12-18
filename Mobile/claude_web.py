@@ -514,6 +514,7 @@ def _ia_run(prompt, srcs, fmt, quality, count):
             model=CONSTANTS.AI_IMAGE_REFINER_MODEL) or prompt
     except Exception:
         refined = prompt
+    _ia["refined"] = refined
     _ia["status"] = f"{count} image(s) en cours…"
     stamp = time.strftime("ia_%Y%m%d_%H%M%S")
     out, err = [], []
@@ -537,8 +538,13 @@ def _ia_run(prompt, srcs, fmt, quality, count):
         t.start()
     for t in ts:
         t.join()
-    _ia.update(done=True, images=sorted(out), refined=refined,
+    _ia.update(done=True, images=sorted(out),
                status=("Erreur : " + str(err[0])[:200]) if err else "")
+    # Historique des prompts (retrouver ceux d'anciennes images).
+    with open(os.path.expanduser("~/.ia_prompts.jsonl"), "a",
+              encoding="utf-8") as f:
+        f.write(json.dumps({"images": sorted(out), "prompt": prompt,
+                            "refined": refined}, ensure_ascii=False) + "\n")
 
 
 def _run_job(name):
@@ -944,7 +950,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": "source"})
                 srcs.append(p)
             os.makedirs(OUTBOX, exist_ok=True)
-            _ia.update(done=False, status="…", images=[])
+            _ia.update(done=False, status="…", images=[],
+                       prompt=str(data["prompt"]).strip(), refined="")
             threading.Thread(target=_ia_run, daemon=True, args=(
                 str(data["prompt"]).strip(), srcs[:6],
                 data.get("format", "Auto"),
