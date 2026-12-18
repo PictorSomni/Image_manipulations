@@ -1355,7 +1355,8 @@ html.cine :is(header, footer):not(#_) { background: rgb(8, 14, 24) !important; }
   text-shadow: 0 0 10px rgba(255, 120, 240, .8); }
 #pvb .iago:not(#_):active { translate: 0 1px; box-shadow: inset 0 0 26px
   -4px rgba(255, 120, 240, .8), 0 0 34px 2px rgba(255, 120, 240, .7); }
-#pvb .iago:disabled { opacity: .75; }
+#pvb .iago:disabled { opacity: .45; filter: grayscale(.7);
+  box-shadow: none; text-shadow: none; }
 #iview { position: fixed; inset: 0; z-index: 100; background: #000;
   display: flex; align-items: center; justify-content: center;
   animation: ivIn .25s ease-out; }
@@ -2508,17 +2509,22 @@ function ia() {
   drawSrc();
   const st = el("div", {className: "iast"}), res = el("div",
     {className: "iares"});
+  const lbl = el("span", {textContent: " Générer"});
   const go = el("button", {className: "k-mag iago lz", onclick: async () => {
+    if (go.disabled) return;
     if (!IA.prompt.trim()) return ta.focus();
+    lock(true);  // tout de suite : pas de 2e envoi pendant l'appel
     try { await call("/ia", {prompt: IA.prompt, src: IA.src.map(s => s.p),
       format: IA.format, quality: IA.quality, count: IA.count}); }
-    catch (e) { return toast(e.message); }
+    catch (e) { lock(false); return toast(e.message); }
     poll(); }}, el("span", {className: "ms", textContent: "auto_awesome"}),
-    " Générer");
+    lbl);
+  const lock = on => { go.disabled = on;
+    lbl.textContent = on ? " Génération…" : " Générer"; };
   const poll = async () => {
     const j = await call("/ia").catch(() => null);
     if (!j || !$("pv").contains(go)) return;
-    go.disabled = !j.done;
+    lock(!j.done);
     st.textContent = j.status || "";
     res.replaceChildren(...(j.images || []).map(n => {
       const d = el("div", {onclick: () => viewImg(n)}); thumb(n, d);
