@@ -495,7 +495,6 @@ def _ia_run(prompt, srcs, fmt, quality, count, refine):
     from ai_tools import (_gemini_generate_image,
                           _gemini_refine_image_prompt)
     import CONSTANTS
-    import hub_sync
     blobs = []
     for p in srcs:
         with open(p, "rb") as f:
@@ -509,14 +508,12 @@ def _ia_run(prompt, srcs, fmt, quality, count, refine):
     src = (blobs[0] if len(blobs) == 1 else blobs) or None
     refined = prompt
     if refine != "Non":
-        _ia["status"] = f"Affinage par {refine}…"
+        _ia["status"] = "Affinage par Claude…"
         try:
             refined = _gemini_refine_image_prompt(
                 intent_prompt=prompt, user_request=prompt,
                 mode="edit_image" if src else "generate_image",
-                model=CONSTANTS.AI_IMAGE_REFINER_MODEL,
-                ask=hub_sync.ask_claude if refine == "Claude"
-                else None) or prompt
+                model=CONSTANTS.AI_IMAGE_REFINER_MODEL) or prompt
         except Exception:
             pass
     _ia["refined"] = refined
@@ -963,8 +960,7 @@ class Handler(BaseHTTPRequestHandler):
                 data.get("quality") if data.get("quality") in (
                     "1K", "2K", "4K") else "1K",
                 max(1, min(4, int(data.get("count", 1)))),
-                data.get("refine") if data.get("refine") in (
-                    "Non", "Claude") else "Gemini")).start()
+                "Non" if data.get("refine") == "Non" else "Claude")).start()
             return self._send(200, {"ok": True})
         if self.path == "/cc":
             # Commandes de session, liste blanche (jamais de texte libre).

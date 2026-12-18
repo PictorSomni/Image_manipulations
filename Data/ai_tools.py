@@ -819,10 +819,9 @@ def _gemini_refine_image_prompt(
     mode="edit_image",
     source_filename="",
     model="gemini-3.5-flash",
-    ask=None,
 ):
     """
-    ask : autre modèle (texte -> texte), ex. Claude ; sinon Gemini.
+    Affiné par Claude sur le Pi (retour user, plus Gemini) ; model ignoré.
 
     Raffine un prompt d'intention en prompt d'édition/génération très précis
     pour Nano Banana 2.
@@ -878,10 +877,8 @@ def _gemini_refine_image_prompt(
         f"Intention brute à raffiner :\n{intent_prompt}\n"
     )
 
-    if ask:
-        result = ask(_instruction) or ""
-    else:
-        result, _ = _gemini_interactions_create(_instruction, model=model)
+    import hub_sync
+    result = hub_sync.ask_claude(_instruction) or ""
     return result.strip() if result.strip() else intent_prompt
 
 

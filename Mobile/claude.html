@@ -2554,8 +2554,8 @@ function ia() {
       sub("Qualité", chips("quality", [["1K", "1K"], ["2K", "2K"],
         ["4K", "4K"]])),
       sub("Nombre", chips("count", [1, 2, 3, 4].map(n => [n, "×" + n]))),
-      sub("Affinage", chips("refine", [["Non", "Non"], ["Gemini",
-        "Gemini"], ["Claude", "Claude"]]))),
+      sub("Affinage", chips("refine", [["Non", "Non"],
+        ["Claude", "Claude"]]))),
     el("div", {className: "iarow"}, go),
     osec("Images", st, pr, res));
   poll();
