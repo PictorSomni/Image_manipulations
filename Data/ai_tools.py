@@ -740,7 +740,9 @@ def _gemini_generate_image(prompt, input_image_bytes=None, aspect_ratio="1:1",
                         _cfg_kwargs["image_config"] = _gtypes_img.ImageConfig(
                             image_size=resolution,
                         )
-                elif aspect_ratio != "1:1" or resolution != "1K":
+                else:
+                    # Toujours envoyé : sans lui, « 1:1 » laissait
+                    # Gemini choisir (paysage, retour user).
                     _cfg_kwargs["image_config"] = _gtypes_img.ImageConfig(
                         aspect_ratio=_gemini_nearest_aspect_ratio(aspect_ratio),
                         image_size=resolution,
