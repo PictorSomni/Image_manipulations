@@ -10383,8 +10383,10 @@ def main(page: ft.Page):
         """Joint les fichiers sélectionnés à une tâche choisie dans la
         liste des tâches en cours (retour user)."""
         files = [p for p in paths if os.path.isfile(p)]
-        rows = [r for r in kanban_state["rows"]
-                if r.get("etat") != "Terminé"]
+        # Plus récentes d'abord (retour user).
+        rows = sorted((r for r in kanban_state["rows"]
+                       if r.get("etat") != "Terminé"),
+                      key=lambda r: r.get("cree_le") or "", reverse=True)
         if not files or not rows:
             return
 

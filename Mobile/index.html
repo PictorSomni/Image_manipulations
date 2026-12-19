@@ -582,7 +582,11 @@ function viewTasks() {
   if (q) {
     const rows = S.tasks.filter(r => fold(["Demande", "Téléphone",
       "E-mail", "Etat"].map(k => r[k] || "").join(" ")).includes(q));
-    return [search, ...(rows.length ? rows.map(r => taskCard(r, true)) :
+    // X : efface la recherche (iOS n'affiche pas celle du champ).
+    return [h("div", {class: "row", style: {flexWrap: "nowrap"}}, search,
+      h("button", {class: "tk", style: {flex: "none"}, onclick: () => {
+        S.q = ""; render(); }}, ic("close"))),
+      ...(rows.length ? rows.map(r => taskCard(r, true)) :
       [h("div", {class: "muted"}, "Aucune carte")])];
   }
   const out = [h("div", {class: "row", style: {flexWrap: "nowrap"}},
@@ -763,7 +767,10 @@ function readyText(row, tu) {
 function smsBtn(row) {
   return row["Téléphone"] ? h("a", {class: "btn",
     style: {background: C.green, color: "#222429"},
-    href: `sms:${tel(row["Téléphone"])}&body=` +
+    // iOS veut « &body= », Android « ?body= » (sinon texte collé au
+    // numéro, conversation de groupe en MMS).
+    href: `sms:${tel(row["Téléphone"])}${/Android/i.test(navigator.userAgent)
+      ? "?" : "&"}body=` +
       encodeURIComponent(readyText(row, false)),
     onclick: () => setProps(row, {"Prévenir ?": "Prévenu"})},
     ic("sms")) : null;
