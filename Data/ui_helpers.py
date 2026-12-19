@@ -672,3 +672,17 @@ def neon_tab(box, text, on, color="#38B6FF"):
     box.border_radius = 10
     text.color = mix(color, "#FFFFFF", 0.4) if on else hex_("#B4BAC6")
     text.weight = ft.FontWeight.W_600 if on else None
+
+
+async def force_front(page):
+    """Fenêtre au premier plan même lancée depuis Hub minimisé :
+    Windows refuse le focus à un process d'arrière-plan (l'appli
+    restait derrière Photoshop, retour user) ; « toujours devant »
+    un instant passe outre, puis on le retire."""
+    await asyncio.sleep(0.3)  # fenêtre affichée d'abord
+    page.window.always_on_top = True
+    page.update()
+    await page.window.to_front()
+    await asyncio.sleep(0.6)
+    page.window.always_on_top = False
+    page.update()

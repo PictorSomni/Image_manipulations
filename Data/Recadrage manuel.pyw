@@ -5803,7 +5803,7 @@ def main(page: ft.Page):
     if not embedded:
         page.window.maximized = True
         page.bgcolor = GREY
-        page.run_task(page.window.to_front)
+        page.run_task(ui_helpers.force_front, page)
 
     app = PhotoCropper(page)
     if embedded:

@@ -8281,6 +8281,14 @@ def main(page: ft.Page):
             # à l'outil qu'il est embarqué → "No module named dart_bridge".
             for k in [k for k in env if k.startswith("FLET_")]:
                 del env[k]
+            if sys.platform == "win32":
+                # L'outil lancé a le droit de passer au premier plan
+                # (ASFW_ANY), sinon il s'ouvrait derrière Photoshop.
+                try:
+                    import ctypes
+                    ctypes.windll.user32.AllowSetForegroundWindow(-1)
+                except Exception:
+                    pass
             try:
                 proc = subprocess.Popen(
                     [sys.executable, "-u", app_path], env=env,

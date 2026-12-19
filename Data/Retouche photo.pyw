@@ -686,7 +686,7 @@ def main(page: ft.Page):
                           ("filled_button_theme", ft.FilledButtonTheme))})
     page.bgcolor = BG
     page.padding = 0
-    page.run_task(page.window.to_front)
+    page.run_task(ui_helpers.force_front, page)
 
     folder_path = Path(os.environ.get(
         "FOLDER_PATH", str(Path(__file__).resolve().parent)))
