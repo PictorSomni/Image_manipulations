@@ -460,6 +460,17 @@ def _tmux(*keys, literal=False):
                     *(["-l"] if literal else []), *keys], timeout=10)
 
 
+_KEYS = {"login": "/login", "up": "Up", "down": "Down", "enter": "Enter",
+         "esc": "Escape", "1": "1", "2": "2", "3": "3"}
+
+
+def _screen():
+    return subprocess.run(
+        ["tmux", "capture-pane", "-p", "-J", "-t", "claude", "-S", "-40"],
+        capture_output=True, text=True, timeout=10).stdout.rstrip() \
+        or "Aucune session Claude"
+
+
 REPO = os.path.dirname(HERE)
 CLAUDE = os.path.expanduser("~/.local/bin/claude")
 # Actions d'entretien (boutons de la page) : une à la fois, sortie suivie
@@ -483,9 +494,6 @@ ACTIONS = {
                        f"&& (bash {REPO}/Pi/claude_trust.sh "
                        ">/dev/null 2>&1 &) "
                        "&& echo 'Session Claude relancée'",
-    # Ce que montre le terminal de Claude (connexion, erreur, blocage).
-    "ecran": "tmux capture-pane -p -J -t claude -S -40 "
-             "|| echo 'Aucune session Claude'",
     "reboot": "echo 'Redémarrage du Pi…' && sudo -n systemctl reboot",
 }
 _job = {"name": None, "out": "", "done": True, "code": None}
@@ -693,6 +701,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, _perso())
         if path == "/job":
             return self._send(200, _job)
+        if path == "/screen":
+            return self._send(200, {"t": _screen()})
         if path == "/ia":
             return self._send(200, _ia)
         if path in ("/news", "/article"):
@@ -917,6 +927,17 @@ class Handler(BaseHTTPRequestHandler):
                     _tmux("Escape")
                 return self._send(200, {"ok": True, "out": out})
             return self._send(200, {"ok": True})
+        if self.path == "/keys":  # boutons de l'écran Claude
+            k = _KEYS.get(data.get("k"))
+            if not k:
+                return self._send(400, {"error": "touche"})
+            if k[0] == "/":
+                _tmux(k, literal=True)
+                time.sleep(0.3)
+                k = "Enter"
+            _tmux(k)
+            time.sleep(1.5)
+            return self._send(200, {"t": _screen()})
         if self.path == "/action":
             name = data.get("a")
             if name not in ACTIONS:

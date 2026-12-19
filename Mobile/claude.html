@@ -314,7 +314,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <hr class="tsep">
   <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
-  <button class="k-bd" onclick="act('ecran', 'Écran de Claude', false)"><span class="ms">visibility</span> Écran Claude</button>
+  <button class="k-bd" onclick="screen_()"><span class="ms">visibility</span> Écran Claude</button>
   <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
   </div></div>
@@ -617,8 +617,8 @@ async function key(k) {
 }
 
 
-async function act(name, label, ask = true) {
-  if (ask && !confirm(label + " ?")) return;
+async function act(name, label) {
+  if (!confirm(label + " ?")) return;
   try { await call("/action", {a: name}); }
   catch (e) { return add("tool", e.message); }
   const out = add("pre", label + "…");
@@ -1448,6 +1448,9 @@ body:has(#pv:not(.hide)) :is(main, header, footer, nav, #busy) {
 #pvb * { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 body.rails #pv { margin-inline: 104px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+#pvb .scr { max-height: 55vh; overflow: auto; margin: 0 0 10px;
+  padding: 10px; border-radius: 10px; background: #05080c; color: #e6edf3;
+  font-size: 11px; line-height: 1.35; white-space: pre-wrap; }
 .chips button { padding: 8px 14px; border-radius: 10px; font-size: 14px; }
 .chips button.on { color: #fff; background: rgba(69, 195, 255, .3); }
 .nw { display: flex; gap: 10px; padding: 10px; text-align: left;
@@ -2648,7 +2651,7 @@ function options() {
     // Pour le remettre : take($("tts"), $("notifBtn"), ...).
     osec("Préférences", take($("tts"),
       document.querySelector("#ctx button"), ...notifKinds())),
-    osec("Pi", take(by("shell"), by("bilan"), by("ecran"), by("relancer"),
+    osec("Pi", take(by("shell"), by("bilan"), by("screen_"), by("relancer"),
       by("reboot"))),
     ccBox());
 }
@@ -2669,6 +2672,25 @@ function notifKinds() {
   call("/notif").then(d => { r.classList.toggle("on", d.rappels);
     a.classList.toggle("on", d.reponses); }).catch(() => {});
   return [r, a];
+}
+// Écran du terminal de Claude + touches (connexion, menus) sans taper.
+async function screen_() {
+  drawer(false);
+  const pre = el("pre", {className: "scr"});
+  const show = j => { pre.textContent = j.t; pre.scrollTop = 1e6; };
+  const key = k => call("/keys", {k}).then(show)
+    .catch(e => toast(e.message));
+  const b = (k, t, cls) => el("button", {className: cls || "",
+    textContent: t, onclick: () => key(k)});
+  popen("Écran Claude",
+    osec("Terminal", pre, el("div", {className: "chips"},
+      el("button", {className: "k-bd", textContent: "Rafraîchir",
+        onclick: () => call("/screen").then(show)}),
+      b("login", "Connexion", "k-yel"))),
+    osec("Touches", el("div", {className: "chips"},
+      b("up", "↑"), b("down", "↓"), b("enter", "Entrée", "k-green"),
+      b("esc", "Échap"), b("1", "1"), b("2", "2"), b("3", "3"))));
+  show(await call("/screen"));
 }
 const osec = (t, ...kids) => el("section", {className: "osec"},
   el("h4", {textContent: t}), ...kids);
