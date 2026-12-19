@@ -2735,25 +2735,37 @@ def main(page: ft.Page):
             except Exception:
                 return ""
 
+        _EXIF_FR = {"Software": "Logiciel", "Make": "Marque",
+                    "Model": "Appareil", "LensModel": "Objectif",
+                    "DateTimeOriginal": "Prise le", "Artist": "Auteur",
+                    "Copyright": "Copyright"}
+
         def _exif(p):
-            # Tous les EXIF (retour user : vérifier qu'on les a retirés).
+            # EXIF utiles seulement (retour user : savoir si le logiciel
+            # / le GPS ont bien été retirés). XMP lu pour CreatorTool,
+            # que Photoshop & co laissent souvent sans l'EXIF Software.
             from PIL import ExifTags
             try:
                 with PILImage.open(p) as im:
                     ex = im.getexif()
                     tags = dict(ex)
-                    for ifd in (ExifTags.IFD.Exif, ExifTags.IFD.GPSInfo):
-                        tags.update(ex.get_ifd(ifd))
+                    tags.update(ex.get_ifd(ExifTags.IFD.Exif))
+                    gps = bool(ex.get_ifd(ExifTags.IFD.GPSInfo))
+                    xmp = im.info.get("xmp") or im.info.get(
+                        "XML:com.adobe.xmp") or b""
             except Exception:
                 return None
-            out = []
-            for k, v in tags.items():
-                if k in (ExifTags.Base.ExifOffset, ExifTags.Base.GPSInfo):
-                    continue
-                name = ExifTags.TAGS.get(k) or ExifTags.GPSTAGS.get(k, k)
-                if isinstance(v, bytes):
-                    v = f"<{len(v)} octets>"
-                out.append((str(name), str(v)[:80]))
+            out = [(fr, str(tags[k]).strip("\x00 ")[:80])
+                   for k, name in ExifTags.TAGS.items()
+                   if (fr := _EXIF_FR.get(name)) and tags.get(k)]
+            if isinstance(xmp, str):
+                xmp = xmp.encode("utf-8", "ignore")
+            tool = re.search(rb'CreatorTool(?:="|>)([^"<]+)', xmp)
+            if tool:
+                out.append(("Logiciel (XMP)",
+                            tool.group(1).decode("utf-8", "ignore")[:80]))
+            if gps:
+                out.append(("GPS", "Oui"))
             return out
 
         def _measure(p):
@@ -2812,16 +2824,18 @@ def main(page: ft.Page):
                 if ex is not None:
                     rows.height = 420
                     rows.controls.append(ft.Text(
-                        f"EXIF · {len(ex)}" if ex else "Aucun EXIF",
+                        "EXIF" if ex else "Aucun EXIF",
                         size=CONSTANTS.TEXT_SM, weight=ft.FontWeight.W_600,
                         color=GREEN if not ex else VIOLET))
                     rows.controls += [ft.Row([
                         ft.Text(k, size=CONSTANTS.TEXT_SM, color=LIGHT_GREY,
                                 width=170, no_wrap=True,
                                 overflow=ft.TextOverflow.ELLIPSIS),
-                        ft.Text(v, size=CONSTANTS.TEXT_SM, color=WHITE,
-                                expand=True, selectable=True),
-                    ], spacing=10) for k, v in sorted(ex)]
+                        ft.Text(v, size=CONSTANTS.TEXT_SM, selectable=True,
+                                expand=True, weight=ft.FontWeight.W_600,
+                                color=YELLOW if k.startswith("Logiciel")
+                                or k == "GPS" else WHITE),
+                    ], spacing=10) for k, v in ex]
                     _run_task(_refresh)
 
         async def _refresh():
