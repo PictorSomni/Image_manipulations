@@ -4386,6 +4386,11 @@ class PhotoCropper:
         if e.control.value == _REAL_KEY:
             self.current_format_label = _REAL_KEY
             self.current_format = self._real_dims()
+            # Orientation de la photo, pas celle du cadre précédent
+            # (sinon Taille réelle gardait un recadrage, retour user).
+            if hasattr(self, "original_width"):
+                self.canvas_is_portrait = (self.original_height
+                                           >= self.original_width)
             self.update_canvas_size()
             if self.image_paths:
                 self.load_image(preserve_orientation=True)
