@@ -3717,7 +3717,7 @@ def main(page: ft.Page):
                                                         "ia")
             for row in depth_rows:
                 row.visible = mask_edit["type"] == "depth"
-            ia_field.visible = mask_edit["type"] == "ia"
+            ia_row.visible = mask_edit["type"] == "ia"
             ia_field.value = mask_edit.get("prompt", "")
             linked = bool(mask_edit.get("link")) and i > 0
             link_switch.value = linked
@@ -3835,6 +3835,7 @@ def main(page: ft.Page):
             return
         veil_text.value = "Nano Banana 3…"
         ui_helpers.set_busy_veil(load_veil, True)
+        ia_bar.visible, ia_ok.disabled = True, True
         page.update()
 
         def _work():
@@ -3843,6 +3844,7 @@ def main(page: ft.Page):
             except Exception as exc:
                 print(f"[NB3] {exc}")
             ui_helpers.set_busy_veil(load_veil, False)
+            ia_bar.visible, ia_ok.disabled = False, False
             page.update()
             done()
         threading.Thread(target=_work, daemon=True).start()
@@ -3854,9 +3856,15 @@ def main(page: ft.Page):
         if mask_edit["prompt"]:
             _nb3_run(mask_edit["prompt"], live_preview_tick)
 
+    # Validation explicite (retour user) : plus d'appel payant au blur.
     ia_field = ft.TextField(hint_text="la robe, le ciel, les cheveux…",
-                            dense=True, visible=False,
-                            on_submit=_on_ia_prompt, on_blur=_on_ia_prompt)
+                            dense=True, expand=True,
+                            on_submit=_on_ia_prompt)
+    ia_ok = ft.Button("Valider", icon=ft.Icons.CHECK, bgcolor=VIOLET,
+                      color=DARK, on_click=_on_ia_prompt)
+    ia_bar = ft.ProgressBar(color=VIOLET, bgcolor=GREY, visible=False)
+    ia_row = ft.Column([ft.Row([ia_field, ia_ok]), ia_bar],
+                       spacing=CONSTANTS.SPACE_XS, visible=False)
     mask_list = ft.Column(spacing=CONSTANTS.SPACE_XS)
     invert_switch = ft.Switch(label="Inverser", active_color=VIOLET,
                               on_change=_on_invert)
@@ -3911,7 +3919,7 @@ def main(page: ft.Page):
     color_zone = _mask_zone("Couleur", GREEN, color_rows)
     mask_editor = ft.Column([
         _mask_zone("Masque", VIOLET,
-                   [ia_field, link_switch, invert_switch, *depth_rows,
+                   [ia_row, link_switch, invert_switch, *depth_rows,
                     feather_row]),
         light_zone,
         color_zone,
