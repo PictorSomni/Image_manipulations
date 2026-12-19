@@ -165,6 +165,50 @@ button { font: inherit; cursor: pointer; }
 .learned { margin-top: 10px; }
 .learned.ok { border-color: #49d17c66; }
 .learned.ko { border-color: #ff6b7d66; }
+/* === Look PictorSomni (quiz intégré, 2026-12-19) : fonds sombres,
+   couleur portée par le liseré et le texte (--k), actif discret. === */
+:root { --night: #2C3038; --deep: #2C3038; --card: rgba(36, 42, 54, .8);
+  --line: rgba(200, 215, 240, .1); --grey: #B4BAC6; --text: #f4f5f8;
+  --violet: #C59BFF; --pink: #FF6FB5; --blue: #5CC8FF; --green: #5FD38D;
+  --yellow: #FFE07A; --red: #FF7F8E; }
+html, body { background: transparent; }
+body::before, body::after { display: none; }
+.card { border-radius: 12px; backdrop-filter: none;
+  -webkit-backdrop-filter: none; box-shadow: 0 2px 6px #0004; }
+h1 span { background: none; color: var(--text); }
+.seg { background: var(--card); border-radius: 12px; }
+.seg button { color: var(--grey); }
+.seg button.on, .chip.on { --k: #C59BFF; color: #fff;
+  background: color-mix(in srgb, var(--k) 25%, #1a1e26);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 60%, transparent),
+  0 0 12px color-mix(in srgb, var(--k) 35%, transparent); }
+.chip { border-radius: 10px; }
+.chip.on { --k: #FF6FB5; border-color: transparent; }
+.modes button, .modes button.on, .modes button:not(.on) {
+  background: var(--card); color: var(--k); filter: none; outline: 0;
+  border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--k); }
+.modes .qcm { --k: #C59BFF; } .modes .vf { --k: #6FF0D8; }
+.modes button.on, .modes .qcm.on, .modes .vf.on { color: #fff;
+  background: color-mix(in srgb, var(--k) 25%, #1a1e26);
+  box-shadow: inset 0 0 0 1.5px var(--k),
+  0 0 14px color-mix(in srgb, var(--k) 35%, transparent); }
+.pick { border: 0 !important; border-bottom: 2px solid #45C3FF73 !important;
+  border-radius: 12px; }
+.big, .big:active { --k: #5FD38D; border-radius: 12px; color: #fff;
+  background: color-mix(in srgb, var(--k) 30%, #1a1e26);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k) 70%, transparent),
+  0 0 20px color-mix(in srgb, var(--k) 22%, transparent); }
+.menu, .tog { background: var(--card); color: #C59BFF;
+  box-shadow: inset 0 0 0 1.5px #C59BFF; border-radius: 12px; }
+.tog.off { color: var(--grey); box-shadow: inset 0 0 0 1px var(--line); }
+.qcard { background: color-mix(in srgb, #C59BFF 12%, #2C3038) !important;
+  border-color: #C59BFF55 !important; }
+.choice { border-radius: 12px; color: var(--c); background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--c); }
+.grid.two .choice { color: var(--c); }
+.grid .choice.good, .grid .choice.bad { color: #1a1c20;
+  background: var(--c); }
+.bar i { background: var(--blue); }
 </style>
 </head>
 <body>

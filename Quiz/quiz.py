@@ -424,7 +424,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def _send(self, body, ctype, code=200):
+    def _qsend(self, body, ctype, code=200):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
@@ -432,8 +432,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _json(self, data, code=200):
-        self._send(json.dumps(data, ensure_ascii=False).encode(),
+    def _qjson(self, data, code=200):
+        self._qsend(json.dumps(data, ensure_ascii=False).encode(),
                    "application/json", code)
 
     def do_GET(self):
@@ -448,12 +448,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if path == "/api/state":
-            return self._json(summary())
+            return self._qjson(summary())
         if path not in files:
-            return self._json({"error": "inconnu"}, 404)
+            return self._qjson({"error": "inconnu"}, 404)
         name, ctype = files[path]
         with open(os.path.join(HERE, name), "rb") as f:
-            self._send(f.read(), ctype)
+            self._qsend(f.read(), ctype)
 
     def do_POST(self):
         size = int(self.headers.get("Content-Length") or 0)
@@ -484,10 +484,10 @@ class Handler(BaseHTTPRequestHandler):
                     _write(state)
                 out = summary()
             else:
-                return self._json({"error": "inconnu"}, 404)
-            self._json(out)
+                return self._qjson({"error": "inconnu"}, 404)
+            self._qjson(out)
         except Exception as exc:
-            self._json({"error": str(exc)}, 500)
+            self._qjson({"error": str(exc)}, 500)
 
 
 if __name__ == "__main__":

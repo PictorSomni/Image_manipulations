@@ -22,6 +22,7 @@ import os
 import re
 import secrets
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
@@ -29,6 +30,10 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import push
+
+sys.path.insert(0, os.path.join(os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))), "Quiz"))
+import quiz  # noqa: E402  ponytail: quiz servi sous /quiz/ (ex-:8560)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INBOX = os.path.expanduser("~/hub_inbox")
@@ -572,7 +577,7 @@ def _run_job(name):
     _updates["at"] = 0  # la veille revérifie les MAJ dans les 4 s
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(quiz.Handler):
     def log_message(self, *a):
         pass
 
@@ -634,6 +639,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._guard():
             return
         path, _, query = self.path.partition("?")
+        if path.startswith("/quiz"):
+            return quiz.Handler.do_GET(self)
         if path == "/cc":  # état de la session Claude (Options)
             return self._send(200, _cc_state())
         static = {"/": ("claude.html", "text/html"),
@@ -759,6 +766,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._guard():
             return
+        if self.path.startswith("/quiz"):
+            return quiz.Handler.do_POST(self)
         if self.path.startswith("/upload?"):
             # Fichier joint (corps brut) → ~/hub_inbox, comme Hub.
             if not self._session_ok():
@@ -1118,6 +1127,8 @@ def serve():
                   flush=True)
             time.sleep(15)
     threading.Thread(target=_watch_loop, daemon=True).start()
+    threading.Thread(target=quiz.daily_loop, daemon=True).start()
+    threading.Thread(target=quiz.pool_loop, daemon=True).start()
     ThreadingHTTPServer((ip, PORT), Handler).serve_forever()
 
 
