@@ -478,10 +478,14 @@ ACTIONS = {
     # hub-mobile et meurt avec lui (relance de la webapp, MAJ Hub).
     "relancer_claude": "tmux kill-session -t claude; systemd-run --user "
                        "--scope --quiet tmux new-session -d -c ~ "
-                       f"-s claude '{CLAUDE} --continue --chrome' "
+                       f"-s claude '{CLAUDE} --continue --chrome; "
+                       "exec bash -l' "
                        f"&& (bash {REPO}/Pi/claude_trust.sh "
                        ">/dev/null 2>&1 &) "
                        "&& echo 'Session Claude relancée'",
+    # Ce que montre le terminal de Claude (connexion, erreur, blocage).
+    "ecran": "tmux capture-pane -p -J -t claude -S -40 "
+             "|| echo 'Aucune session Claude'",
     "reboot": "echo 'Redémarrage du Pi…' && sudo -n systemctl reboot",
 }
 _job = {"name": None, "out": "", "done": True, "code": None}
@@ -909,7 +913,7 @@ class Handler(BaseHTTPRequestHandler):
                 out = (out[:j] if j > 0 else out).strip()
                 # « Esc to » majuscule = menu ; « esc to interrupt »
                 # (Claude au travail) ne doit surtout pas déclencher Échap.
-                if "Esc to" in out:
+                if "Esc to" in out and text != "/login":
                     _tmux("Escape")
                 return self._send(200, {"ok": True, "out": out})
             return self._send(200, {"ok": True})

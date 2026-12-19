@@ -314,6 +314,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <hr class="tsep">
   <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
+  <button class="k-bd" onclick="act('ecran', 'Écran de Claude', false)"><span class="ms">visibility</span> Écran Claude</button>
   <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
   </div></div>
@@ -616,8 +617,8 @@ async function key(k) {
 }
 
 
-async function act(name, label) {
-  if (!confirm(label + " ?")) return;
+async function act(name, label, ask = true) {
+  if (ask && !confirm(label + " ?")) return;
   try { await call("/action", {a: name}); }
   catch (e) { return add("tool", e.message); }
   const out = add("pre", label + "…");
@@ -2647,7 +2648,7 @@ function options() {
     // Pour le remettre : take($("tts"), $("notifBtn"), ...).
     osec("Préférences", take($("tts"),
       document.querySelector("#ctx button"), ...notifKinds())),
-    osec("Pi", take(by("shell"), by("bilan"), by("relancer"),
+    osec("Pi", take(by("shell"), by("bilan"), by("ecran"), by("relancer"),
       by("reboot"))),
     ccBox());
 }
