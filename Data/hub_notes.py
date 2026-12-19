@@ -89,8 +89,11 @@ def build(ui):
         )
         notes_editor_content = notes_field
     # Ctrl+C/V dans les notes = texte, pas les fichiers (retour user).
-    notes_field.on_focus = lambda e: ui._TEXT_FOCUS.__setitem__(
-        id(notes_field), notes_field)
+    # Pull au focus : sinon une frappe dans un Hub ouvert depuis
+    # longtemps renvoyait sa vieille copie au Pi (ménage perdu, retour
+    # user). ponytail: pas de fusion ; frappe avant la réponse = écrase.
+    notes_field.on_focus = lambda e: (ui._TEXT_FOCUS.__setitem__(
+        id(notes_field), notes_field), _notes_pull())
     notes_field.on_blur = lambda e: ui._TEXT_FOCUS.pop(
         id(notes_field), None)
     notes_title = ft.Text("Notes", size=CONSTANTS.TEXT_LG, color=VIOLET,
