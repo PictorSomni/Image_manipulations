@@ -2530,10 +2530,13 @@ function ia() {
       format: IA.format, quality: IA.quality, count: IA.count,
       refine: IA.refine}); }
     catch (e) { lock(false); return toast(e.message); }
-    poll(); }}, el("span", {className: "ms", textContent: "auto_awesome"}),
+    follow = true; poll(); }}, el("span", {className: "ms", textContent: "auto_awesome"}),
     lbl);
   const lock = on => { go.disabled = on;
     lbl.textContent = on ? " Génération…" : " Générer"; };
+  // ponytail: suit le bas pendant la génération (retour user), même si
+  // on remonte ; arrête à la fin.
+  let follow = false;
   const poll = async () => {
     const j = await call("/ia").catch(() => null);
     if (!j || !$("pv").contains(go)) return;
@@ -2548,6 +2551,8 @@ function ia() {
     res.replaceChildren(...(j.images || []).map(n => {
       const d = el("div", {onclick: () => viewImg(n)}); thumb(n, d);
       return d; }));
+    if (follow) $("pvb").scrollTo({top: 1e6, behavior: "smooth"});
+    if (j.done) follow = false;
     if (!j.done) setTimeout(poll, 2000);
   };
   popen("IA",
