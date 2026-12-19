@@ -2726,6 +2726,36 @@ def main(page: ft.Page):
         def _n(k, word):
             return f"{k} {word}{'s' if k > 1 else ''}"
 
+        def _dims(p):
+            # Dimensions en px (retour user) ; vide si ce n'est pas une
+            # image lisible par PIL.
+            try:
+                with PILImage.open(p) as im:
+                    return f"{im.width}×{im.height} px"
+            except Exception:
+                return ""
+
+        def _exif(p):
+            # Tous les EXIF (retour user : vérifier qu'on les a retirés).
+            from PIL import ExifTags
+            try:
+                with PILImage.open(p) as im:
+                    ex = im.getexif()
+                    tags = dict(ex)
+                    for ifd in (ExifTags.IFD.Exif, ExifTags.IFD.GPSInfo):
+                        tags.update(ex.get_ifd(ifd))
+            except Exception:
+                return None
+            out = []
+            for k, v in tags.items():
+                if k in (ExifTags.Base.ExifOffset, ExifTags.Base.GPSInfo):
+                    continue
+                name = ExifTags.TAGS.get(k) or ExifTags.GPSTAGS.get(k, k)
+                if isinstance(v, bytes):
+                    v = f"<{len(v)} octets>"
+                out.append((str(name), str(v)[:80]))
+            return out
+
         def _measure(p):
             if not os.path.isdir(p):
                 return os.path.getsize(p), 1, 0
@@ -2748,7 +2778,8 @@ def main(page: ft.Page):
                 except OSError:
                     continue
                 tf, td = tf + nf, td + nd
-                done.append((size, p, nf, nd))
+                done.append((size, p, nf,
+                             "" if os.path.isdir(p) else _dims(p)))
                 done.sort(reverse=True)
                 rows.controls = [ft.Row([
                     ft.Icon(ft.Icons.FOLDER if os.path.isdir(q)
@@ -2759,6 +2790,8 @@ def main(page: ft.Page):
                             size=CONSTANTS.TEXT_SM, color=WHITE, expand=True,
                             no_wrap=True,
                             overflow=ft.TextOverflow.ELLIPSIS),
+                    ft.Text(dm, size=CONSTANTS.TEXT_SM, color=VIOLET,
+                            visible=bool(dm)),
                     ft.Text(_n(f, "fichier") if os.path.isdir(q) else
                             time.strftime("%d/%m/%Y", time.localtime(
                                 os.path.getmtime(q))),
@@ -2767,13 +2800,29 @@ def main(page: ft.Page):
                             text_align=ft.TextAlign.RIGHT,
                             size=CONSTANTS.TEXT_SM, color=WHITE,
                             weight=ft.FontWeight.W_600),
-                ], spacing=10) for sz, q, f, _d in done]
+                ], spacing=10) for sz, q, f, dm in done]
                 total_t.value = (
                     f"{_format_size(sum(d[0] for d in done)) or '0 o'}"
                     f" · {_n(tf, 'fichier')}"
                     + (f" · {_n(td, 'dossier')}" if td else "")
                     + ("" if len(done) == len(paths) else " · calcul…"))
                 _run_task(_refresh)
+            if len(paths) == 1 and not os.path.isdir(paths[0]):
+                ex = _exif(paths[0])
+                if ex is not None:
+                    rows.height = 420
+                    rows.controls.append(ft.Text(
+                        f"EXIF · {len(ex)}" if ex else "Aucun EXIF",
+                        size=CONSTANTS.TEXT_SM, weight=ft.FontWeight.W_600,
+                        color=GREEN if not ex else VIOLET))
+                    rows.controls += [ft.Row([
+                        ft.Text(k, size=CONSTANTS.TEXT_SM, color=LIGHT_GREY,
+                                width=170, no_wrap=True,
+                                overflow=ft.TextOverflow.ELLIPSIS),
+                        ft.Text(v, size=CONSTANTS.TEXT_SM, color=WHITE,
+                                expand=True, selectable=True),
+                    ], spacing=10) for k, v in sorted(ex)]
+                    _run_task(_refresh)
 
         async def _refresh():
             page.update()
