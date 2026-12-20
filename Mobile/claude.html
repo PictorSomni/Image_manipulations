@@ -1804,7 +1804,7 @@ const PANEL = () => !$("pv").classList.contains("hide") ||
 })();
 </script>
 <script>
-// Fichiers déposés par Claude dans ~/partage/mobile : toucher = feuille
+// Fichiers déposés par Claude dans ~/partage : toucher = feuille
 // de partage iOS (Enregistrer l'image, Fichiers, AirDrop…).
 // ponytail: aperçus = fichiers entiers, vignettes serveur si trop lent.
 let FL = [], thumbs = {}, FDIR = "";
@@ -1830,7 +1830,7 @@ async function files() {
   $("fq").value = ""; $("fv").classList.remove("hide"); drawFiles();
   if (fresh) enter([$("fv").firstElementChild, ...$("fgrid").children]);
 }
-// Dépôt sur le Pi (~/partage/mobile), sans passer par la conversation.
+// Dépôt sur le Pi (~/partage), sans passer par la conversation.
 // Nom déjà présent : Remplacer / Garder les deux / Annuler.
 const dupAsk = n => new Promise(ok => {
   const go = v => () => { sh.remove(); ok(v); };

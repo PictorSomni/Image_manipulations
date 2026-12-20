@@ -38,7 +38,8 @@ import quiz  # noqa: E402  ponytail: quiz servi sous /quiz/ (ex-:8560)
 HERE = os.path.dirname(os.path.abspath(__file__))
 INBOX = os.path.expanduser("~/hub_inbox")
 # Fichiers que Claude dépose pour l'iPhone/iPad (Outils › Fichiers).
-OUTBOX = os.path.expanduser("~/partage/mobile")
+# Onglet Fichiers : tout ~/partage ; « l » (liens publics) caché.
+OUTBOX = os.path.expanduser("~/partage")
 # Liens de partage : ~/partage/l/<jeton>/<nom>, servi en public par
 # file-share (Funnel :8443). Sans expiration : retiré à la main.
 SHARES = os.path.expanduser("~/.pictor_shares.json")
@@ -734,7 +735,8 @@ class Handler(quiz.Handler):
         if path == "/dirs":  # Fichiers > Déplacer : tous les dossiers
             out = []
             for root, ds, _ in os.walk(OUTBOX):
-                ds[:] = sorted(d for d in ds if not d.startswith("."))
+                ds[:] = sorted(d for d in ds if not d.startswith(".")
+                               and (root, d) != (OUTBOX, "l"))
                 out += [os.path.relpath(os.path.join(root, d), OUTBOX)
                         for d in ds]
             return self._send(200, out)
@@ -745,7 +747,8 @@ class Handler(quiz.Handler):
             if not os.path.isdir(root):
                 return self._send(404, {"error": "dossier"})
             ents = [os.path.join(d, n) for n in os.listdir(root)
-                    if not n.startswith(".")]
+                    if not n.startswith(".")
+                    and os.path.join(d, n) != "l"]
             ents.sort(key=lambda n: (
                 not os.path.isdir(os.path.join(OUTBOX, n)),
                 -os.path.getmtime(os.path.join(OUTBOX, n))))
@@ -780,7 +783,7 @@ class Handler(quiz.Handler):
             size = int(self.headers.get("Content-Length", 0))
             if size > 200_000_000:
                 return self._send(413, {"error": "trop gros"})
-            # ?to=partage : onglet Fichiers → ~/partage/mobile.
+            # ?to=partage : onglet Fichiers → ~/partage (chemin relatif).
             box = OUTBOX if "to=partage&" in self.path else INBOX
             name = (_rel(name) if box == OUTBOX else os.path.basename(
                 name).lstrip(".")) or "fichier"
