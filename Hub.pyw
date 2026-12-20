@@ -10593,7 +10593,7 @@ def main(page: ft.Page):
                    "Redimensionner filigrane"],
         "pdf": [],
         "folder": ["Synchroniser avec un autre dossier"],
-        "raw": ["Fichiers identiques"],
+        "raw": ["Déplacer RAW → SELECTION", "Fichiers identiques"],
         "none": [],
     }
 
