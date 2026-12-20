@@ -1415,8 +1415,8 @@ body.rails :is(main, header, footer, #fv) { margin-inline: 104px; }
 /* Retour apparaît à la demande : pas d'attente de démarrage. */
 .rail.top button { animation-delay: 0s; }
 .rail button .ms { font-size: 26px; }
-.rail.l button { rotate: y 22deg; transform-origin: left; }
-.rail.r button { rotate: y -22deg; transform-origin: right; }
+.rail.l button { rotate: y 38deg; transform-origin: left; }
+.rail.r button { rotate: y -38deg; transform-origin: right; }
 .rail .act { position: relative; }
 /* Onglet en cours : halo de sa couleur, bien visible. */
 html .rail button.act { box-shadow: inset 0 0 0 1px var(--k),
@@ -1426,6 +1426,7 @@ html .rail button.act { box-shadow: inset 0 0 0 1px var(--k),
 .rail button:is(:hover, :active) { rotate: y 0deg; scale: 1.06; }
 /* Accueil (conversation) : l'icône Claude reste à plat, dès l'arrivée. */
 body:not(:has(#pv:not(.hide), #fv:not(.hide))) #railHome { rotate: y 0deg; }
+.rail button.act { rotate: y 0deg; }  /* onglet en cours : à plat */
 @keyframes railIn { 0% { opacity: 0; translate: var(--from) 0;
     rotate: y 0deg; }
   /* Arrivée puis rotation enchaînées, même courbe sur chaque moitié. */
