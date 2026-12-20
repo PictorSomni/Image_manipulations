@@ -2613,10 +2613,16 @@ def main(page: ft.Page):
                     os.rmdir(os.path.join(root, d))
                 except Exception:
                     pass
-        try:
-            os.rmdir(path)
-        except Exception:
-            pass
+        # Le cache de miniatures (.thumbcache.db) peut être réécrit
+        # pendant la suppression : le dossier restait avec ce seul
+        # fichier caché (retour user, Projet_640px). On réessaie, puis
+        # on signale l'échec au lieu d'afficher [OK].
+        for _ in range(5):
+            shutil.rmtree(path, ignore_errors=True)
+            if not os.path.exists(path):
+                return
+            time.sleep(0.3)
+        raise OSError("dossier toujours présent (fichier verrouillé ?)")
 
     def _do_delete(paths):
         folder = state["folder"]
