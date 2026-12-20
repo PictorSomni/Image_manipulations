@@ -10584,13 +10584,14 @@ def main(page: ft.Page):
         return _run
 
     _SUGGESTIONS = {
+        # Ni Imprimer, Zipper, Renommer séquence, Comparaison : déjà à
+        # portée dans Fichier / l'interface (retour user).
         "image": ["Retouche photo", "Redimensionner", "Recadrage manuel",
-                  "Imprimer", "Ajouter à l'IA",
-                  "Nettoyer métadonnées",
+                  "Ajouter à l'IA", "Nettoyer métadonnées",
                   "Redimensionner filigrane", "Partager le lien"],
-        "images": ["Retouche photo", "Recadrage manuel", "Montage collage", "Images en PDF", "Zipper",
-                   "Redimensionner", "Renommer séquence", "Imprimer",
-                   "Comparaison"],
+        "images": ["Retouche photo", "Recadrage manuel", "Montage collage",
+                   "Images en PDF", "Redimensionner",
+                   "Redimensionner filigrane"],
         "pdf": ["PDF ou Word vers IDML", "Imprimer", "Envoyer par mail",
                 "Partager le lien", "Ajouter à l'IA", "Zipper"],
         "folder": ["Zipper", "Partager le lien", "Envoyer par mail",
