@@ -250,6 +250,11 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   background: rgba(20, 60, 90, .9); border: 1.5px solid #45C3FF;
   box-shadow: 0 0 22px -2px rgba(69, 195, 255, .55); }
 #fv.pick #fshare { display: block; }
+#fdl { display: none; min-height: 52px; font-size: 17px;
+  font-weight: 700; border-radius: 10px; color: #EFFFF6;
+  background: rgba(16, 70, 50, .9); border: 1.5px solid #5FE3A8;
+  box-shadow: 0 0 22px -2px rgba(95, 227, 168, .5); }
+#fv.pick #fdl { display: block; }
 #fren { display: none; min-height: 52px; font-size: 17px;
   font-weight: 700; border-radius: 10px; color: #f2fbff;
   background: rgba(50, 30, 80, .9); border: 1.5px solid #C59BFF;
@@ -337,7 +342,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
     </button><button class="k-vio nav"
     onclick="$('fv').classList.add('hide'); fpick(false)">
     <span class="ms">close</span><b>Fermer</b></button></div>
-  <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fren" onclick="fren()" aria-label="Renommer"><span class="ms">edit</span></button><button id="fmv" onclick="fmove()"><span class="ms">drive_file_move</span> Déplacer</button><button id="fdel" onclick="fdel()" aria-label="Supprimer"><span class="ms">delete</span></button></div>
+  <div id="fact"><button id="fshare" onclick="fshare()"></button><button id="fdl" onclick="fdl(this)" aria-label="Enregistrer"><span class="ms">download</span></button><button id="fren" onclick="fren()" aria-label="Renommer"><span class="ms">edit</span></button><button id="fmv" onclick="fmove()"><span class="ms">drive_file_move</span> Déplacer</button><button id="fdel" onclick="fdel()" aria-label="Supprimer"><span class="ms">delete</span></button></div>
   <div id="fgrid"></div>
 </div>
 <div id="pv" class="hide"><div class="fvbar pbar">
@@ -2047,6 +2052,26 @@ async function viewImg(n) {
   const r = await fetch("/file?n=" + encodeURIComponent(n),
     {headers: {"X-Session": session}});
   im.src = URL.createObjectURL(await r.blob());
+}
+// Sélection → feuille de partage iOS (Enregistrer dans Fichiers…).
+async function fdl(b) {
+  if (!FSEL.size) return;
+  b.disabled = true;
+  try {
+    const fs = await Promise.all([...FSEL].map(async n => {
+      const r = await fetch("/file?n=" + encodeURIComponent(n),
+        {headers: {"X-Session": session}});
+      if (!r.ok) throw new Error("Fichier introuvable : " + n);
+      const bl = await r.blob();
+      return new File([bl], n, {type: bl.type});
+    }));
+    if (navigator.canShare?.({files: fs})) await navigator.share({files: fs});
+    else for (const f of fs) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+    }
+  } catch (e) { if (e.name !== "AbortError") toast(e.message, "error"); }
+  b.disabled = false;
 }
 async function getFile(n, b) {
   if (TXT.test(n)) return editFile(n);

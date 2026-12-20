@@ -4,7 +4,7 @@
 # Lancé après la création de la session tmux « claude » (crontab @reboot
 # et « Relancer Claude » de l'app Claude Pi). N'agit que si la boîte de
 # dialogue est affichée : sinon les flèches remonteraient l'historique.
-ASK="trust the files in this folder|project you created or one you trust"
+ASK="trust this folder|trust the files in this folder|project you created or one you trust"
 # ponytail: 5 min, au démarrage le réseau (et donc Claude) peut traîner.
 for _ in $(seq 300); do
     sleep 1
