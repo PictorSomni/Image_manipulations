@@ -5,7 +5,8 @@
 # et « Relancer Claude » de l'app Claude Pi). N'agit que si la boîte de
 # dialogue est affichée : sinon les flèches remonteraient l'historique.
 ASK="trust the files in this folder|project you created or one you trust"
-for _ in $(seq 60); do
+# ponytail: 5 min, au démarrage le réseau (et donc Claude) peut traîner.
+for _ in $(seq 300); do
     sleep 1
     pane=$(tmux capture-pane -p -t claude 2>/dev/null) || continue
     grep -qiE "$ASK" <<< "$pane" || continue
