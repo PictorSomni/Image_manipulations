@@ -10583,21 +10583,17 @@ def main(page: ft.Page):
             return handler(e)
         return _run
 
+    # Seulement ce qui n'est pas déjà visible d'emblée : Fichier,
+    # Préparation et Renommer séquence sont exclus (retour user).
     _SUGGESTIONS = {
-        # Ni Imprimer, Zipper, Renommer séquence, Comparaison : déjà à
-        # portée dans Fichier / l'interface (retour user).
         "image": ["Retouche photo", "Redimensionner", "Recadrage manuel",
-                  "Ajouter à l'IA", "Nettoyer métadonnées",
-                  "Redimensionner filigrane", "Partager le lien"],
+                  "Nettoyer métadonnées", "Redimensionner filigrane"],
         "images": ["Retouche photo", "Recadrage manuel", "Montage collage",
                    "Images en PDF", "Redimensionner",
                    "Redimensionner filigrane"],
-        "pdf": ["PDF ou Word vers IDML", "Imprimer", "Envoyer par mail",
-                "Partager le lien", "Ajouter à l'IA", "Zipper"],
-        "folder": ["Zipper", "Partager le lien", "Envoyer par mail",
-                   "Synchroniser avec un autre dossier"],
-        "raw": ["Séparer RAW et JPG", "Renommer séquence",
-                "Fichiers identiques", "Transfert vers TEMP"],
+        "pdf": [],
+        "folder": ["Synchroniser avec un autre dossier"],
+        "raw": ["Fichiers identiques"],
         "none": [],
     }
 
@@ -10636,6 +10632,7 @@ def main(page: ft.Page):
         # Ni Préparation, déjà visible sans défiler (retour user).
         in_fichier |= {t[0] for label, tools in _ACTION_CATEGORIES
                        if label == "Préparation" for t in tools if t}
+        in_fichier.add("Renommer séquence")
         # Utilisées ces 3 dernières heures d'abord (le projet en cours),
         # puis les classiques du type de sélection (retour user : le
         # compteur global donnait des suggestions au hasard).
