@@ -10652,12 +10652,19 @@ def main(page: ft.Page):
                   _count_action(n, by_name[n][3])) for n in names[:6]]
         # Images : programmes « Ouvrir avec » aussi (Infinity…, retour
         # user).
-        if kind in ("image", "images") and selected:
+        # PDF : seulement les programmes qui savent les ouvrir, reconnus
+        # au nom (retour user : Affinity).
+        # ponytail: liste de noms en dur, un réglage par programme si
+        # d'autres logiciels PDF arrivent.
+        pdf_ok = ("affinity", "acrobat", "illustrator", "indesign")
+        if kind in ("image", "images", "pdf") and selected:
             tools += [
                 (f"Ouvrir avec {p['label']}", ft.Icons.OPEN_IN_NEW, BLUE,
                  lambda e, p=p: _run_action(_open_files_with, p,
                                             list(selected)))
-                for p in _load_open_with_programs()]
+                for p in _load_open_with_programs()
+                if kind != "pdf" or any(k in p["label"].lower()
+                                        for k in pdf_ok)]
         if not tools:
             return ft.Container()
         return _category_block(_category_header("Suggestions", MINT),
