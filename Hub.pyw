@@ -6952,11 +6952,17 @@ def main(page: ft.Page):
         _liste_chevs[key] = chevron
         if turning:
             _liste_anim["chev"] = (chevron, is_open)
+        # Corbeille de la catégorie : ses lignes vont dans la corbeille
+        # de la liste, restaurables (retour user).
+        bin_btn = ft.IconButton(
+            ft.Icons.DELETE_OUTLINE, icon_color=head_txt, icon_size=18,
+            width=28, height=28, padding=0, tooltip="Supprimer la catégorie",
+            on_click=lambda e: _liste_delete_category(category))
         title = ft.Container(
-            ft.Row([chevron,
+            ft.Row([chevron if drawer else ft.Container(width=28),
                     ft.Container(label, expand=True,
                                  alignment=ft.Alignment(0, 0)),
-                    ft.Container(width=24)]) if drawer else label,
+                    bin_btn]),
             alignment=ft.Alignment(0, 0),
             bgcolor=head_bg, ink=True,
             border_radius=ft.BorderRadius(6, 6, 0, 0),
@@ -6967,6 +6973,30 @@ def main(page: ft.Page):
         return _liste_drop_target(ft.Column([ft.Container(), ft.Draggable(
             group="liste_row", data=("groupe", category), content=title)],
             spacing=2, tight=True), first)
+
+    def _liste_delete_category(category):
+        rows = [r for r in liste_entries
+                if r.get("catégorie", "") == category]
+        dlg = None
+
+        def _close(e=None):
+            dlg.open = False
+            page.update()
+
+        def _ok(e):
+            liste_entries[:] = [r for r in liste_entries
+                                if r.get("catégorie", "") != category]
+            _liste_save()
+            _close()
+            _liste_render()
+            _log_to_terminal(f"[Liste] {category} : {len(rows)} ligne(s) "
+                             "dans la corbeille", ORANGE)
+        dlg = _dialog(
+            title=ft.Text(f"Supprimer {category} ({len(rows)} lignes) ?",
+                          size=CONSTANTS.TEXT_SM, color=WHITE),
+            actions=[_dlg_btn("Annuler", "cancel", on_click=_close),
+                     _dlg_btn("Supprimer", color=RED, on_click=_ok)])
+        ui_helpers.show_dialog(page, dlg)
 
     def _liste_head_color(entry):
         # Pastel un peu plus saturé, pas à fond (retour user).
@@ -7289,8 +7319,7 @@ def main(page: ft.Page):
         # Autre .json ouvert : ni todo ni tarifs → bouton retour.
         other = _liste_mode_key() is None
         liste_back_to_todo_btn.visible = other
-        liste_trash_btn.visible = (
-            _liste_file["path"] == _LISTE_TODO_PATH)
+        liste_trash_btn.visible = bool(_sync_name(_liste_file["path"]))
         liste_mode_dd.value = _liste_mode_key()
         _liste_chips_render()
         known = _liste_categories()
@@ -7630,7 +7659,9 @@ def main(page: ft.Page):
 
     def _liste_show_trash(e=None):
         try:
-            trash = hub_sync.get("liste_corbeille", timeout=5) or []
+            trash = hub_sync.get(
+                _sync_name(_liste_file["path"]) + "_corbeille",
+                timeout=5) or []
         except Exception as exc:
             _log_to_terminal(f"[Liste] Corbeille injoignable : {exc}", ORANGE)
             return
@@ -7650,8 +7681,9 @@ def main(page: ft.Page):
             items.controls = [
                 ft.Container(ft.Row([
                     ft.Column([
-                        ft.Text(f"{t['row'].get('catégorie', '')} · "
-                                f"{t['row'].get('tâche', '')}",
+                        ft.Text(" · ".join(
+                            str(v) for v in t["row"].values()
+                            if v not in ("", "True", "False"))[:160],
                                 color=WHITE, size=CONSTANTS.TEXT_SM,
                                 no_wrap=False),
                         ft.Text(datetime.datetime.fromtimestamp(

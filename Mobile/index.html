@@ -820,6 +820,38 @@ async function deleteTask(row) {
   catch (e) { S.status = "Erreur : " + e.message; refresh(); }
 }
 
+function delCat(name, cat) {
+  const n = S.lists[name].filter(r => catOf(r) === cat).length;
+  openSheet([h("b", {}, `Supprimer ${cat || "Sans catégorie"} (${n} lignes) ?`),
+    h("div", {class: "row"},
+      h("button", {class: "btn out", onclick: closeSheet}, "Annuler"),
+      h("button", {class: "btn", style: {background: C.red, color: "#fff"},
+        onclick: () => { closeSheet();
+          S.lists[name] = S.lists[name].filter(r => catOf(r) !== cat);
+          saveList(name); }}, ic("delete"), " Supprimer"))]);
+}
+
+async function listTrash(name) {
+  openSheet([h("div", {class: "muted"}, "Chargement…")], true);
+  let trash;
+  try { trash = await api("/api/listtrash?n=" + encodeURIComponent(name)); }
+  catch (e) { closeSheet(); S.status = "Échec : " + e.message;
+    return render(); }
+  trash.sort((a, b) => b.deleted_at - a.deleted_at);
+  const cards = trash.map(t => h("div", {class: "card"},
+    h("div", {style: {fontSize: "16px"}}, Object.values(t.row)
+      .filter(v => !["", "True", "False"].includes(v)).join("  ·  ")),
+    h("div", {class: "muted"}, "Supprimée le " + new Date(
+      t.deleted_at * 1000).toLocaleString("fr-BE")),
+    h("div", {class: "row"}, h("button", {class: "btn out edit",
+      onclick: () => { closeSheet(); S.lists[name].push(t.row);
+        saveList(name, catOf(t.row)); }},
+      ic("restore_from_trash"), " Restaurer"))));
+  openSheet([h("b", {}, "Corbeille de la liste"),
+    ...(cards.length ? cards : [h("div", {class: "muted"}, "Vide")])],
+    true);
+}
+
 async function showTrash() {
   openSheet([h("div", {class: "muted"}, "Chargement…")], true);
   const trash = await api("/api/corbeille");
@@ -1249,7 +1281,9 @@ function viewLists() {
   out.push(h("div", {class: "row"},
     h("button", {class: "ok", onclick: () => listEdit(name)}, ic("add"), " Ajouter"),
     h("button", {class: S.sorting ? "nav2" : "btn out nav2", onclick: () => {
-      S.sorting = !S.sorting; render(); }}, ic("swap_vert"), " Ordre")));
+      S.sorting = !S.sorting; render(); }}, ic("swap_vert"), " Ordre"),
+    h("button", {class: "btn out", onclick: () => listTrash(name)},
+      ic("delete"), " Corbeille")));
   const cats = [...new Set(rows.map(catOf))];
   // Mode « Ordre » : flèches pour monter / descendre lignes et catégories.
   const arrows = move => S.sorting && !q ? [
@@ -1327,6 +1361,10 @@ function viewLists() {
       h("b", {style: {background: c, color: "#1a1c20", borderRadius: "10px",
         padding: "1px 8px", fontSize: "12px", marginLeft: "6px"}},
         hits.length),
+      // Catégorie entière → corbeille de la liste (retour user).
+      h("button", {class: "icon", title: "Supprimer la catégorie",
+        onclick: e => { e.stopPropagation(); delCat(name, cat); }},
+        ic("delete")),
       ...arrows(d => moveCat(cat, d))));
     if (!open) return;
     const n0 = out.length;

@@ -22,6 +22,7 @@ import urllib.parse
 import hashlib
 import hmac
 import http.server
+import collections
 import json
 import os
 import re
@@ -325,8 +326,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if have is not None and have != want:
                     self.send_error(412)
                     return
-            if os.path.basename(path) == "liste.json":
-                _liste_trash(path, json.loads(body))
+            _liste_trash(path, json.loads(body))
             tmp = path + ".tmp"
             with open(tmp, "wb") as f:
                 f.write(body)
@@ -335,18 +335,44 @@ class H(http.server.BaseHTTPRequestHandler):
         self.end_headers()
 
 
+def _trash_name(path):
+    """liste.json → liste_corbeille.json, liste-modico.json →
+    liste-modico_corbeille.json, prix.json → prix_corbeille.json."""
+    n = os.path.basename(path)
+    if n.endswith("_corbeille.json") or not (
+            n.startswith("liste") or n == "prix.json"):
+        return None
+    return os.path.join(os.path.dirname(path),
+                        n[:-5] + "_corbeille.json")
+
+
 def _liste_trash(path, new):
-    """Éléments retirés de liste.json → liste_corbeille.json (365 j),
-    quel que soit l'appareil qui les a effacés."""
+    """Lignes retirées d'une liste → sa corbeille (365 j), quel que soit
+    l'appareil qui les a effacées. Ligne = contenu complet ; seulement
+    si la liste a rétréci (une modif seule ne jette rien).
+    ponytail: suppression + modif dans le même envoi → l'ancienne
+    version modifiée part aussi à la corbeille."""
+    tpath = _trash_name(path)
+    if not tpath or not isinstance(new, list):
+        return
     try:
         with open(path, encoding="utf-8") as f:
             old = json.load(f)
     except (OSError, ValueError):
         return
-    key = (lambda r: (r.get("catégorie"), r.get("tâche")))
-    keep = {key(r) for r in new if isinstance(r, dict)}
-    gone = [r for r in old if isinstance(r, dict) and key(r) not in keep]
-    tpath = os.path.join(os.path.dirname(path), "liste_corbeille.json")
+    key = (lambda r: json.dumps(r, sort_keys=True, ensure_ascii=False))
+    keep = collections.Counter(key(r) for r in new if isinstance(r, dict))
+    left = keep.copy()
+    gone = []
+    for r in old:
+        if not isinstance(r, dict):
+            continue
+        if left[key(r)]:
+            left[key(r)] -= 1
+        else:
+            gone.append(r)
+    if len(new) >= len(old):
+        gone = []
     try:
         with open(tpath, encoding="utf-8") as f:
             trash = json.load(f)
@@ -356,6 +382,8 @@ def _liste_trash(path, new):
     trash = [{"deleted_at": now, "row": r} for r in gone] + [
         t for t in trash if now - t["deleted_at"] < 365 * 86400
         and key(t["row"]) not in keep]
+    if not gone and not os.path.exists(tpath):
+        return
     with open(tpath + ".tmp", "w", encoding="utf-8") as f:
         json.dump(trash, f, ensure_ascii=False)
     os.replace(tpath + ".tmp", tpath)

@@ -935,6 +935,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(agenda_schema())
         if path == "/api/corbeille":
             return self._json(load_trash())
+        if path == "/api/listtrash":  # corbeille d'une liste (hub_sync)
+            name = q.get("n", "")
+            if name not in ("liste", "prix") and not re.fullmatch(
+                    r"liste-[a-z0-9-]+", name):
+                raise ValueError(name)
+            return self._json(hub_sync.get(name + "_corbeille") or [])
         if path == "/api/claudemodes":
             return self._json([[m[0], m[2]] for m in hub_sync.CLAUDE_MODES])
         if path == "/api/digest":
