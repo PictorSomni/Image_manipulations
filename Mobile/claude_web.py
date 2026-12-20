@@ -461,8 +461,12 @@ def _ask(pane):
 
 
 def _tmux(*keys, literal=False):
-    subprocess.run(["tmux", "send-keys", "-t", "claude",
-                    *(["-l"] if literal else []), *keys], timeout=10)
+    r = subprocess.run(["tmux", "send-keys", "-t", "claude",
+                        *(["-l"] if literal else []), *keys],
+                       capture_output=True, text=True, timeout=10)
+    # ponytail: trace seule (boutons muets après la panne du 20/12).
+    print(f"[Claude web] touches {keys} -> {r.returncode} "
+          f"{r.stderr.strip()}", flush=True)
 
 
 _KEYS = {"login": "/login", "up": "Up", "down": "Down", "enter": "Enter",
