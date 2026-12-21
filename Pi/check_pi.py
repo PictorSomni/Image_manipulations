@@ -108,9 +108,12 @@ def purge_depot(days=30):
 
 def loop():
     time.sleep(60)  # laisse hub-sync démarrer
+    day = None
     while True:
         try:
-            purge_depot()
+            if day != datetime.date.today():  # 1x/jour (retour user)
+                day = datetime.date.today()
+                purge_depot()
             run()
         except Exception as exc:
             print(f"[Bilan Pi] {exc}", flush=True)
