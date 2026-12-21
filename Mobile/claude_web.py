@@ -356,6 +356,24 @@ def _cc_state():
             "effort": st.get("effortLevel"), "model": st.get("model")}
 
 
+def _claude_stale():
+    """MAJ installée, pas chargée : la session tourne sur une version
+    plus ancienne que le binaire installé (le pied « Restart to update »
+    n'apparaît pas toujours, retour user)."""
+    try:
+        pid = subprocess.run(["tmux", "display", "-p", "-t", "claude",
+                              "#{pane_pid}"], capture_output=True,
+                             text=True, timeout=5).stdout.strip()
+        kids = subprocess.run(["pgrep", "-P", pid], capture_output=True,
+                              text=True).stdout.split()
+        run = {os.path.basename(os.readlink(f"/proc/{k}/exe"))
+               for k in kids}
+        new = os.path.basename(os.path.realpath(CLAUDE))
+        return "." in new and new not in run and any("." in r for r in run)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def _pane():
     return subprocess.run(["tmux", "capture-pane", "-p", "-t", "claude"],
                           capture_output=True, text=True, timeout=10).stdout
@@ -698,7 +716,7 @@ class Handler(quiz.Handler):
             ev, pos = _events(jl, int(q["pos"]))
             pane = _pane()
             upd = list(_updates["list"])
-            if "Restart to update" in pane:  # MAJ installée, pas chargée
+            if "Restart to update" in pane or _claude_stale():
                 upd.insert(0, ("Claude installé", "relancer_claude"))
             try:
                 with open(os.path.expanduser("~/.gmail_pending.json")) as f:
