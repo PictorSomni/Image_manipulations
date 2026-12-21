@@ -5,6 +5,8 @@
 # Essai à part : S=essai D=/un/dossier REPRISE= bash reconnecter.sh
 S=${S:-claude}; D=${D:-$HOME}; REPRISE=${REPRISE---continue}
 CLAUDE="$HOME/.local/bin/claude"
+# Absent au démarrage (cron), requis par systemd-run.
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$UID}
 ICI=$(dirname "$(readlink -f "$0")")
 ecran() { timeout 5 tmux capture-pane -p -t "=$S:" 2>/dev/null; }
 
