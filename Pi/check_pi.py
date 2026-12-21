@@ -89,10 +89,28 @@ def run():
     return data
 
 
+DEPOT_BIN = os.path.expanduser(
+    "~/task_files/6f13b876f224fb5d11c729c36a871540/_Supprimés")
+
+
+def purge_depot(days=30):
+    """Corbeille du Dépôt : supprimé pour de bon après `days` jours
+    (date de suppression = préfixe AAAAMMJJ_HHMMSS_ du nom)."""
+    limit = time.time() - days * 86400
+    for n in os.listdir(DEPOT_BIN) if os.path.isdir(DEPOT_BIN) else []:
+        try:
+            t = time.mktime(time.strptime(n[:15], "%Y%m%d_%H%M%S"))
+        except ValueError:
+            t = os.path.getmtime(os.path.join(DEPOT_BIN, n))
+        if t < limit and os.path.isfile(os.path.join(DEPOT_BIN, n)):
+            os.remove(os.path.join(DEPOT_BIN, n))
+
+
 def loop():
     time.sleep(60)  # laisse hub-sync démarrer
     while True:
         try:
+            purge_depot()
             run()
         except Exception as exc:
             print(f"[Bilan Pi] {exc}", flush=True)
