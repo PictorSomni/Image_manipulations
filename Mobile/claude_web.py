@@ -1008,13 +1008,26 @@ class Handler(quiz.Handler):
             c = str(data.get("c", ""))
             ok = c == "/remote-control" or re.fullmatch(
                 r"/effort (low|medium|high|xhigh|max)|"
-                r"/model (opus|sonnet|haiku|fable)", c)
+                r"/model (opus|sonnet|fable)", c)
             if ok:
                 _tmux("Escape")  # vide une saisie en cours
                 time.sleep(0.2)
                 _tmux(c, literal=True)
                 time.sleep(0.3)
                 _tmux("Enter")
+                # Choix gardé au prochain lancement (retour user : l'effort
+                # retombait en low). Alias = toujours la version la plus
+                # récente connue de Claude Code.
+                key = {"/effort": "effortLevel", "/model": "model"}.get(
+                    c.split()[0])
+                if key:
+                    f = os.path.expanduser("~/.claude/settings.json")
+                    with open(f, encoding="utf-8") as fh:
+                        st = json.load(fh)
+                    st[key] = c.split()[1]
+                    with open(f + ".tmp", "w", encoding="utf-8") as fh:
+                        json.dump(st, fh, indent=2, ensure_ascii=False)
+                    os.replace(f + ".tmp", f)
             return self._send(200 if ok else 400, {"ok": bool(ok)})
         if self.path == "/key":
             # Réponses aux demandes de permission / interruption.
