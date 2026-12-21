@@ -292,6 +292,8 @@ function show(...kids) {
   $app.replaceChildren(...kids.filter(k => k != null && k !== false)); scrollTo(0, 0); }
 
 // ── Accueil ──────────────────────────────────────────────────────────
+// Un choix redessine l'accueil sans remonter la page (retour user).
+function redraw() { const y = scrollY; home(); scrollTo(0, y); }
 async function home() {
   if (!S.info) {
     show(h("div", {class: "wait"}, h("div", {class: "spin"}), "Chargement…"));
@@ -308,7 +310,7 @@ async function home() {
     const t = S.themes;
     S.themes = v === all ? [] : t.includes(v) ? t.filter(x => x !== v)
       : [...t, v];
-    localStorage.quizThemes = JSON.stringify(S.themes); home();
+    localStorage.quizThemes = JSON.stringify(S.themes); redraw();
   };
   const custom = S.themes.filter(v => !S.info.themes.includes(v));
   const theme = h("div", {class: "chips"},
@@ -324,7 +326,7 @@ async function home() {
     h("div", {class: "label"}, "Qui joue"),
     h("div", {class: "seg"}, ...names.map(v => h("button",
       {class: v === S.profile ? "on" : "", onclick: () => {
-        S.profile = v; localStorage.quizProfile = v; home(); }}, v))),
+        S.profile = v; localStorage.quizProfile = v; redraw(); }}, v))),
     h("div", {class: "card stats"},
       h("div", {}, h("div", {class: "ico"}, "🧭"),
         h("b", {}, (p.good || 0) + (p.bad || 0)),
@@ -342,7 +344,7 @@ async function home() {
     h("div", {class: "label"}, "Jeu"),
     h("div", {class: "modes"}, ...[["qcm", "Questions"], ["vf", "Vrai ou faux"]]
       .map(([k, t]) => h("button", {class: k + (k === S.kind ? " on" : ""),
-        onclick: () => { S.kind = k; localStorage.quizKind = k; home(); }},
+        onclick: () => { S.kind = k; localStorage.quizKind = k; redraw(); }},
         t))),
     h("div", {class: "label"}, "Difficulté de départ"),
     h("select", {class: "pick", onchange: e => {
