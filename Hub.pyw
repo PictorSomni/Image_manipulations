@@ -1114,7 +1114,10 @@ def main(page: ft.Page):
             if card is not None:
                 card.border = (ft.Border.all(2, BLUE) if is_sel
                               else ft.Border.all(1, GREY))
-                card.update()
+                try:
+                    card.update()
+                except RuntimeError:
+                    pass  # réf. périmée, idem
             # La case cochée dans la visionneuse plein écran est un Checkbox
             # distinct de celui de la vignette (viewer_checkbox vs
             # sel_checkbox_refs) : sans cette synchro, la sélection faite en
@@ -1123,7 +1126,10 @@ def main(page: ft.Page):
             cb = sel_checkbox_refs.get(p)
             if cb is not None and cb.value != is_sel:
                 cb.value = is_sel
-                cb.update()
+                try:
+                    cb.update()
+                except RuntimeError:
+                    pass  # ponytail: réf. périmée (liste rendue à nouveau)
 
     def _set_selected(path, on):
         # Un clic sur une vignette/case ne fait pas toujours perdre le focus
