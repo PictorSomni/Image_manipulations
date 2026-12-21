@@ -10782,7 +10782,8 @@ def main(page: ft.Page):
         ft.GestureDetector(
             ft.Container(actions_panel, alignment=ft.Alignment(0, 0),
                          padding=ft.Padding(24, 60, 24, 60)),
-            on_tap=lambda e: _close_actions(),
+            # Refermé sans action : la sélection reste (retour user).
+            on_tap=lambda e: _close_actions(keep=True),
             left=0, top=0, right=0, bottom=0),
     ], expand=True)
     # Ajouté une fois, caché : l'ouvrir ne diffe plus toute la page
@@ -10797,19 +10798,18 @@ def main(page: ft.Page):
         _close_actions()
         _open_folder_new_tab(paths)
 
-    def _close_actions(event=None):
+    def _close_actions(event=None, keep=False):
         # Caché plutôt que retiré : update du seul panneau, pas de la
         # page entière (gros dossiers : ~1 s de diff par page.update).
         if actions_overlay.visible:
             actions_overlay.visible = False
             actions_overlay.update()
-        # Que le panneau se ferme parce qu'une action vient d'être lancée
-        # ou parce que l'utilisateur l'a simplement refermé, la sélection
-        # ne doit pas rester en place (retour user) — chaque lanceur lit
-        # `selected` avant d'appeler cette fonction, donc le vider ici est
-        # sûr dans tous les cas. Pas de _render() complet : voir
+        # Action lancée : la sélection est vidée (chaque lanceur lit
+        # `selected` avant). Simplement refermé (keep) : elle reste, pour
+        # la compléter (retour user). Pas de _render() complet : voir
         # _clear_selection_visuals.
-        _clear_selection_visuals()
+        if not keep:
+            _clear_selection_visuals()
         _run_task(_focus_active_surface)
 
     def _run_action(fn, *args):
