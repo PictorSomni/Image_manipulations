@@ -513,15 +513,7 @@ ACTIONS = {
     "maj_hub": f"git -C {REPO} pull --ff-only && sudo -n systemctl restart "
                "hub-sync && echo 'Webapp relancée' && systemctl --user "
                "restart hub-mobile",
-    # Scope à part : sinon le serveur tmux naît dans le service
-    # hub-mobile et meurt avec lui (relance de la webapp, MAJ Hub).
-    "relancer_claude": "tmux kill-session -t claude; systemd-run --user "
-                       "--scope --quiet tmux new-session -d -c ~ "
-                       f"-s claude '{CLAUDE} --continue --chrome; "
-                       "exec bash -l' "
-                       f"&& (bash {REPO}/Pi/claude_trust.sh "
-                       ">/dev/null 2>&1 &) "
-                       "&& echo 'Session Claude relancée'",
+    "relancer_claude": f"bash {REPO}/Pi/reconnecter.sh",
     "reboot": "echo 'Redémarrage du Pi…' && sudo -n systemctl reboot",
 }
 _job = {"name": None, "out": "", "done": True, "code": None}

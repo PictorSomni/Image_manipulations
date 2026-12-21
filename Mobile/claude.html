@@ -324,7 +324,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
   <button class="k-bd" onclick="screen_()"><span class="ms">visibility</span> Écran Claude</button>
-  <button class="k-yel" onclick="act('relancer_claude', 'Relancer la session Claude')"><span class="ms">restart_alt</span> Relancer Claude</button>
+  <button class="k-yel" onclick="act('relancer_claude', 'Reconnecter Claude')"><span class="ms">restart_alt</span> Reconnecter</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
   </div></div>
   <div id="upd"></div>
@@ -628,6 +628,7 @@ async function key(k) {
 
 async function act(name, label) {
   if (!confirm(label + " ?")) return;
+  pclose();  // le déroulé s'affiche dans la conversation
   try { await call("/action", {a: name}); }
   catch (e) { return add("tool", e.message); }
   const out = add("pre", label + "…");
