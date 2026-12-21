@@ -337,7 +337,7 @@ def _ctx_max():
 
 
 def _cc_state():
-    """Depuis quand Claude tourne, remote control, effort, modèle."""
+    """Depuis quand Claude tourne, remote control, effort."""
     pid = subprocess.run(["tmux", "display", "-p", "-t", "claude",
                           "#{pane_pid}"], capture_output=True, text=True,
                          timeout=5).stdout.strip()
@@ -353,7 +353,7 @@ def _cc_state():
     return {"up": int(up) if up.isdigit() else None,
             # Nom de session dans la ligne au-dessus de la saisie = remote.
             "remote": bool(re.search(r"─ \S.* ─", foot)),
-            "effort": st.get("effortLevel"), "model": st.get("model")}
+            "effort": st.get("effortLevel")}
 
 
 def _claude_stale():
@@ -1025,8 +1025,7 @@ class Handler(quiz.Handler):
             # Commandes de session, liste blanche (jamais de texte libre).
             c = str(data.get("c", ""))
             ok = c == "/remote-control" or re.fullmatch(
-                r"/effort (low|medium|high|xhigh|max)|"
-                r"/model (opus|sonnet|fable)", c)
+                r"/effort (low|medium|high|xhigh|max)", c)
             if ok:
                 _tmux("Escape")  # vide une saisie en cours
                 time.sleep(0.2)
@@ -1034,15 +1033,12 @@ class Handler(quiz.Handler):
                 time.sleep(0.3)
                 _tmux("Enter")
                 # Choix gardé au prochain lancement (retour user : l'effort
-                # retombait en low). Alias = toujours la version la plus
-                # récente connue de Claude Code.
-                key = {"/effort": "effortLevel", "/model": "model"}.get(
-                    c.split()[0])
-                if key:
+                # retombait en low).
+                if c.startswith("/effort"):
                     f = os.path.expanduser("~/.claude/settings.json")
                     with open(f, encoding="utf-8") as fh:
                         st = json.load(fh)
-                    st[key] = c.split()[1]
+                    st["effortLevel"] = c.split()[1]
                     with open(f + ".tmp", "w", encoding="utf-8") as fh:
                         json.dump(st, fh, indent=2, ensure_ascii=False)
                     os.replace(f + ".tmp", f)

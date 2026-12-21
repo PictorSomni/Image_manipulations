@@ -2750,8 +2750,6 @@ function ccBox() {
     box.append(
       sub("Réflexion", row("/effort",
         ["low", "medium", "high", "xhigh", "max"], s.effort)),
-      sub("Modèle", row("/model",
-        ["opus", "sonnet", "fable"], s.model)),
       el("div", {className: "opt"},
         el("button", {className: "k-blue", onclick: () =>
           cc("/remote-control")}, el("span", {className: "ms",
