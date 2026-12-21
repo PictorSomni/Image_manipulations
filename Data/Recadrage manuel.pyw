@@ -5609,7 +5609,7 @@ class PhotoCropper:
 
     def embedded_crop(self):
         """Image recadrée si le cadrage a changé depuis embedded_show,
-        sinon None."""
+        False s'il est revenu à l'image entière, sinon None."""
         if not self.image_paths or not hasattr(self, "original_width"):
             return None
         key = self._embed_key()
@@ -5618,7 +5618,9 @@ class PhotoCropper:
         self._embed_base = key
         if (self.current_format_label == _REAL_KEY and self.scale <= 1.0
                 and not self.rotation and not self.rembg_btn.selected):
-            return None  # image entière, intacte : rien à valider
+            # Image entière, intacte : False = annuler un recadrage
+            # déjà validé (retour à Taille réelle, retour user).
+            return False
         # Préfixe du fichier validé (« 13x18_ »), comme Recadrage manuel.
         # Hors mode 300 DPI : « Ratio_13x18_ » ou « Ratio_2400x1800_ ».
         short = (self.current_format_label or "").split(" ")[0]

@@ -1595,6 +1595,11 @@ def main(page: ft.Page):
         image_display.src = original_display.src
         preview_viewer.update()
         counter_text.value = f"{idx + 1} / {len(file_names)} — {name}"
+        w, h = img.size
+        photo_info.content.value = (
+            f"{w} × {h} px · {w * h / 1e6:.1f} Mpx · "
+            f"{os.path.getsize(path) / 1e6:.1f} Mo").replace(".", ",")
+        photo_info.visible = True
         _refresh_filmstrip()
         # Miniature courante toujours visible (retour audit).
         _trim_memory()
@@ -1722,6 +1727,16 @@ def main(page: ft.Page):
         on_tap_cancel=_show_original(False),
         left=CONSTANTS.SPACE_SM, bottom=CONSTANTS.SPACE_SM)
     preview_container.content.controls.insert(1, compare_btn)
+    # Infos de la photo à côté d'Avant / Après (retour user : la
+    # résolution n'était visible que dans l'onglet IA).
+    photo_info = ft.Container(
+        ft.Text("", size=CONSTANTS.TEXT_SM, color=WHITE),
+        padding=ft.Padding.symmetric(horizontal=CONSTANTS.SPACE_SM,
+                                     vertical=6),
+        border_radius=8, bgcolor=ft.Colors.with_opacity(0.6, DARK),
+        left=CONSTANTS.SPACE_SM + 44, bottom=CONSTANTS.SPACE_SM,
+        visible=False)
+    preview_container.content.controls.insert(2, photo_info)
 
     apply_sel_btn = ft.TextButton(
         "Appliquer à la sélection", icon=ft.Icons.CHECKLIST,
@@ -4111,7 +4126,18 @@ def main(page: ft.Page):
         app = getattr(crop_page, "app", None)
         if app and state.get("tab") == "recadrage":
             img = app.embedded_crop()
-            if img is not None:
+            if img is False:  # revenu à Taille réelle : on défait
+                name = os.path.basename(app.image_paths[0])
+                state.get("crop_fmt", {}).pop(name, None)
+                if getattr(crop_page, "base", None) is None:
+                    state["staged"].pop(name, None)
+                else:
+                    state["staged"][name] = crop_page.base
+                state["ia_stale"] = True
+                _refresh_filmstrip()
+                if crop_page.shown and crop_page.shown[0] == name:
+                    crop_page.shown = (name, id(state["staged"].get(name)))
+            elif img is not None:
                 name = os.path.basename(app.image_paths[0])
                 state.setdefault("crop_fmt", {})[name] = app.embedded_format
                 _on_staged(name, img)
@@ -4161,6 +4187,7 @@ def main(page: ft.Page):
             if crop_page.shown == key:
                 return
             crop_page.shown = key
+            crop_page.base = staged  # image d'entrée, pour défaire
             if staged is not None:
                 # Repartir du résultat IA / Redresser en attente : copie
                 # (TIFF, sans perte) sous le même nom dans un dossier temp.
