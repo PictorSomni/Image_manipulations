@@ -4323,7 +4323,14 @@ def main(page: ft.Page):
         try:
             with PILImage.open(path) as img:
                 icc_profile = img.info.get("icc_profile")
+                # Plein écran = 3000 px max (comme les RAW à 2560) : le JPEG
+                # se décode réduit (draft), 4x moins de pixels à convertir
+                # et à envoyer sur un 24 Mpx (retour user : lent).
+                # ponytail: zoom 6x moins fin au-delà, monter la taille si
+                # la netteté manque en zoom.
+                img.draft(img.mode, (3000, 3000))
                 img = PILImageOps.exif_transpose(img)
+                img.thumbnail((3000, 3000))
                 needs_icc = bool(icc_profile) or img.mode == "CMYK"
                 if (not needs_icc
                         and image_ops.get_display_transform() is None):
