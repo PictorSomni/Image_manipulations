@@ -337,7 +337,8 @@ def _save_crop_auto_config(config):
     return _save_json(_CROP_AUTO_FILE, config)
 
 
-# Côté mesuré à la conversion d'un PDF : "court" ou "long".
+# Côté mesuré à la conversion d'un PDF : "court", "long" ou
+# "origine" (taille inchangée).
 _PDF_SIDE_FILE = CONSTANTS.state_file(".pdf_side.json")
 
 _ORDER_BW_FILE = CONSTANTS.state_file(".order_bw.json")
@@ -8976,7 +8977,8 @@ def main(page: ft.Page):
                 return
             env = dict(extra_env or {})
             for (label, suffix, default, env_key), field in zip(fields, text_fields):
-                if default == "" and not (field.value or "").strip():
+                if not field.visible or (
+                        default == "" and not (field.value or "").strip()):
                     continue
                 try:
                     env[env_key] = str(int((field.value or "").strip()))
@@ -9022,14 +9024,14 @@ def main(page: ft.Page):
             _launch_tool("Conversion JPG.py", extra_env=env)
             return
         # Un seul PDF : sa taille proposée. Plusieurs : vide = la leur.
-        sizes = {"court": "", "long": ""}
+        sizes = {"origine": "", "court": "", "long": ""}
         if len(pdfs) == 1:
             try:
                 import pymupdf
                 with pymupdf.open(pdfs[0]) as doc:
                     w, h = (round(side / 72 * 25.4)
                             for side in doc[0].rect.br)
-                    sizes = {"court": min(w, h), "long": max(w, h)}
+                    sizes.update(court=min(w, h), long=max(w, h))
             except Exception:
                 pass
         sides = list(sizes)
@@ -9038,6 +9040,7 @@ def main(page: ft.Page):
 
         def _side_picker(text_fields):
             field = text_fields[0]
+            field.visible = env["PDF_SIDE"] != "origine"
 
             def _on_change(e):
                 old = env["PDF_SIDE"]
@@ -9046,12 +9049,13 @@ def main(page: ft.Page):
                 # Taille déjà tapée : gardée.
                 if field.value == str(sizes[old]):
                     field.value = str(sizes[new])
-                    field.update()
+                field.visible = new != "origine"
+                page.update()
 
             return ft.CupertinoSlidingSegmentedButton(
                 selected_index=sides.index(env["PDF_SIDE"]),
-                controls=[ft.Text("Petit côté", size=CONSTANTS.TEXT_SM),
-                          ft.Text("Grand côté", size=CONSTANTS.TEXT_SM)],
+                controls=[ft.Text(t, size=CONSTANTS.TEXT_SM) for t in (
+                    "Origine", "Petit côté", "Grand côté")],
                 thumb_color=BLUE, on_change=_on_change)
 
         _launch_number_prompt(
