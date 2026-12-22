@@ -11443,7 +11443,6 @@ def main(page: ft.Page):
                                     "[OK] Dépendances installées.", GREEN)
 
                 _log_to_terminal("🔄 Redémarrage du Hub…", BLUE)
-                hub_path = os.path.abspath(__file__)
 
                 async def _restart_after_update():
                     # await asyncio.sleep, pas time.sleep : coroutine
@@ -11451,7 +11450,7 @@ def main(page: ft.Page):
                     # la gèlerait (retour audit, même correctif que
                     # _restart_async).
                     await asyncio.sleep(0.4)
-                    subprocess.Popen([sys.executable, hub_path])
+                    auto_update.relaunch()
                     await asyncio.sleep(0.2)
                     try:
                         await page.window.close()
@@ -12746,7 +12745,7 @@ def main(page: ft.Page):
             _log_to_terminal(f"🔄 Mise à jour {done[0]} → {done[1]}, "
                              "redémarrage…", BLUE)
             await asyncio.sleep(0.4)
-            subprocess.Popen([sys.executable, os.path.abspath(__file__)])
+            auto_update.relaunch()
             await asyncio.sleep(0.2)
             try:
                 await page.window.close()

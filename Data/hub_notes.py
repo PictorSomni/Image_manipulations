@@ -6,6 +6,7 @@ noms de main (ui) et renvoie les noms utilisés ailleurs dans Hub."""
 
 
 from ai_tools import _backup_file
+import auto_update
 import CONSTANTS
 import hub_sync
 import threading
@@ -209,7 +210,6 @@ def build(ui):
             _log_to_terminal(
                 "[INFO] Redémarrage pour appliquer les nouvelles constantes…",
                 ORANGE)
-            hub_path = os.path.abspath(__file__)
 
             async def _restart_async():
                 # await asyncio.sleep, pas time.sleep : cette coroutine
@@ -217,7 +217,7 @@ def build(ui):
                 # bloquant gèlerait toute autre mise à jour UI en attente
                 # pendant ce temps (retour audit).
                 await asyncio.sleep(0.4)
-                subprocess.Popen([sys.executable, hub_path])
+                auto_update.relaunch()
                 await asyncio.sleep(0.2)
                 try:
                     await page.window.close()

@@ -4,8 +4,10 @@ Une vieille version de Hub écrirait encore les tâches dans Notion au lieu
 du Pi : chaque machine se met donc à jour seule. Jamais de question
 (clé SSH ou rien), jamais de fusion : en cas de souci, on n'y touche pas.
 """
+import ctypes
 import os
 import subprocess
+import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0",
@@ -42,3 +44,33 @@ def pull():
         return None
     after = _version()
     return (before, after) if r.returncode == 0 and after != before else None
+
+
+def _app_path():
+    """Exécutable de Hub compilé : son Python tourne dans l'application."""
+    buf = ctypes.create_unicode_buffer(32768)
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.GetModuleFileNameW(None, buf, len(buf))
+        return buf.value
+    if sys.platform == "darwin":
+        raw = ctypes.create_string_buffer(4096)
+        ctypes.CDLL(None)._NSGetExecutablePath(
+            raw, ctypes.byref(ctypes.c_uint32(len(raw))))
+        return os.fsdecode(raw.value)
+    return os.path.realpath("/proc/self/exe")
+
+
+def relaunch():
+    """Ouvre un nouveau Hub (l'appelant ferme l'ancien). Compilé : on
+    rouvre l'application, sans lui léguer FLET_* ni HUB_APP, sinon le
+    nouveau Hub se croit embarqué dans l'ancien et plante sans un mot."""
+    if not os.environ.get("HUB_APP"):
+        subprocess.Popen([sys.executable, os.path.join(REPO, "Hub.pyw")])
+        return
+    env = {k: v for k, v in os.environ.items()
+           if k != "HUB_APP" and not k.startswith(("FLET_", "PYTHON"))}
+    exe = _app_path()
+    cmd = [exe]
+    if ".app/" in exe:  # Mac
+        cmd = ["open", "-n", exe.split(".app/")[0] + ".app"]
+    subprocess.Popen(cmd, cwd=os.path.dirname(exe), env=env)
