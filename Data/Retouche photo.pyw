@@ -369,6 +369,11 @@ def _apply_light_color(result, c):
         0 if local else c["shadows"], c["whites"], c["blacks"])
 
 
+def _has_adj(adj):
+    """Au moins un curseur Lumière / Couleur d'un masque est réglé."""
+    return any((adj or {}).get(k) for k in image_ops.MASK_ADJ_KEYS)
+
+
 def run_pipeline(image, params, *, date_label=None, filename_stem="",
                  ref_size=None, cache=None):
     """Applique les étapes activées, dans l'ordre : débruiter → couleur →
@@ -392,8 +397,8 @@ def run_pipeline(image, params, *, date_label=None, filename_stem="",
         # l'image finale est identique → rendu précédent, sans calcul
         # (retour user : 10 s d'attente à chaque geste sur un masque vide).
         masks = params.get("masques", [])
-        active = any(m.get("enabled", True) and any(
-            m.get(k) for k in image_ops.MASK_ADJ_KEYS) for m in masks)
+        active = any(m.get("enabled", True) and (
+            _has_adj(m) or _has_adj(m.get("out"))) for m in masks)
         full_key = (id(image), date_label, filename_stem, ref_size,
                     repr({k: v for k, v in params.items()
                           if k != "masques"}),
@@ -462,8 +467,11 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
            for m in params.get("masques", [])):
         depth = image_ops.source_depth(image, fix)
     for lead, *linked in groups:
-        if not lead.get("enabled", True) or not any(
-                lead.get(k) for k in image_ops.MASK_ADJ_KEYS):
+        # Réglages dans le masque et hors du masque (« out »), tous deux
+        # calculés sur la même image de départ (retour user).
+        sides = [(adj, inside) for adj, inside in (
+            (lead, True), (lead.get("out"), False)) if _has_adj(adj)]
+        if not lead.get("enabled", True) or not sides:
             continue
         alpha = None
         for m in [lead] + linked:
@@ -474,10 +482,13 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
         if lead.get("invert"):
             alpha = 1 - alpha
         alpha = alpha[..., None]
-        adjusted = np.asarray(_apply_light_color(result, lead), np.float32)
         base = np.asarray(result, np.float32)
-        result = Image.fromarray(np.clip(
-            base + (adjusted - base) * alpha, 0, 255).astype(np.uint8))
+        total = base.copy()
+        for adj, inside in sides:
+            adjusted = np.asarray(_apply_light_color(result, adj),
+                                  np.float32)
+            total += (adjusted - base) * (alpha if inside else 1 - alpha)
+        result = Image.fromarray(np.clip(total, 0, 255).astype(np.uint8))
 
     v = params["virage"]
     if v["enabled"]:
@@ -3589,7 +3600,9 @@ def main(page: ft.Page):
     # curseurs et poignées écrivent directement dedans ; changer de
     # sélection y recopie le masque choisi et rend une copie au précédent.
     mask_edit = {**image_ops.new_mask("radial"), "near": 0, "far": 40}
-    mask_ui = {"sel": None, "drag": None}
+    # Réglages hors du masque : même principe, mask_edit["out"].
+    mask_out = mask_edit["out"]
+    mask_ui = {"sel": None, "drag": None, "side": "in"}
 
     def _masks():
         return state["params"].setdefault("masques", [])
@@ -3726,10 +3739,16 @@ def main(page: ft.Page):
             mask_edit.update({"near": 0, "far": 40},
                              **copy.deepcopy(masks[i]))
             masks[i] = mask_edit
+            out = mask_edit.get("out") or {}  # absent des anciens réglages
+            mask_out.clear()
+            mask_out.update({k: 0 for k in image_ops.MASK_ADJ_KEYS}, **out)
+            mask_edit["out"] = mask_out
             invert_switch.value = mask_edit["invert"]
-            stops_switch.value = bool(mask_edit.get("exposure_stops"))
-            feather_row.visible = mask_edit["type"] in ("radial", "depth",
-                                                        "ia")
+            for side in mask_sides.values():
+                side["stops"].value = bool(
+                    side["dct"].get("exposure_stops"))
+            feather_row.visible = mask_edit["type"] in ("radial", "depth")
+            ia_feather_row.visible = mask_edit["type"] == "ia"
             for row in depth_rows:
                 row.visible = mask_edit["type"] == "depth"
             ia_row.visible = mask_edit["type"] == "ia"
@@ -3738,7 +3757,8 @@ def main(page: ft.Page):
             link_switch.value = linked
             link_switch.visible = i > 0
             invert_switch.visible = not linked
-            light_zone.visible = color_zone.visible = not linked
+            side_row.visible = not linked
+            _show_side()
             for col in mask_rows:
                 col.data()
         mask_editor.visible = i is not None
@@ -3833,10 +3853,6 @@ def main(page: ft.Page):
         _select_mask(mask_ui["sel"])
         live_preview_tick()
 
-    def _on_stops(e):
-        mask_edit["exposure_stops"] = stops_switch.value
-        live_preview_tick()
-
     def _on_invert(e):
         mask_edit["invert"] = invert_switch.value
         live_preview_tick()
@@ -3883,8 +3899,6 @@ def main(page: ft.Page):
     mask_list = ft.Column(spacing=CONSTANTS.SPACE_XS)
     invert_switch = ft.Switch(label="Inverser", active_color=VIOLET,
                               on_change=_on_invert)
-    stops_switch = ft.Switch(label="Exposition IL", active_color=ORANGE,
-                             on_change=_on_stops)
     link_switch = ft.Switch(label="Lier au précédent", active_color=VIOLET,
                             on_change=_on_link)
     feather_row = _slider_row("Contour", mask_edit, "feather", 1, 100,
@@ -3893,29 +3907,12 @@ def main(page: ft.Page):
         mask_edit, after=lambda: [r.data() for r in depth_rows[1:]]),
                   _slider_row("Proche", mask_edit, "near", 0, 100, reset=0),
                   _slider_row("Loin", mask_edit, "far", 0, 100, reset=40)]
-    mask_rows = [feather_row] + depth_rows
-    light_rows = [_slider_row(lbl, mask_edit, key, -100, 100)
-                  for lbl, key in (("Exposition", "exposure"),
-                                   ("Contraste", "contrast"),
-                                   ("Hautes lumières", "highlights"),
-                                   ("Ombres", "shadows"),
-                                   ("Blancs", "whites"),
-                                   ("Noirs", "blacks"))]
-    color_rows = [
-        _slider_row("Saturation", mask_edit, "saturation", -100, 100,
-                    gradient=CONSTANTS.RETOUCHE_LOT_GRADIENT_SAT),
-        _slider_row("Vibrance", mask_edit, "vibrance", -100, 100,
-                    gradient=CONSTANTS.RETOUCHE_LOT_GRADIENT_VIB),
-        _slider_row("Balance des blancs", mask_edit, "white_balance",
-                    -100, 100, gradient=CONSTANTS.RETOUCHE_LOT_GRADIENT_WB),
-        _slider_row("Teinte", mask_edit, "hue", -100, 100,
-                    gradient=CONSTANTS.RETOUCHE_LOT_GRADIENT_HUE)]
-    mask_rows += light_rows + color_rows
-    for col in light_rows:
-        _recolor_sliders(col, ORANGE)
-    for col in color_rows:
-        _recolor_sliders(col, GREEN)
+    # Sélection IA : déjà nette, contour à 1 par défaut (retour user).
+    ia_feather_row = _slider_row("Contour", mask_edit, "feather", 1, 100,
+                                 reset=1)
+    mask_rows = [feather_row, ia_feather_row] + depth_rows
     _recolor_sliders(feather_row, VIOLET)
+    _recolor_sliders(ia_feather_row, VIOLET)
     for row in depth_rows[1:]:
         _recolor_sliders(row, VIOLET)
     depth_rows[0].visible = False
@@ -3930,14 +3927,64 @@ def main(page: ft.Page):
             padding=ft.Padding(CONSTANTS.SPACE_SM, CONSTANTS.SPACE_XS, 0,
                                CONSTANTS.SPACE_XS))
 
-    light_zone = _mask_zone("Lumière", ORANGE, [stops_switch] + light_rows)
-    color_zone = _mask_zone("Couleur", GREEN, color_rows)
+    def _mask_side(dct):
+        """Curseurs Lumière + Couleur d'un côté du masque."""
+        def _on_stops(e):
+            dct["exposure_stops"] = stops.value
+            live_preview_tick()
+
+        stops = ft.Switch(label="Exposition IL", active_color=ORANGE,
+                          on_change=_on_stops)
+        light_rows = [_slider_row(lbl, dct, key, -100, 100)
+                      for lbl, key in (("Exposition", "exposure"),
+                                       ("Contraste", "contrast"),
+                                       ("Hautes lumières", "highlights"),
+                                       ("Ombres", "shadows"),
+                                       ("Blancs", "whites"),
+                                       ("Noirs", "blacks"))]
+        color_rows = [
+            _slider_row("Saturation", dct, "saturation", -100, 100,
+                        gradient=CONSTANTS.RETOUCHE_LOT_GRADIENT_SAT),
+            _slider_row("Vibrance", dct, "vibrance", -100, 100,
+                        gradient=CONSTANTS.RETOUCHE_LOT_GRADIENT_VIB),
+            _slider_row("Balance des blancs", dct, "white_balance", -100, 100,
+                        gradient=CONSTANTS.RETOUCHE_LOT_GRADIENT_WB),
+            _slider_row("Teinte", dct, "hue", -100, 100,
+                        gradient=CONSTANTS.RETOUCHE_LOT_GRADIENT_HUE)]
+        mask_rows.extend(light_rows + color_rows)
+        for col in light_rows:
+            _recolor_sliders(col, ORANGE)
+        for col in color_rows:
+            _recolor_sliders(col, GREEN)
+        return {"dct": dct, "stops": stops, "zones": ft.Column([
+            _mask_zone("Lumière", ORANGE, [stops] + light_rows),
+            _mask_zone("Couleur", GREEN, color_rows),
+        ], spacing=CONSTANTS.SPACE_MD)}
+
+    mask_sides = {"in": _mask_side(mask_edit), "out": _mask_side(mask_out)}
+
+    def _show_side(side=None):
+        mask_ui["side"] = side or mask_ui["side"]
+        for key, btn in side_btns.items():
+            on = key == mask_ui["side"]
+            btn.bgcolor = VIOLET if on else GREY
+            btn.color = btn.icon_color = DARK if on else WHITE
+            mask_sides[key]["zones"].visible = on and side_row.visible
+        if side:
+            page.update()
+
+    side_btns = {
+        "in": _rect_btn("Intérieur", None, VIOLET,
+                        lambda e: _show_side("in")),
+        "out": _rect_btn("Extérieur", None, VIOLET,
+                         lambda e: _show_side("out"))}
+    side_row = ft.Row(list(side_btns.values()))
     mask_editor = ft.Column([
         _mask_zone("Masque", VIOLET,
                    [ia_row, link_switch, invert_switch, *depth_rows,
-                    feather_row]),
-        light_zone,
-        color_zone,
+                    feather_row, ia_feather_row]),
+        side_row,
+        *[side["zones"] for side in mask_sides.values()],
     ], spacing=CONSTANTS.SPACE_MD, visible=False)
 
     masks_pane = ft.Column([

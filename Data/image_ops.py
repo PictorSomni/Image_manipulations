@@ -4981,12 +4981,13 @@ MASK_ADJ_KEYS = ("exposure", "contrast", "highlights", "shadows", "whites",
 def new_mask(kind):
     m = {"type": kind, "enabled": True, "invert": False, "feather": 50}
     m.update({k: 0 for k in MASK_ADJ_KEYS})
+    m["out"] = {k: 0 for k in MASK_ADJ_KEYS}  # réglages hors du masque
     if kind == "radial":
         m.update(cx=0.5, cy=0.5, rx=0.25, ry=0.25)
     elif kind == "depth":
         m.update(near=0, far=40)  # % de la carte : 0 proche, 100 loin
     elif kind == "ia":
-        m.update(prompt="", feather=5)
+        m.update(prompt="", feather=1)  # contour déjà net (retour user)
     else:
         m.update(x0=0.5, y0=0.25, x1=0.5, y1=0.6)
     return m
