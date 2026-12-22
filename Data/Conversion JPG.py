@@ -11,6 +11,7 @@ Variables d'environnement :
   FOLDER_PATH     — dossier source (défaut : répertoire du script).
   CONVERT_FORMAT  — format cible : "jpg" ou "png" (défaut : "jpg").
   PDF_WIDTH_MM    — largeur d'impression des PDF en mm (défaut : la leur).
+  PDF_SIDE        — côté mesuré : "largeur" (défaut) ou "court".
   SELECTED_FILES  — liste de noms séparés par ``|`` (filtre optionnel).
 
 Dépendances : Wand (ImageMagick), PyMuPDF (fitz)
@@ -99,7 +100,11 @@ else:
                 # nets à toute largeur, mise en page jamais recomposée.
                 zoom = DPI / 72
                 if PDF_WIDTH_MM:
-                    zoom *= PDF_WIDTH_MM / 25.4 * 72 / pdf_document[0].rect.width
+                    rect = pdf_document[0].rect
+                    side = (min(rect.width, rect.height)
+                            if os.environ.get("PDF_SIDE") == "court"
+                            else rect.width)
+                    zoom *= PDF_WIDTH_MM / 25.4 * 72 / side
                 # Police absente du PDF : remplacée au rendu, donc à vérifier.
                 missing = sorted({
                     font[3] for page in pdf_document

@@ -337,6 +337,9 @@ def _save_crop_auto_config(config):
     return _save_json(_CROP_AUTO_FILE, config)
 
 
+# Côté mesuré à la conversion d'un PDF : "largeur" ou "court".
+_PDF_SIDE_FILE = CONSTANTS.state_file(".pdf_side.json")
+
 _ORDER_BW_FILE = CONSTANTS.state_file(".order_bw.json")
 
 
@@ -8943,9 +8946,12 @@ def main(page: ft.Page):
         _launch_text_prompt("Livret", "Nom du livret", "Ex: Album_Mariage",
                             "Livret.py", "LIVRET_NAME")
 
-    def _launch_number_prompt(title, fields, script_name, extra_env=None):
+    def _launch_number_prompt(title, fields, script_name, extra_env=None,
+                              header=None):
         # `fields` : liste de (label, suffix, default, env_key) — un champ
         # numérique par tuple, requis sauf si son défaut est vide.
+        # `header(champs)` : contrôle placé au-dessus ; il peut modifier
+        # `extra_env`, lu seulement au lancement.
         text_fields = [
             # Pas d'autofocus : ouvrirait le pavé numérique d'emblée
             # (retour user) — il ne doit apparaître qu'au toucher d'un
@@ -8992,7 +8998,8 @@ def main(page: ft.Page):
         dlg = _dialog(
             title=ft.Text(title, size=CONSTANTS.TEXT_SM, color=WHITE),
             content=ft.Column(
-                text_fields, spacing=8, tight=True,
+                ([header(text_fields)] if header else []) + text_fields,
+                spacing=12 if header else 8, tight=True,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER),
             actions=[_dlg_btn("Annuler", "cancel", on_click=_cancel),
                      _dlg_btn("Lancer", "primary", on_click=_confirm)],
@@ -9014,19 +9021,44 @@ def main(page: ft.Page):
         if not pdfs:
             _launch_tool("Conversion JPG.py", extra_env=env)
             return
-        # Un seul PDF : sa largeur proposée. Plusieurs : vide = la leur.
-        width = ""
+        # Un seul PDF : sa taille proposée. Plusieurs : vide = la leur.
+        sizes = {"largeur": "", "court": ""}
         if len(pdfs) == 1:
             try:
                 import pymupdf
                 with pymupdf.open(pdfs[0]) as doc:
-                    width = round(doc[0].rect.width / 72 * 25.4)
+                    w, h = (round(side / 72 * 25.4)
+                            for side in doc[0].rect.br)
+                    sizes = {"largeur": w, "court": min(w, h)}
             except Exception:
                 pass
+        sides = list(sizes)
+        side = _load_json(_PDF_SIDE_FILE, "largeur")
+        env["PDF_SIDE"] = side if side in sides else "largeur"
+
+        def _side_picker(text_fields):
+            field = text_fields[0]
+
+            def _on_change(e):
+                old = env["PDF_SIDE"]
+                new = env["PDF_SIDE"] = sides[e.control.selected_index]
+                _save_json(_PDF_SIDE_FILE, new)
+                # Taille déjà tapée : gardée.
+                if field.value == str(sizes[old]):
+                    field.value = str(sizes[new])
+                    field.update()
+
+            return ft.CupertinoSlidingSegmentedButton(
+                selected_index=sides.index(env["PDF_SIDE"]),
+                controls=[ft.Text("Largeur", size=CONSTANTS.TEXT_SM),
+                          ft.Text("Petit côté", size=CONSTANTS.TEXT_SM)],
+                thumb_color=BLUE, on_change=_on_change)
+
         _launch_number_prompt(
             f"Conversion {fmt.upper()}",
-            [("Largeur du PDF", "mm", width, "PDF_WIDTH_MM")],
-            "Conversion JPG.py", extra_env=env)
+            [("Taille du PDF", "mm", sizes[env["PDF_SIDE"]],
+              "PDF_WIDTH_MM")],
+            "Conversion JPG.py", extra_env=env, header=_side_picker)
 
     def _launch_redimensionner(event=None):
         _launch_number_prompt("Redimensionner", [
