@@ -94,7 +94,7 @@ def _read_slip(path):
              "--setting-sources", "project", "--strict-mcp-config",
              "--disable-slash-commands", "--input-format", "stream-json",
              "--output-format", "stream-json", "--verbose",
-             "--model", "claude-opus-5-5", "--effort", "low"],
+             "--model", "claude-opus-5-6", "--effort", "low"],
             input=json.dumps(msg) + "\n", capture_output=True, text=True,
             encoding="utf-8", timeout=300, cwd=cwd, creationflags=flags)
     text = next((json.loads(line).get("result", "") for line in

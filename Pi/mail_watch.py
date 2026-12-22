@@ -292,7 +292,7 @@ def _claude(rule, sender, subject, body, extra=""):
     return subprocess.run(
         [CLAUDE, "-p", "--tools", "", "--no-session-persistence",
          "--setting-sources", "project", "--strict-mcp-config",
-         "--disable-slash-commands", "--model", "claude-opus-5-5",
+         "--disable-slash-commands", "--model", "claude-opus-5-6",
          "--effort", "low", "--output-format", "text",
          "--system-prompt", rule],
         input=f"<<<\nDe : {sender}\nSujet : {subject}\n\n{body[:3000]}\n>>>{extra}",
@@ -381,8 +381,16 @@ def _run():
             continue
         subject = str(msg["Subject"] or "")
         body = _text(msg)
-        verdict = _classify(f"{name} <{addr}>", subject, body)
-        if not verdict.get("action") and not sales:
+        try:
+            verdict = _classify(f"{name} <{addr}>", subject, body)
+        except Exception as exc:
+            print(f"[Veille mails] tri : {exc}", flush=True)
+            verdict = {}
+        # Réponse à un de nos mails, ou tri en panne : toujours affiché
+        # (un mail écarté ne revient jamais, retour user).
+        ours = "@studiocleuze.be>" in (
+            f"{msg['In-Reply-To']} {msg['References']}")
+        if verdict and not (verdict.get("action") or sales or ours):
             continue
         draft = _auto_reply(msg, name, addr, subject, body) \
             if verdict.get("faq") and not sales else None

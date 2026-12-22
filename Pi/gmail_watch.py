@@ -46,7 +46,7 @@ def _classify(sender, subject, body):
     out = subprocess.run(
         [CLAUDE, "-p", "--tools", "", "--no-session-persistence",
          "--setting-sources", "project", "--strict-mcp-config",
-         "--disable-slash-commands", "--model", "claude-opus-5-5",
+         "--disable-slash-commands", "--model", "claude-opus-5-6",
          "--effort", "low", "--output-format", "text",
          "--system-prompt", RULE],
         input=f"<<<\nDe : {sender}\nSujet : {subject}\n\n{body}\n>>>",

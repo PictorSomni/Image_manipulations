@@ -283,7 +283,7 @@ class H(http.server.BaseHTTPRequestHandler):
                     [CLAUDE, "-p", "--tools", "", "--no-session-persistence",
                      "--setting-sources", "project", "--strict-mcp-config",
                      "--disable-slash-commands",
-                     "--model", "claude-opus-5-5", "--effort", "low",
+                     "--model", "claude-opus-5-6", "--effort", "low",
                      "--output-format", "text",
                      "--system-prompt", system],
                     input=prompt, capture_output=True, text=True,

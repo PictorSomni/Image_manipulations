@@ -419,7 +419,7 @@ def read_slip(data):
          "--no-session-persistence", "--setting-sources", "project",
          "--strict-mcp-config", "--disable-slash-commands",
          "--input-format", "stream-json", "--output-format", "stream-json",
-         "--verbose", "--model", "claude-opus-5-5", "--effort", "low"],
+         "--verbose", "--model", "claude-opus-5-6", "--effort", "low"],
         input=json.dumps(msg) + "\n", capture_output=True, text=True,
         timeout=300, cwd=os.path.join(HOME, "hub_sync", "claude_cwd"))
     text = next((json.loads(line).get("result", "") for line in
