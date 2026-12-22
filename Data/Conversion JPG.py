@@ -109,6 +109,12 @@ else:
                     print("  [!] Polices non incluses dans "
                           f"{file.name}, à vérifier : {', '.join(missing)}",
                           file=sys.stderr)  # toast rouge dans Hub
+                # Images agrandies lissées (sinon gros pixels carrés),
+                # masque de transparence compris.
+                for xref in {x for page in pdf_document
+                             for img in page.get_images(full=True)
+                             for x in img[:2] if x}:
+                    pdf_document.xref_set_key(xref, "Interpolate", "true")
                 for page_index, page in enumerate(pdf_document):
                     print(f"  - Conversion de la page {page_index + 1}/{page_count}")
                     pixmap_image = page.get_pixmap(
