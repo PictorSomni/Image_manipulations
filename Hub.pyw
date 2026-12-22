@@ -337,7 +337,7 @@ def _save_crop_auto_config(config):
     return _save_json(_CROP_AUTO_FILE, config)
 
 
-# Côté mesuré à la conversion d'un PDF : "largeur" ou "court".
+# Côté mesuré à la conversion d'un PDF : "court" ou "long".
 _PDF_SIDE_FILE = CONSTANTS.state_file(".pdf_side.json")
 
 _ORDER_BW_FILE = CONSTANTS.state_file(".order_bw.json")
@@ -9007,7 +9007,7 @@ def main(page: ft.Page):
         ui_helpers.show_dialog(page, dlg)
 
     def _launch_conversion(fmt):
-        """Conversion JPG/PNG ; s'il y a des PDF, demande la largeur
+        """Conversion JPG/PNG ; s'il y a des PDF, demande la taille
         d'impression (retour user : fichiers clients à la mauvaise
         taille, texte décalé en passant par Affinity)."""
         env = {"CONVERT_FORMAT": fmt}
@@ -9022,19 +9022,19 @@ def main(page: ft.Page):
             _launch_tool("Conversion JPG.py", extra_env=env)
             return
         # Un seul PDF : sa taille proposée. Plusieurs : vide = la leur.
-        sizes = {"largeur": "", "court": ""}
+        sizes = {"court": "", "long": ""}
         if len(pdfs) == 1:
             try:
                 import pymupdf
                 with pymupdf.open(pdfs[0]) as doc:
                     w, h = (round(side / 72 * 25.4)
                             for side in doc[0].rect.br)
-                    sizes = {"largeur": w, "court": min(w, h)}
+                    sizes = {"court": min(w, h), "long": max(w, h)}
             except Exception:
                 pass
         sides = list(sizes)
-        side = _load_json(_PDF_SIDE_FILE, "largeur")
-        env["PDF_SIDE"] = side if side in sides else "largeur"
+        side = _load_json(_PDF_SIDE_FILE, "court")
+        env["PDF_SIDE"] = side if side in sides else "court"
 
         def _side_picker(text_fields):
             field = text_fields[0]
@@ -9050,14 +9050,14 @@ def main(page: ft.Page):
 
             return ft.CupertinoSlidingSegmentedButton(
                 selected_index=sides.index(env["PDF_SIDE"]),
-                controls=[ft.Text("Largeur", size=CONSTANTS.TEXT_SM),
-                          ft.Text("Petit côté", size=CONSTANTS.TEXT_SM)],
+                controls=[ft.Text("Petit côté", size=CONSTANTS.TEXT_SM),
+                          ft.Text("Grand côté", size=CONSTANTS.TEXT_SM)],
                 thumb_color=BLUE, on_change=_on_change)
 
         _launch_number_prompt(
             f"Conversion {fmt.upper()}",
             [("Taille du PDF", "mm", sizes[env["PDF_SIDE"]],
-              "PDF_WIDTH_MM")],
+              "PDF_SIZE_MM")],
             "Conversion JPG.py", extra_env=env, header=_side_picker)
 
     def _launch_redimensionner(event=None):

@@ -10,8 +10,8 @@ dans un sous-dossier portant leur extension d'origine.
 Variables d'environnement :
   FOLDER_PATH     — dossier source (défaut : répertoire du script).
   CONVERT_FORMAT  — format cible : "jpg" ou "png" (défaut : "jpg").
-  PDF_WIDTH_MM    — largeur d'impression des PDF en mm (défaut : la leur).
-  PDF_SIDE        — côté mesuré : "largeur" (défaut) ou "court".
+  PDF_SIZE_MM     — taille d'impression des PDF en mm (défaut : la leur).
+  PDF_SIDE        — côté mesuré : "court" (défaut) ou "long".
   SELECTED_FILES  — liste de noms séparés par ``|`` (filtre optionnel).
 
 Dépendances : Wand (ImageMagick), PyMuPDF (fitz)
@@ -48,9 +48,9 @@ if TARGET_FORMAT not in ("jpg", "png"):
     TARGET_FORMAT = "jpg"
 WAND_FORMAT = "jpeg" if TARGET_FORMAT == "jpg" else "png"
 
-# Largeur voulue de la 1re page d'un PDF (0 = taille du fichier) ; les
+# Taille voulue de la 1re page d'un PDF (0 = taille du fichier) ; les
 # autres pages suivent la même échelle.
-PDF_WIDTH_MM = float(os.environ.get("PDF_WIDTH_MM") or 0)
+PDF_SIZE_MM = float(os.environ.get("PDF_SIZE_MM") or 0)
 DPI = 300
 
 # Récupérer les fichiers sélectionnés depuis Hub (si applicable)
@@ -99,12 +99,12 @@ else:
                 # Texte et vectoriel rendus directement à la taille finale :
                 # nets à toute largeur, mise en page jamais recomposée.
                 zoom = DPI / 72
-                if PDF_WIDTH_MM:
+                if PDF_SIZE_MM:
                     rect = pdf_document[0].rect
-                    side = (min(rect.width, rect.height)
-                            if os.environ.get("PDF_SIDE") == "court"
-                            else rect.width)
-                    zoom *= PDF_WIDTH_MM / 25.4 * 72 / side
+                    pick = (max if os.environ.get("PDF_SIDE") == "long"
+                            else min)
+                    side = pick(rect.width, rect.height)
+                    zoom *= PDF_SIZE_MM / 25.4 * 72 / side
                 # Police absente du PDF : remplacée au rendu, donc à vérifier.
                 missing = sorted({
                     font[3] for page in pdf_document
