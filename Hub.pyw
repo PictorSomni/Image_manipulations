@@ -8943,16 +8943,16 @@ def main(page: ft.Page):
         _launch_text_prompt("Livret", "Nom du livret", "Ex: Album_Mariage",
                             "Livret.py", "LIVRET_NAME")
 
-    def _launch_number_prompt(title, fields, script_name):
+    def _launch_number_prompt(title, fields, script_name, extra_env=None):
         # `fields` : liste de (label, suffix, default, env_key) — un champ
-        # numérique par tuple, tous requis pour lancer l'outil.
+        # numérique par tuple, requis sauf si son défaut est vide.
         text_fields = [
             # Pas d'autofocus : ouvrirait le pavé numérique d'emblée
             # (retour user) — il ne doit apparaître qu'au toucher d'un
             # champ.
             ft.TextField(
                 label=label, value=str(default),
-                suffix=ft.Text(suffix, color=GREY),
+                suffix=ft.Text(suffix, color=WHITE),
                 width=200, bgcolor=DARK,
                 border=CONSTANTS.input_border(GREY), color=WHITE,
                 keyboard_type=ft.KeyboardType.NUMBER)
@@ -8968,8 +8968,10 @@ def main(page: ft.Page):
         def _confirm(e):
             if fired["done"]:
                 return
-            env = {}
+            env = dict(extra_env or {})
             for (label, suffix, default, env_key), field in zip(fields, text_fields):
+                if default == "" and not (field.value or "").strip():
+                    continue
                 try:
                     env[env_key] = str(int((field.value or "").strip()))
                 except ValueError:
@@ -8996,6 +8998,35 @@ def main(page: ft.Page):
                      _dlg_btn("Lancer", "primary", on_click=_confirm)],
         )
         ui_helpers.show_dialog(page, dlg)
+
+    def _launch_conversion(fmt):
+        """Conversion JPG/PNG ; s'il y a des PDF, demande la largeur
+        d'impression (retour user : fichiers clients à la mauvaise
+        taille, texte décalé en passant par Affinity)."""
+        env = {"CONVERT_FORMAT": fmt}
+        folder = state["folder"] or ""
+        try:
+            paths = list(selected) or [
+                os.path.join(folder, f) for f in os.listdir(folder)]
+        except OSError:
+            paths = []
+        pdfs = [p for p in paths if p.lower().endswith(".pdf")]
+        if not pdfs:
+            _launch_tool("Conversion JPG.py", extra_env=env)
+            return
+        # Un seul PDF : sa largeur proposée. Plusieurs : vide = la leur.
+        width = ""
+        if len(pdfs) == 1:
+            try:
+                import pymupdf
+                with pymupdf.open(pdfs[0]) as doc:
+                    width = round(doc[0].rect.width / 72 * 25.4)
+            except Exception:
+                pass
+        _launch_number_prompt(
+            f"Conversion {fmt.upper()}",
+            [("Largeur du PDF", "mm", width, "PDF_WIDTH_MM")],
+            "Conversion JPG.py", extra_env=env)
 
     def _launch_redimensionner(event=None):
         _launch_number_prompt("Redimensionner", [
@@ -10301,11 +10332,9 @@ def main(page: ft.Page):
         ("Fichier", _fichier_icon_actions),
         ("Préparation", [
             ("Conversion JPG", ft.Icons.IMAGE_OUTLINED, BLUE,
-             lambda e: _launch_tool("Conversion JPG.py",
-                                    extra_env={"CONVERT_FORMAT": "jpg"})),
+             lambda e: _launch_conversion("jpg")),
             ("Conversion PNG", ft.Icons.IMAGE_OUTLINED, BLUE,
-             lambda e: _launch_tool("Conversion JPG.py",
-                                    extra_env={"CONVERT_FORMAT": "png"})),
+             lambda e: _launch_conversion("png")),
             ("PDF ou Word vers IDML", ft.Icons.PICTURE_AS_PDF_OUTLINED, BLUE,
              lambda e: _run_action(_pdf_vers_idml, list(selected))),
             ("Séparer RAW et JPG", ft.Icons.HIDE_IMAGE_OUTLINED, BLUE,

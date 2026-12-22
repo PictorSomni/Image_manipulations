@@ -4,12 +4,13 @@ Convertit un lot de fichiers images (HEIC, WEBP, AVIF, PNG, TIFF, PDF, RAW…) e
 JPEG ou PNG (PNG conserve la transparence).
 
 Utilise ImageMagick via ``wand`` pour les formats bitmap et PyMuPDF (``fitz``)
-pour les PDF (une image par page à 300 DPI). Les fichiers originaux sont déplacés
+pour les PDF (une image par page à 300 DPI, à la largeur demandée). Les fichiers originaux sont déplacés
 dans un sous-dossier portant leur extension d'origine.
 
 Variables d'environnement :
   FOLDER_PATH     — dossier source (défaut : répertoire du script).
   CONVERT_FORMAT  — format cible : "jpg" ou "png" (défaut : "jpg").
+  PDF_WIDTH_MM    — largeur d'impression des PDF en mm (défaut : la leur).
   SELECTED_FILES  — liste de noms séparés par ``|`` (filtre optionnel).
 
 Dépendances : Wand (ImageMagick), PyMuPDF (fitz)
@@ -45,6 +46,11 @@ TARGET_FORMAT = os.environ.get("CONVERT_FORMAT", "jpg").strip().lower()
 if TARGET_FORMAT not in ("jpg", "png"):
     TARGET_FORMAT = "jpg"
 WAND_FORMAT = "jpeg" if TARGET_FORMAT == "jpg" else "png"
+
+# Largeur voulue de la 1re page d'un PDF (0 = taille du fichier) ; les
+# autres pages suivent la même échelle.
+PDF_WIDTH_MM = float(os.environ.get("PDF_WIDTH_MM") or 0)
+DPI = 300
 
 # Récupérer les fichiers sélectionnés depuis Hub (si applicable)
 selected_files_string = os.environ.get("SELECTED_FILES", "")
@@ -89,9 +95,25 @@ else:
             if file_extension == ".pdf":
                 pdf_document = fitz.open(str(file))
                 page_count = len(pdf_document)
+                # Texte et vectoriel rendus directement à la taille finale :
+                # nets à toute largeur, mise en page jamais recomposée.
+                zoom = DPI / 72
+                if PDF_WIDTH_MM:
+                    zoom *= PDF_WIDTH_MM / 25.4 * 72 / pdf_document[0].rect.width
+                # Police absente du PDF : remplacée au rendu, donc à vérifier.
+                missing = sorted({
+                    font[3] for page in pdf_document
+                    for font in page.get_fonts(full=True)
+                    if font[1] == "n/a" and font[2] != "Type3"})
+                if missing:
+                    print("  [!] Polices non incluses dans "
+                          f"{file.name}, à vérifier : {', '.join(missing)}",
+                          file=sys.stderr)  # toast rouge dans Hub
                 for page_index, page in enumerate(pdf_document):
                     print(f"  - Conversion de la page {page_index + 1}/{page_count}")
-                    pixmap_image = page.get_pixmap(dpi=300)
+                    pixmap_image = page.get_pixmap(
+                        matrix=fitz.Matrix(zoom, zoom))
+                    pixmap_image.set_dpi(DPI, DPI)
                     out_path = folder_path / f"{file_name}_{page_index + 1:03}.{TARGET_FORMAT}"
                     pixmap_image.save(str(out_path))
                 pdf_document.close()
