@@ -15,6 +15,7 @@ l'autre).
 
 
 import asyncio
+import contextlib
 import json
 import os
 import random
@@ -680,9 +681,11 @@ async def force_front(page):
     restait derrière Photoshop, retour user) ; « toujours devant »
     un instant passe outre, puis on le retire."""
     await asyncio.sleep(0.3)  # fenêtre affichée d'abord
-    page.window.always_on_top = True
-    page.update()
-    await page.window.to_front()
-    await asyncio.sleep(0.6)
-    page.window.always_on_top = False
-    page.update()
+    # Fenêtre fermée entre-temps : « Session closed », sans conséquence.
+    with contextlib.suppress(RuntimeError):
+        page.window.always_on_top = True
+        page.update()
+        await page.window.to_front()
+        await asyncio.sleep(0.6)
+        page.window.always_on_top = False
+        page.update()
