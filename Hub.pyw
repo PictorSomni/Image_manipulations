@@ -339,7 +339,6 @@ def _save_crop_auto_config(config):
 
 # Côté mesuré à la conversion d'un PDF : "court", "long" ou
 # "origine" (taille inchangée).
-_PDF_SIDE_FILE = CONSTANTS.state_file(".pdf_side.json")
 
 _ORDER_BW_FILE = CONSTANTS.state_file(".order_bw.json")
 
@@ -9025,18 +9024,37 @@ def main(page: ft.Page):
             return
         # Un seul PDF : sa taille proposée. Plusieurs : vide = la leur.
         sizes = {"origine": "", "court": "", "long": ""}
-        if len(pdfs) == 1:
+        infos = []  # taille et logiciel d'origine (retour user)
+        # ponytail: 6 PDF affichés, liste défilante si ça ne suffit pas.
+        for path in pdfs[:6]:
+            name = os.path.basename(path)
             try:
                 import pymupdf
-                with pymupdf.open(pdfs[0]) as doc:
+                with pymupdf.open(path) as doc:
                     w, h = (round(side / 72 * 25.4)
                             for side in doc[0].rect.br)
+                    meta = doc.metadata or {}
+                if len(pdfs) == 1:
                     sizes.update(court=min(w, h), long=max(w, h))
+                infos.append((name, f"{w} × {h} mm",
+                              meta.get("creator") or meta.get("producer")))
             except Exception:
-                pass
+                infos.append((name, "Illisible", ""))
+        if len(pdfs) > 6:
+            infos.append((f"+ {len(pdfs) - 6} PDF", "", ""))
         sides = list(sizes)
-        side = _load_json(_PDF_SIDE_FILE, "court")
-        env["PDF_SIDE"] = side if side in sides else "court"
+        env["PDF_SIDE"] = "origine"  # toujours au départ (retour user)
+
+        def _info_row(name, size, origin):
+            return ft.Column([
+                ft.Text(name, size=CONSTANTS.TEXT_SM, color=WHITE,
+                        max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                ft.Text("  ·  ".join(t for t in (size, origin) if t),
+                        size=CONSTANTS.TEXT_SM, color=BLUE,
+                        weight=ft.FontWeight.BOLD, max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                        visible=bool(size)),
+            ], spacing=0, tight=True, width=300)
 
         def _side_picker(text_fields):
             field = text_fields[0]
@@ -9045,18 +9063,21 @@ def main(page: ft.Page):
             def _on_change(e):
                 old = env["PDF_SIDE"]
                 new = env["PDF_SIDE"] = sides[e.control.selected_index]
-                _save_json(_PDF_SIDE_FILE, new)
                 # Taille déjà tapée : gardée.
                 if field.value == str(sizes[old]):
                     field.value = str(sizes[new])
                 field.visible = new != "origine"
                 page.update()
 
-            return ft.CupertinoSlidingSegmentedButton(
-                selected_index=sides.index(env["PDF_SIDE"]),
-                controls=[ft.Text(t, size=CONSTANTS.TEXT_SM) for t in (
-                    "Origine", "Petit côté", "Grand côté")],
-                thumb_color=BLUE, on_change=_on_change)
+            return ft.Column([
+                *(_info_row(*info) for info in infos),
+                ft.CupertinoSlidingSegmentedButton(
+                    selected_index=0,
+                    controls=[ft.Text(t, size=CONSTANTS.TEXT_SM) for t in (
+                        "Origine", "Petit côté", "Grand côté")],
+                    thumb_color=BLUE, on_change=_on_change),
+            ], spacing=10, tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER)
 
         _launch_number_prompt(
             f"Conversion {fmt.upper()}",

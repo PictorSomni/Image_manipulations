@@ -83,6 +83,9 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
   padding: 12px; display: flex; cursor: pointer; }
 .drawer b { flex: 1; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.badge select.over { position: absolute; inset: -6px 0; width: 100%;
+  height: calc(100% + 12px); min-height: 0; margin: 0; padding: 0;
+  opacity: 0; cursor: pointer; }
 .badge { color: #000; font-size: 12px; font-weight: 600; border-radius: 4px;
   padding: 2px 6px; }
 .event { display: flex; gap: 10px; background: var(--card);
@@ -548,8 +551,16 @@ function taskCard(row, withEtat) {
   const badges = withEtat ? [badge(etat, etatColor(etat))] : [];
   for (const [prop, opts] of FLAGS) {
     const v = row[prop] || opts[0][0];
-    if (v !== "Pas de projet")
-      badges.push(badge(v, (opts.find(o => o[0] === v) || [0, C.grey])[1]));
+    const b = badge(v + " ▾",
+      (opts.find(o => o[0] === v) || [0, C.grey])[1]);
+    // Menu natif transparent sur la pastille : on change sans ouvrir la
+    // fiche, comme Hub (retour user).
+    b.style.position = "relative";
+    b.append(h("select", {class: "over", "aria-label": prop,
+      onclick: e => e.stopPropagation(),
+      onchange: e => setProps(row, {[prop]: e.target.value})},
+      opts.map(([o]) => h("option", {value: o, selected: o === v}, o))));
+    badges.push(b);
   }
   const dl = row["date:Deadline:start"];
   const info = [dl && "⏰ " + dayLabel(dl),
