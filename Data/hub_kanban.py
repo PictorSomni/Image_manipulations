@@ -755,13 +755,11 @@ def build(ui):
             rows.append(ft.Row(spans, spacing=0, wrap=True))
         # Pas de badge Etat ici : la colonne le représente déjà — on
         # change l'Etat en glissant la carte vers une autre colonne.
-        # « Pas de projet » masqué, comme la webapp (fiche pour changer).
+        # Projet toujours affiché, même « Pas de projet » (retour user).
         badges = [_kanban_prop_menu(row, notion_prop, state_key,
                                     options, colors)
                   for notion_prop, state_key, options, colors
-                  in KANBAN_EDITABLE_PROPS[1:]
-                  if not (notion_prop == "Projet ?" and row.get(
-                      state_key, "") in ("", "Pas de projet"))]
+                  in KANBAN_EDITABLE_PROPS[1:]]
         rows.append(ft.Row([
             ft.Row(badges, spacing=4, wrap=True, expand=True),
             # Toutes les colonnes : client qui annule (retour user).
