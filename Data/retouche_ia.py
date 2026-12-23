@@ -2536,9 +2536,9 @@ async def main(page: ft.Page) -> None:
         tooltip="Sélection de départ")
     rembg_precise_btn.visible = False
     rembg_model_btn = _seg(
-        [(True, "Humain"), (False, "Général")], True, width=130,
-        on_change=lambda e: on_rembg_model_toggle(e),
-        disabled=not REMBG_AVAILABLE)
+        [(True, "Humain"), (False, "Général"), ("gemini", "Gemini")],
+        True if REMBG_AVAILABLE else "gemini",
+        on_change=lambda e: on_rembg_model_toggle(e))
 
     _pipette_tolerance_label = ft.Text(
         f"Tol. {_pipette.tolerance}", size=11, color=LIGHT_GREY)
@@ -2667,7 +2667,13 @@ async def main(page: ft.Page) -> None:
         rembg_apply_btn.update()
 
     def on_rembg_model_toggle(e) -> None:
-        _rembg_human[0] = _seg_value(rembg_model_btn)
+        value = _seg_value(rembg_model_btn)
+        ia_mask_row.visible = value == "gemini"
+        if ia_mask_row.visible:
+            page.run_task(ia_mask_field.focus)
+        else:  # Gemini : la finition des traits garde le dernier choix
+            _rembg_human[0] = value
+        ia_mask_row.update()
 
     pipette_sign_btn.on_click  = on_pipette_sign_toggle
 
@@ -3295,6 +3301,13 @@ async def main(page: ft.Page) -> None:
             page.update()
             return
 
+        if _seg_value(rembg_model_btn) == "gemini":
+            if (ia_mask_field.value or "").strip():
+                await on_ia_mask(e)
+            else:
+                await ia_mask_field.focus()
+            return
+
         if _rembg_mode[0] == 2:
             # Mode instantané : arme la pipette, le flood fill part du
             # prochain clic-glissé sur l'image (cf. _on_pan_down/_on_pan_end).
@@ -3442,6 +3455,8 @@ async def main(page: ft.Page) -> None:
     ia_mask_ok = ft.Button(
         "Valider", icon=ft.Icons.AUTO_AWESOME, bgcolor=BLUE, color=DARK,
         on_click=lambda e: page.run_task(on_ia_mask, e))
+    ia_mask_row = ft.Row([ia_mask_field, ia_mask_ok], spacing=6,
+                         visible=not REMBG_AVAILABLE)
 
     # ── Câblage des événements ───────────────────────────────────────────────
     send_btn.on_click      = on_send_gemini
@@ -3668,9 +3683,8 @@ async def main(page: ft.Page) -> None:
             _zone("Suppression de fond", BLUE, [
                 rembg_dropdown,
                 rembg_apply_btn,
-                ft.Row([ia_mask_field, ia_mask_ok], spacing=6),
-                ft.Row([rembg_model_btn, pipette_sign_btn], spacing=6,
-                       wrap=True),
+                rembg_model_btn,
+                ia_mask_row,
                 ft.Row([ft.Text("Ér.", size=11, color=LIGHT_GREY),
                         rembg_erosion_track], spacing=2,
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),

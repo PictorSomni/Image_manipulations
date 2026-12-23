@@ -682,22 +682,20 @@ class PhotoCropper:
             width=0, height=0, left=0, top=0, visible=False,
             border=ft.Border.all(2, GREEN), border_radius=999,
         )
-        # OK des traits Affiner : calcul groupé quand on confirme.
-        self.affine_ok_btn = ft.Container(
-            content=ft.FilledButton(
-                "OK", icon=ft.Icons.CHECK, bgcolor=VIOLET, color=DARK,
-                style=ft.ButtonStyle(
-                    side=ft.BorderSide(3, WHITE), elevation=8,
-                    padding=ft.Padding.symmetric(horizontal=36, vertical=18),
-                    text_style=ft.TextStyle(size=20, weight=ft.FontWeight.BOLD)),
-                icon_color=DARK,
-                on_click=lambda e: self.page.run_task(self._affine_ok)),
-            top=12, left=0, right=0, alignment=ft.Alignment.TOP_CENTER,
-            visible=False)
+        # OK des traits Affiner : calcul groupé quand on confirme. Prend
+        # la place de la grille d'outils (gênait sur la photo).
+        self.affine_ok_btn = ft.FilledButton(
+            "OK", icon=ft.Icons.CHECK, bgcolor=VIOLET, color=DARK,
+            icon_color=DARK, height=67, visible=False,
+            style=ft.ButtonStyle(
+                side=ft.BorderSide(1.5, WHITE),
+                shape=ft.RoundedRectangleBorder(radius=9),
+                text_style=ft.TextStyle(
+                    size=20, weight=ft.FontWeight.BOLD)),
+            on_click=lambda e: self.page.run_task(self._affine_ok))
         self.image_stack = ft.Stack(
             controls=[self.image_container, *self._grid_lines,
-                      self._usa_guide, self._brush_ring,
-                      self.affine_ok_btn],
+                      self._usa_guide, self._brush_ring],
             width=self.canvas_w,
             height=self.canvas_h,
         )
@@ -3139,6 +3137,7 @@ class PhotoCropper:
         self._mask_baked = None
         self._stroke = None
         self._rembg_composite_cache = None
+        self._affine_ok_show()
 
     def _mask_rebase(self) -> None:
         """Le détourage a changé (pipette) : il devient le masque de
@@ -3251,7 +3250,10 @@ class PhotoCropper:
         on = bool(editor is not None and editor.pending_affine())
         if self.affine_ok_btn.visible != on:
             self.affine_ok_btn.visible = on
-            self.affine_ok_btn.update()
+            self.mask_tool_btn.visible = not on
+            with contextlib.suppress(RuntimeError):  # retiré de la page
+                self.affine_ok_btn.update()
+                self.mask_tool_btn.update()
 
     async def _affine_ok(self) -> None:
         """Calcule tous les traits Affiner en attente, sous un voile."""
@@ -6360,6 +6362,7 @@ def main(page: ft.Page):
                                     app.rembg_feather_slider,
                                 ], spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                                 app.mask_tool_btn,
+                                app.affine_ok_btn,
                                 ft.Row([
                                     ft.Text("Taille", size=11,
                                             color=LIGHT_GREY),
