@@ -4307,6 +4307,8 @@ def main(page: ft.Page):
     def _update_overlay_bar():
         idx, paths = viewer_state["index"], viewer_state["paths"]
         path = paths[idx]
+        if _HAS_PAGE_VIEW:
+            _run_task(_load_full_res, idx)
         viewer_filename.value = os.path.basename(path)
         viewer_meta.value = _viewer_meta_text(path)
         viewer_counter.value = f"{idx + 1} / {len(paths)}"
@@ -4349,20 +4351,22 @@ def main(page: ft.Page):
     _viewer_color_cache = {}
     _VIEWER_COLOR_CACHE_MAX = 8
 
-    def _viewer_corrected_bytes(path):
+    def _viewer_corrected_bytes(path, full=False):
         """JPEG corrigé pour l'affichage, ou None si rien à corriger
-        (image sRGB sans profil sur écran sRGB)."""
+        (image sRGB sans profil sur écran sRGB). `full` : tous les
+        pixels, None si l'aperçu les a déjà."""
         try:
             with PILImage.open(path) as img:
                 icc_profile = img.info.get("icc_profile")
-                # Plein écran = 3000 px max (comme les RAW à 2560) : le JPEG
-                # se décode réduit (draft), 4x moins de pixels à convertir
-                # et à envoyer sur un 24 Mpx (retour user : lent).
-                # ponytail: zoom 6x moins fin au-delà, monter la taille si
-                # la netteté manque en zoom.
-                img.draft(img.mode, (3000, 3000))
+                # Aperçu à 3000 px max, rapide ; _load_full_res envoie
+                # ensuite tous les pixels pour zoomer (retour user).
+                if full and max(img.size) <= 3000:
+                    return None
+                if not full:
+                    img.draft(img.mode, (3000, 3000))
                 img = PILImageOps.exif_transpose(img)
-                img.thumbnail((3000, 3000))
+                if not full:
+                    img.thumbnail((3000, 3000))
                 needs_icc = bool(icc_profile) or img.mode == "CMYK"
                 if (not needs_icc
                         and image_ops.get_display_transform() is None):
@@ -4379,6 +4383,51 @@ def main(page: ft.Page):
                 return buffer.getvalue()
         except Exception:
             return None
+
+    # Seule la photo affichée est en pleine résolution : la précédente
+    # reprend son aperçu, pour ne pas remplir la mémoire.
+    viewer_full = {"ctrl": None, "preview": None, "data": None}
+
+    def _viewer_full_bytes(path):
+        ext = os.path.splitext(path)[1].lower()
+        if ext in CONSTANTS.RAW_EXTS:
+            try:
+                img = thumb_cache._render_raw(path)
+                if max(img.size) <= 2560:
+                    return None
+                buf = io.BytesIO()
+                image_ops.compensate_for_display(img).convert("RGB").save(
+                    buf, "JPEG", quality=92)
+                return buf.getvalue()
+            except Exception:
+                return None
+        if ext in CONSTANTS.HUB_VECTOR_EXTS | CONSTANTS.VIDEO_EXTS:
+            return None
+        return _viewer_corrected_bytes(path, full=True)
+
+    async def _load_full_res(idx):
+        # Délai : rien à calculer pour les photos qu'on ne fait que passer.
+        await asyncio.sleep(0.6)
+        paths, ctrl = viewer_state["paths"], page_image_controls.get(idx)
+
+        def _current():
+            return (viewer_state["shown"] and viewer_state["index"] == idx
+                    and viewer_state["paths"] is paths and ctrl is not None
+                    and page_image_controls.get(idx) is ctrl
+                    and paths[idx] not in viewer_rotated_bytes
+                    and viewer_full["ctrl"] is not ctrl)
+        if not _current():
+            return
+        data = await asyncio.to_thread(_viewer_full_bytes, paths[idx])
+        if data is None or not _current():
+            return
+        old = viewer_full["ctrl"]
+        # Pas si elle a changé depuis (rotation).
+        if old is not None and old.src is viewer_full["data"]:
+            old.src = viewer_full["preview"]
+        viewer_full.update(ctrl=ctrl, preview=ctrl.src, data=data)
+        ctrl.src = data
+        _viewer_refresh()
 
     def _start_viewer_color_fix(idx, path, ctrl):
         # L'image s'affiche d'abord par chemin (instantané, Flutter décode)
@@ -4410,6 +4459,9 @@ def main(page: ft.Page):
                 # Modifié dans la boucle principale, pas dans ce thread
                 # (cf. _safe_update : désynchronisation du client).
                 async def _apply():
+                    if viewer_full["ctrl"] is ctrl:
+                        viewer_full["preview"] = data
+                        return
                     ctrl.src = data
                     try:
                         page.update(ctrl)
@@ -4449,6 +4501,8 @@ def main(page: ft.Page):
                     if idx == viewer_state["index"]
                     else _resolve_viewer_src(paths[idx]))
         pages_loaded.add(idx)
+        if viewer_full["ctrl"] is ctrl:   # rechargée (retouche…)
+            viewer_full.update(ctrl=None, preview=None, data=None)
         _start_viewer_color_fix(idx, paths[idx], ctrl)
         try:
             _viewer_refresh()
