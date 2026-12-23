@@ -3501,7 +3501,18 @@ def main(page: ft.Page):
         tabs[:] = [t for t in tabs if t["id"] != tab_id]
         _render_folder_tabs()
 
-    _scan_pool = concurrent.futures.ThreadPoolExecutor(2)
+    def _scan_async(*args):
+        # Un fil par lecture, pas un pool : deux lectures bloquées sur le
+        # NAS empêchaient d'ouvrir même un dossier local (retour user).
+        fut = concurrent.futures.Future()
+
+        def _work():
+            try:
+                fut.set_result(_scan_folder(*args))
+            except Exception as exc:
+                fut.set_exception(exc)
+        threading.Thread(target=_work, daemon=True).start()
+        return fut
 
     def _scan_folder(path, hide_hidden):
         # Thread-safe : aucune touche à l'UI (lu hors thread si lent).
@@ -3552,7 +3563,7 @@ def main(page: ft.Page):
         # chaque rendu (onglet, liste…) et le dossier lu était jeté,
         # voile « Lecture du dossier » sans fin (retour user).
         token = state["nav_token"] = state.get("nav_token", 0) + 1
-        fut = _scan_pool.submit(_scan_folder, path, state["hide_hidden"])
+        fut = _scan_async(path, state["hide_hidden"])
         try:
             # Dossier normal : rendu synchrone comme avant. NAS/SD lente :
             # Hub ne se fige plus (audit), on finit quand le scan revient.
@@ -4463,6 +4474,8 @@ def main(page: ft.Page):
                         viewer_full["preview"] = data
                         return
                     ctrl.src = data
+                    if not viewer_state["shown"]:
+                        return   # fermée entre-temps : plus dans la page
                     try:
                         page.update(ctrl)
                     except Exception:
