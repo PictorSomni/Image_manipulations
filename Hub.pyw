@@ -4117,7 +4117,14 @@ def main(page: ft.Page):
     #  soucis d'expand/Stack imbriqué rencontrés dans la surface Fichiers).
     # ═════════════════════════════════════════════════════════════════════
     viewer_state = {"paths": [], "index": 0, "win_start": 0,
-                    "split": False}
+                    "split": False, "shown": False}
+
+    def _viewer_refresh():
+        """Met à jour la visionneuse seule : comparer toute la page
+        coûte ~0,3 s par appel sur un gros dossier (retour user : photo
+        longue à s'ouvrir). Rien tant qu'elle n'est pas affichée."""
+        if viewer_state["shown"]:
+            page.update(viewer_overlay)
     # Dézoomer sous "ajustée à l'écran" (InteractiveViewer.min_scale) ne
     # marche pas à la souris ici : la PageView qui permet de glisser
     # d'une photo à l'autre intercepte le défilement de la molette avant
@@ -4300,7 +4307,7 @@ def main(page: ft.Page):
         viewer_order_slot.content = (
             _order_badge(path) if order_mode["value"] else None)
         _update_pdf_page_ui(path)
-        page.update()
+        _viewer_refresh()
 
     def _update_pdf_page_ui(path):
         count = _pdf_page_count(path)
@@ -4324,7 +4331,7 @@ def main(page: ft.Page):
         else:
             viewer_img.src = _resolve_viewer_src_veiled(path)
         _update_pdf_page_ui(path)
-        page.update()
+        _viewer_refresh()
 
     # Bytes corrigés pour l'affichage (conversion ICC -> sRGB + compensation
     # écran, cf. image_ops) : petit LRU en mémoire — un JPEG plein format
@@ -4419,7 +4426,7 @@ def main(page: ft.Page):
         except Exception as exc:
             _log_to_terminal(f"[Visionneuse] Illisible : {exc}", RED)
             return
-        page.update()
+        _viewer_refresh()
 
     def _load_image_for_index(idx):
         # Ne recharge jamais une page déjà chargée : la rotation en mémoire
@@ -4435,7 +4442,7 @@ def main(page: ft.Page):
         pages_loaded.add(idx)
         _start_viewer_color_fix(idx, paths[idx], ctrl)
         try:
-            page.update()
+            _viewer_refresh()
         except Exception:
             pass
 
@@ -4456,7 +4463,7 @@ def main(page: ft.Page):
             # n'est pas monté à cet instant précis (page hors fenêtre
             # glissante côté PageView) — même piège déjà vu sur le pavé
             # numérique (ui_helpers._validate).
-            page.update()
+            _viewer_refresh()
 
     def _viewer_zoom_by(delta):
         def _click(event=None):
@@ -4472,11 +4479,19 @@ def main(page: ft.Page):
         viewer_zoom["level"] = round(1.0 - _VIEWER_ZOOM_STEP, 2)
         _apply_viewer_zoom()
 
+    async def _load_neighbours(idx):
+        # Après la photo demandée : sur une carte SD, les 5 lues en même
+        # temps se ralentissaient entre elles.
+        await asyncio.sleep(0.4)
+        if viewer_state["shown"] and viewer_state["index"] == idx:
+            _load_pages_around(idx)
+
     def _update_viewer():
         idx = viewer_state["index"]
         if _HAS_PAGE_VIEW:
             pages_loaded.discard(idx)
-            _load_pages_around(idx)
+            _load_image_for_index(idx)
+            _run_task(_load_neighbours, idx)
         else:
             viewer_img.src = _resolve_viewer_src_veiled(
                 viewer_state["paths"][idx])
@@ -4528,6 +4543,7 @@ def main(page: ft.Page):
             _update_viewer()
 
     def _close_viewer(event=None):
+        viewer_state["shown"] = False
         page.on_keyboard_event = _prev_keyboard["fn"]
         viewer_state["split"] = False
         _close_drawers()
@@ -4537,6 +4553,7 @@ def main(page: ft.Page):
         _run_task(_focus_active_surface)
 
     def _viewer_on_key(event):
+        ft.context.disable_auto_update()   # cf. _viewer_refresh
         if event.key == "Escape":
             _close_viewer()
         elif event.key == "Arrow Left":
@@ -4768,7 +4785,7 @@ def main(page: ft.Page):
         # Pages autour de l'index rechargées AVANT le page.update() : la
         # photo courante ne repasse jamais par le gif blanc.
         _load_pages_around(idx)
-        page.update()
+        _viewer_refresh()
 
     if _HAS_PAGE_VIEW:
         images_page_view = ft.PageView(
@@ -4924,6 +4941,7 @@ def main(page: ft.Page):
                 on_change=_on_viewer_page_change)
             viewer_image_wrap.content = images_page_view
         _close_drawers()
+        viewer_state["shown"] = False
         _update_viewer()
         # Toujours au-dessus (ex. ouverte depuis la fiche d'une tâche).
         if viewer_overlay in page.overlay:
@@ -4934,7 +4952,10 @@ def main(page: ft.Page):
         if page.on_keyboard_event is not _viewer_on_key:
             _prev_keyboard["fn"] = page.on_keyboard_event
         page.on_keyboard_event = _viewer_on_key
-        page.update()
+        page.update(page._overlay)   # pas la grille derrière
+        viewer_state["shown"] = True
+        # Correction couleur finie pendant l'envoi ci-dessus : la montrer.
+        _viewer_refresh()
 
     # ═════════════════════════════════════════════════════════════════════
     #  Menu "Ouvrir ▾" — favoris + récents + parcourir, tout au même endroit

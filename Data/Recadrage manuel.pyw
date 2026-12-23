@@ -101,8 +101,11 @@ import io
 import base64
 import numpy as np
 import importlib.util
+from concurrent.futures import ThreadPoolExecutor
 
 os.environ.setdefault("ORT_LOGGING_LEVEL", "3")  # Supprimer les avertissements de performance d'onnxruntime
+# Photo décodée pendant l'ouverture de la fenêtre : {chemin: Future}.
+_first_load = {}
 REMBG_AVAILABLE = importlib.util.find_spec("rembg") is not None
 
 # ===================== Configuration ===================== #
@@ -783,6 +786,8 @@ class PhotoCropper:
 
         # ── Aperçu live pendant le drag des sliders ───────────────────
         self._live_req = 0
+        self._render_seq = 0         # cf. _refine_preview
+        self._quick_preview = False
         self._live_running = False
         self._live_lock = threading.Lock()
 
@@ -816,9 +821,7 @@ class PhotoCropper:
         self.rembg_bg_mode = 0 if CONSTANTS.RECADRAGE_REMBG_BG_WHITE else 2
         self.rembg_human_seg = CONSTANTS.RECADRAGE_REMBG_HUMAN_SEG
         self._rembg_u2net_cache: dict = {}
-        image_ops.preload_rembg(
-            self._rembg_u2net_cache,
-            "u2net_human_seg" if self.rembg_human_seg else "u2net")
+        self._rembg_preloaded = False
         # Sélection de départ : 0 = rapide (u2net), 2 = instantané (flood,
         # sans IA). Le précis (birefnet) ne sert plus qu'à la finition.
         # ponytail: Instantané retiré (retour user : Rapide suffit) ; le
@@ -1571,6 +1574,8 @@ class PhotoCropper:
             # par _preload_next_async pendant l'image précédente), sinon
             # décode inline comme avant.
             decoded = self._preload_cache.pop(path, None)
+            if path in _first_load:
+                decoded = _first_load.pop(path).result()
             if decoded is None:
                 decoded = self._decode_for_load(path)
             self.icc_profile = decoded["icc"]
@@ -1630,7 +1635,11 @@ class PhotoCropper:
 
         self.image_display.width = self.display_w
         self.image_display.height = self.display_h
-        self._render_preview()
+        self._quick_preview = True   # affiné par _refine_preview
+        try:
+            self._render_preview()
+        finally:
+            self._quick_preview = False
 
         # Appliquer la rotation et réinitialiser le transform
         self._clamp_offsets()
@@ -1677,6 +1686,28 @@ class PhotoCropper:
         # L'image suivante se décode en arrière-plan pendant le recadrage
         # de celle-ci (cf. _preload_next_async).
         self._preload_next_async()
+        self.page.run_task(self._refine_preview)
+
+    async def _refine_preview(self):
+        """Photo affichée d'abord en aperçu léger, puis en pleine finesse
+        hors du fil UI (retour user : client qui attend). Abandonné si un
+        réglage ou une autre photo a relancé un rendu entre-temps."""
+        def state():
+            return self._render_seq, self._live_req
+        seen = state()
+        await asyncio.sleep(0.3)
+        if state() == seen:
+            payload = await asyncio.to_thread(self._compute_preview_payload)
+            if payload is not None and state() == seen:
+                self.image_display.src = payload[0]
+                self.image_display.update()
+        # Détourage préchargé APRÈS la première photo : lancé avant, il
+        # se disputait le processeur avec elle.
+        if not self._rembg_preloaded:
+            self._rembg_preloaded = True
+            image_ops.preload_rembg(
+                self._rembg_u2net_cache,
+                "u2net_human_seg" if self.rembg_human_seg else "u2net")
 
     # ================================================================ #
     #                    TRAITEMENT PAR LOT                           #
@@ -2256,6 +2287,7 @@ class PhotoCropper:
         `self.page` ; l'appelant le fait si nécessaire.
         """
 
+        self._render_seq += 1
         payload = self._compute_preview_payload()
         if payload is None:
             return
@@ -2269,6 +2301,7 @@ class PhotoCropper:
         """`_render_preview` calculé hors du fil UI (après un traitement
         long, sous le voile) : l'interface ne gèle pas pendant le rendu."""
         shown = getattr(self, "_loaded_path", None)
+        self._render_seq += 1
         payload = await asyncio.to_thread(self._compute_preview_payload)
         # Un aperçu fini après le passage à la photo suivante réaffichait
         # l'ancienne (retour user : photo 2 vue deux fois).
@@ -2291,6 +2324,8 @@ class PhotoCropper:
         obligerait à re-rendre l'original à chaque cran de molette ; à
         ajouter seulement si le cadrage fin au zoom fort le réclame.
         """
+        if self._quick_preview:
+            return PREVIEW_MAX_PIXELS
         return image_ops.preview_max_px(
             max(getattr(self, 'display_w', 0) or 0,
                 getattr(self, 'display_h', 0) or 0),
@@ -6586,4 +6621,12 @@ def main(page: ft.Page):
 
 # Utilisation de la syntaxe recommandée pour éviter le DeprecationWarning
 if __name__ == "__main__":
+    # Lancé sur une seule photo (visionneuse de Hub) : la lire pendant que
+    # la fenêtre s'ouvre, pas après (retour user : client qui attend).
+    _only = os.environ.get("SELECTED_FILES", "")
+    if _only and "|" not in _only:
+        _only = os.path.join(os.environ.get("FOLDER_PATH", os.getcwd()),
+                             _only)
+        _first_load[_only] = ThreadPoolExecutor(1).submit(
+            PhotoCropper._decode_for_load, None, _only)
     ft.run(main)
