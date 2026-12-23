@@ -1612,7 +1612,7 @@ def main(page: ft.Page):
             _set_selected(path, True)
         _open_actions(event)
 
-    def _with_ctx_menu(control, path):
+    def _with_ctx_menu(control, path, is_dir):
         # GestureDetector scopé à la SEULE tuile (pas au conteneur
         # scrollable entier comme avant, cf. incident précédent) : n'absorbe
         # pas la molette/trackpad, contrairement au wrap sur tout
@@ -1627,6 +1627,10 @@ def main(page: ft.Page):
         grab = {"x": 0, "y": 0}
 
         def _hover(e, g=grab):
+            # Sinon Flet compare TOUTE la page à chaque mouvement de
+            # souris (~0,5 s sur 600 photos) : les clics attendaient
+            # derrière (retour user : 1 à 2 s avant l'action).
+            ft.context.disable_auto_update()
             pos = getattr(e, "local_position", None)
             if pos is not None:
                 g["x"], g["y"] = pos.x, pos.y
@@ -1636,7 +1640,7 @@ def main(page: ft.Page):
         # Glisser vers Tâches/IA/Mails/Imprimer ou un dossier (audit D1-D5).
         # Taille et décoration explicites : hors Material, Flutter
         # affichait le texte énorme et souligné de jaune.
-        label = ft.Text(_drag_label(path), size=18, style=ft.TextStyle(
+        label = ft.Text("", size=18, style=ft.TextStyle(
             color=DARK, weight=ft.FontWeight.W_700,
             decoration=ft.TextDecoration.NONE))
 
@@ -1665,13 +1669,14 @@ def main(page: ft.Page):
             key=f"{state['render_gen']}|{path}", group="files", data=path,
             on_drag_start=_start,
             content=tile, content_feedback=feedback)
-        if os.path.isdir(path):
+        if is_dir:
             return _files_drop(drag, lambda ps, d=path: _drop_move(ps, d))
         return drag
 
     def _drag_label(path):
         items = list(selected) if path in selected else [path]
-        d = sum(os.path.isdir(p) for p in items)
+        dirs = set(content["dirs"])   # pas d'isdir : lent sur le NAS
+        d = sum(p in dirs for p in items)
         f = len(items) - d
         parts = ([f"{d} dossier{'s' if d > 1 else ''}"] if d else []) + (
             [f"{f} fichier{'s' if f > 1 else ''}"] if f else [])
@@ -1787,7 +1792,8 @@ def main(page: ft.Page):
             # toute la grille, 9 paquets fixes figeaient ~3 s sur 1 000
             # fichiers (retour user : dossiers lents).
             head, rest = jobs[:60], jobs[60:]
-            target.controls.extend(_with_ctx_menu(f(p), p) for f, p in head)
+            target.controls.extend(
+                _with_ctx_menu(f(p), p, f is mk_dir) for f, p in head)
             filler = _bg_filler()
             target.controls.append(filler)
             if rest:
@@ -1799,7 +1805,7 @@ def main(page: ft.Page):
                         time.sleep(0.05)
                         if state["render_gen"] != gen:
                             return
-                        batch = [_with_ctx_menu(f(p), p)
+                        batch = [_with_ctx_menu(f(p), p, f is mk_dir)
                                  for f, p in rest[i:i + n]]
                         i, n = i + n, n * 2
                         if state["render_gen"] != gen:
@@ -1837,6 +1843,12 @@ def main(page: ft.Page):
 
         def _load():
             _lower_thread_priority()
+            # Vignettes déjà en cache lues d'un coup et affichées avant
+            # de générer les nouvelles (retour user : carte SD, NAS).
+            cached = {}
+            for folder in {os.path.dirname(p) for p, _h in snapshot}:
+                cached.update(thumb_cache.get_cached(folder))
+            snapshot.sort(key=lambda item: item[0] not in cached)
             # Un page.update() par miniature chargée noyait la boucle
             # d'événements sous des rafales de mises à jour sur les gros
             # dossiers (des centaines d'images) — l'app entière (clics,
@@ -1875,7 +1887,8 @@ def main(page: ft.Page):
                 # CETTE machine, le cache doit rester portable — Kiosk,
                 # NAS...). Quelques ms par vignette, dans le pool basse
                 # priorité.
-                data = thumb_cache.get_or_generate(path)
+                data = (cached.pop(path, None)
+                        or thumb_cache.get_or_generate(path))
                 if data is None:
                     return None
                 return image_ops.compensate_jpeg_bytes(
@@ -5944,6 +5957,7 @@ def main(page: ft.Page):
     _files_hover_state = {"on": False, "at": 0.0}
 
     def _files_hover(e):
+        ft.context.disable_auto_update()   # cf. _hover des tuiles
         on = e.data in (True, "true")
         if on and not _files_hover_state["on"]:
             _files_hover_state["at"] = time.monotonic()
@@ -11779,6 +11793,7 @@ def main(page: ft.Page):
         # tmux → on envoie nous-mêmes les séquences souris SGR (64/65 =
         # molette haut/bas), tmux (mouse on) passe en défilement.
         def _term_scroll(e):
+            ft.context.disable_auto_update()
             if not shell_term.get("claude"):
                 return
             code = 64 if e.scroll_delta.y < 0 else 65
@@ -12757,6 +12772,10 @@ def main(page: ft.Page):
             _do_delete(list(selected))
 
     def _on_key_escape(event):
+        # Simple lettre tapée : rien à redessiner. Sinon Flet compare
+        # toute la page à chaque frappe (cf. _hover des tuiles).
+        if len(event.key or "") == 1 and not (event.ctrl or event.meta):
+            ft.context.disable_auto_update()
         # Échap ferme dialogue / fiche sans enregistrer, avant le reste.
         if event.key == "Escape" and ui_helpers.escape_close(page):
             return

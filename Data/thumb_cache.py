@@ -298,6 +298,9 @@ def _generate_b64(
                 return None
         else:
             img = _PILImage.open(image_path)
+            # JPEG décodé en réduit (≥ 2x la vignette) : bien plus rapide,
+            # sans effet sur les autres formats.
+            img.draft(None, (size_px * 2, size_px * 2))
             icc_profile = img.info.get("icc_profile")
             img = _PILImageOps.exif_transpose(img)
             if _image_ops is not None and (icc_profile
@@ -321,6 +324,31 @@ def _generate_b64(
             return base64.b64encode(buffer.getvalue()).decode("ascii")
     except Exception:
         return None
+
+
+def get_cached(folder_path: str, size_px: int = None) -> dict:
+    """{chemin: bytes} des miniatures à jour du dossier, en UNE lecture :
+    get_or_generate() rouvre la base pour chaque photo, très lent sur un
+    lecteur réseau (retour user). Même contrôle de taille en octets."""
+    db_path = os.path.join(folder_path, CONSTANTS.THUMB_CACHE_DB_NAME)
+    if not os.path.exists(db_path):
+        return {}
+    try:
+        with os.scandir(folder_path) as it:
+            sizes = {e.name: e.stat().st_size for e in it if e.is_file()}
+        with _get_db_lock(folder_path):
+            conn = _open_db(db_path)
+            try:
+                rows = conn.execute(
+                    "SELECT filename, size_bytes, b64 FROM thumbs"
+                    " WHERE size_px=? AND grayscale=0 AND ccm=2",
+                    (size_px or CONSTANTS.THUMB_CACHE_SIZE,)).fetchall()
+            finally:
+                conn.close()
+    except (OSError, sqlite3.Error):
+        return {}
+    return {os.path.join(folder_path, name): base64.b64decode(b64)
+            for name, size, b64 in rows if sizes.get(name) == size}
 
 
 def get_or_generate(
