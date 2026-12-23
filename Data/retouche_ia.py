@@ -2604,17 +2604,16 @@ async def main(page: ft.Page) -> None:
         on_click=lambda e: page.run_task(on_mask_recalc, e),
         style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=6)),
     )
-    affine_ok_btn = ft.Container(
-        content=ft.FilledButton(
-            "OK", icon=ft.Icons.CHECK, bgcolor=VIOLET, color=DARK,
-            style=ft.ButtonStyle(
-                side=ft.BorderSide(3, WHITE), elevation=8,
-                padding=ft.Padding.symmetric(horizontal=36, vertical=18),
-                text_style=ft.TextStyle(size=20, weight=ft.FontWeight.BOLD)),
-            icon_color=DARK,
-            on_click=lambda e: page.run_task(_affine_ok)),
-        top=12, left=0, right=0, alignment=ft.Alignment.TOP_CENTER,
-        visible=False)
+    # Prend la place de la grille d'outils tant que des traits Affiner
+    # attendent (sur la photo, il gênait — retour user).
+    affine_ok_btn = ft.FilledButton(
+        "OK", icon=ft.Icons.CHECK, bgcolor=VIOLET, color=DARK,
+        icon_color=DARK, height=67, visible=False,  # hauteur de la grille
+        style=ft.ButtonStyle(
+            side=ft.BorderSide(1.5, WHITE),
+            shape=ft.RoundedRectangleBorder(radius=9),
+            text_style=ft.TextStyle(size=20, weight=ft.FontWeight.BOLD)),
+        on_click=lambda e: page.run_task(_affine_ok))
     brush_ring = ft.Container(
         width=0, height=0, left=0, top=0, opacity=0,
         border=ft.Border.all(2, GREEN), border_radius=999,
@@ -2883,6 +2882,7 @@ async def main(page: ft.Page) -> None:
         """Oublie les retouches du masque (autre image, nouveau
         détourage, fond restauré)."""
         _mask.update(editor=None, base_of=None, stroke=None)
+        _affine_ok_show()
         _rembg_prev["key"] = None
 
     def _mask_get_editor():
@@ -3021,7 +3021,10 @@ async def main(page: ft.Page) -> None:
         on = bool(editor is not None and editor.pending_affine())
         if affine_ok_btn.visible != on:
             affine_ok_btn.visible = on
-            affine_ok_btn.update()
+            mask_tool_btn.visible = not on
+            with contextlib.suppress(RuntimeError):  # retiré de la page
+                affine_ok_btn.update()
+                mask_tool_btn.update()
 
     async def _affine_ok() -> None:
         """Calcule tous les traits Affiner en attente, sous un voile."""
@@ -3513,7 +3516,7 @@ async def main(page: ft.Page) -> None:
 
     inner_container = ft.Container(
         content=ft.Stack([preview_img, sel_canvas, brush_ring,
-                          image_gesture, busy_ring_wrap, affine_ok_btn]),
+                          image_gesture, busy_ring_wrap]),
         width=_vw,
         height=_vh,
         bgcolor=DARK,  # même fond que les autres onglets (retour user)
@@ -3675,6 +3678,7 @@ async def main(page: ft.Page) -> None:
                         rembg_feather_slider], spacing=2,
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 mask_tool_btn,
+                affine_ok_btn,
                 ft.Row([ft.Text("Taille", size=11, color=LIGHT_GREY),
                         brush_size_slider], spacing=2,
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
