@@ -3540,9 +3540,20 @@ def main(page: ft.Page):
                 other.append(e.path)
         return dirs, imgs, other, mtimes
 
+    def _exists(test, path):
+        """`os.path.isdir`/`isfile` sans figer Hub : un partage réseau
+        bloqué arrêtait tous les onglets. Sans réponse en 0,15 s, on dit
+        oui, la lecture qui suit affichera l'erreur."""
+        found = [True]
+        t = threading.Thread(
+            target=lambda: found.__setitem__(0, test(path)), daemon=True)
+        t.start()
+        t.join(0.15)
+        return found[0]
+
     def _navigate(path):
         path = os.path.normpath(path)
-        if not os.path.isdir(path):
+        if not _exists(os.path.isdir, path):
             return
         state["folder"] = path
         state["thumb_token"] += 1        # annule un chargement en cours
@@ -3644,7 +3655,7 @@ def main(page: ft.Page):
 
     def _on_files_path_submit(event):
         raw = (files_path.value or "").strip().strip('"').strip("'")
-        if raw and os.path.isdir(raw):
+        if raw and _exists(os.path.isdir, raw):
             files_path.error = None
             _navigate(raw)
         else:
@@ -4311,9 +4322,19 @@ def main(page: ft.Page):
             return path
         # Fichier absent (renommé/réécrit entre-temps) : Flet retombait sur
         # assets/<nom> -> PathNotFoundException côté client (retour user).
-        if not os.path.isfile(path):
+        if not _exists(os.path.isfile, path):
             return _BLANK_GIF
         return path
+
+    async def _load_viewer_meta(path):
+        # Hors boucle principale : sur un partage réseau bloqué, lire
+        # l'en-tête ici figeait tout Hub (retour user).
+        viewer_meta.value = ""
+        text = await asyncio.to_thread(_viewer_meta_text, path)
+        paths, idx = viewer_state["paths"], viewer_state["index"]
+        if 0 <= idx < len(paths) and paths[idx] == path:
+            viewer_meta.value = text
+            _viewer_refresh()
 
     def _update_overlay_bar():
         idx, paths = viewer_state["index"], viewer_state["paths"]
@@ -4321,7 +4342,7 @@ def main(page: ft.Page):
         if _HAS_PAGE_VIEW:
             _run_task(_load_full_res, idx)
         viewer_filename.value = os.path.basename(path)
-        viewer_meta.value = _viewer_meta_text(path)
+        _run_task(_load_viewer_meta, path)
         viewer_counter.value = f"{idx + 1} / {len(paths)}"
         sel = viewer_state.get("sel")
         viewer_checkbox.value = (sel[0](path) if sel else path in selected)
