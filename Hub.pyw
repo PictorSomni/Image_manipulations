@@ -738,6 +738,16 @@ def main(page: ft.Page):
                                 bgcolor=ft.Colors.with_opacity(0.35, "black"),
                                 left=0, top=0, right=0, bottom=0)
     page.overlay.append(_dialog_blur)
+    # Une seule mise à jour Flet à la fois : deux fils qui comparent la page
+    # en même temps envoyaient un état corrompu → colonnes vides, écran
+    # figé jusqu'à la relance (retour user).
+    _patch_lock = threading.RLock()
+    _patch_control = page.session.patch_control
+
+    def _patch_one_by_one(*args, **kwargs):
+        with _patch_lock:
+            return _patch_control(*args, **kwargs)
+    page.session.patch_control = _patch_one_by_one
     _page_update = page.update
 
     def _update_with_blur(*controls):
@@ -752,7 +762,6 @@ def main(page: ft.Page):
         except RuntimeError:
             # ponytail: course Flet (un thread modifie un contrôle pendant
             # le diff, « dictionary changed size ») → on retente une fois.
-            # Verrou global si ça revient souvent.
             _page_update(*controls)
     object.__setattr__(page, "update", _update_with_blur)
 
@@ -7995,12 +8004,13 @@ def main(page: ft.Page):
             c.opacity, c.offset = 0, start or ft.Offset(0, -0.15)
         return items
 
-    def _cascade_show(items, delay=0.05, slow=1.0, head=0, also=()):
-        """2e moitié, dans un thread : apparition étagée. L'opacité
+    async def _cascade_show(items, delay=0.05, slow=1.0, head=0, also=()):
+        """2e moitié, dans la boucle Flet (jamais un thread : l'ordre
+        de réapparaître pouvait se perdre) : apparition étagée. L'opacité
         monte avec le mouvement (EASE_IN), pas avant (retour user).
         head : les n premiers (boutons) d'abord, très vite, puis le
         reste (fichiers) — retour user."""
-        time.sleep(delay)
+        await asyncio.sleep(delay)
         if head:
             for k, c in enumerate(items[:head]):
                 c.animate_opacity = c.animate_offset = ft.Animation(
@@ -8010,7 +8020,7 @@ def main(page: ft.Page):
                 page.update()
             except Exception:
                 pass
-            time.sleep(0.25)
+            await asyncio.sleep(0.25)
             items = items[head:]
         for k, c in enumerate(items):
             # Lent (IA) : pas de plafond au 10e, sinon la fin de la
@@ -8026,14 +8036,15 @@ def main(page: ft.Page):
             page.update()
         except Exception:
             pass
-        _cascade_settle(list(items) + list(also), slow)
+        await _cascade_settle(list(items) + list(also), slow)
 
-    def _cascade_settle(items, slow):
+    async def _cascade_settle(items, slow):
         """Filet : une mise à jour perdue laissait tout à opacité 0,
         écran vide mais survolable (retour user). Une fois l'anim finie,
         on renvoie un état visible. ponytail: 0.999 car Flet n'envoie que
         ce qui change (1 → 1 ne part pas)."""
-        time.sleep(0.8 if slow == 1.0 else min(0.9, 0.4 + 0.05 * len(items)))
+        await asyncio.sleep(
+            0.8 if slow == 1.0 else min(0.9, 0.4 + 0.05 * len(items)))
         for c in items:
             try:
                 _thaw(c)
@@ -8061,9 +8072,7 @@ def main(page: ft.Page):
         page.update()
         # Contrôles tout neufs : Flutter doit les avoir montés, sinon la
         # 2e mise à jour est perdue et ils restent invisibles.
-        threading.Thread(target=_cascade_show,
-                         args=(items, 0.3, 1.0, head, unveil or ()),
-                         daemon=True).start()
+        _run_task(_cascade_show, items, 0.3, 1.0, head, unveil or ())
 
     def _unveil(v):
         if v.opacity == 0:
@@ -8108,17 +8117,17 @@ def main(page: ft.Page):
                 pass
 
 
-            def _fade_in():
+            async def _fade_in():
                 # Mise à jour séparée, sinon Flutter fusionne et rien ne
-                # s'anime (retour user). Thread : _cascade_show dort
-                # (time.sleep), dans la boucle Flet il figeait l'UI.
-                time.sleep(0.04)
+                # s'anime (retour user).
+                await asyncio.sleep(0.04)
                 center.animate_opacity = center.animate_offset = (
                     ft.Animation(220, ft.AnimationCurve.EASE_OUT))
                 center.opacity, center.offset = 1, ft.Offset(0, 0)
-                _cascade_show(items, 0, 1.6 if key == "ia" else 1.0,
-                              _files_head() if key == "files" else 0)
-            threading.Thread(target=_fade_in, daemon=True).start()
+                await _cascade_show(
+                    items, 0, 1.6 if key == "ia" else 1.0,
+                    _files_head() if key == "files" else 0)
+            _run_task(_fade_in)
         if key == "actus" and not actus_state["fetched"]:
             # Premier passage : cache affiché tout de suite, flux
             # rafraîchis en fond.

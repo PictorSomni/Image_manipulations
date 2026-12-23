@@ -267,30 +267,62 @@ def build(ui):
             bgcolor=ft.Colors.with_opacity(0.85, color),
             border_radius=4, padding=ft.Padding(6, 2, 6, 2))
 
+    def _kanban_open_menu(pos, options, colors, on_pick):
+        """Menu créé au clic. Un PopupMenuButton par pastille envoyait
+        toutes les options de toutes les cartes d'avance : en changeant
+        d'onglet, la fenêtre restait bloquée (colonnes vides)."""
+        def _close(opt=None):
+            if menu in page.overlay:
+                page.overlay.remove(menu)
+                page.update()
+                if opt is not None:
+                    on_pick(opt)
+
+        height = 40 * len(options) + 16
+        panel = ft.Container(
+            ft.Column([ft.Container(
+                ft.Text(opt, color=colors.get(opt, VIOLET),
+                        weight=ft.FontWeight.W_600),
+                height=40, padding=ft.Padding(14, 0, 14, 0),
+                alignment=ft.Alignment(-1, 0), border_radius=8, ink=True,
+                on_click=lambda e, o=opt: _close(o)) for opt in options],
+                spacing=0),
+            left=max(8, min(pos.x, page.width - 228)),
+            top=max(8, min(pos.y + 10, page.height - height - 8)),
+            width=220, height=height, padding=8, border_radius=10,
+            bgcolor=DARK, border=ft.Border.all(1, LIGHT_GREY),
+            shadow=ft.BoxShadow(blur_radius=16, color=ft.Colors.BLACK_54),
+            opacity=0, animate_opacity=120)
+        menu = ft.Stack([
+            ft.GestureDetector(ft.Container(expand=True), left=0, top=0,
+                               right=0, bottom=0,
+                               on_tap_down=lambda e: _close()),
+            panel], expand=True)
+        page.overlay.append(menu)
+        page.update()
+        panel.opacity = 1
+        page.update()
+
     def _kanban_prop_menu(row, notion_prop, state_key, options, colors):
         # Plus d'option "(vide)" : chaque propriété a désormais un état par
         # défaut côté Notion (retour user). Couleur par valeur (comme dans
         # Notion), via `colors` — valeur sans couleur définie -> VIOLET.
         current = row.get(state_key, "")
-        items = [
-            ft.PopupMenuItem(
-                content=ft.Text(opt, color=colors.get(opt, VIOLET)),
-                on_click=(lambda e, o=opt: _kanban_change_property(
-                    row, notion_prop, state_key, o)))
-            for opt in options
-        ]
         # Projet ? a désormais un état par défaut explicite "Pas de
         # projet" côté Notion (retour user) : affiché tel quel plutôt que
         # le "—" générique quand la valeur est encore vide (anciennes
         # tâches créées avant ce défaut).
         empty_label = "Pas de projet" if notion_prop == "Projet ?" else "—"
-        return ft.PopupMenuButton(
+        return ft.GestureDetector(
             content=_kanban_chip(
                 f"{current or empty_label}  ▾",
                 colors.get(current, VIOLET) if current
                 else colors.get(empty_label, LIGHT_GREY)),
-            items=items,
-        )
+            mouse_cursor=ft.MouseCursor.CLICK,
+            on_tap_up=lambda e: _kanban_open_menu(
+                e.global_position, options, colors,
+                lambda opt: _kanban_change_property(
+                    row, notion_prop, state_key, opt)))
 
     def _kanban_extract_page_content(raw_json_str):
         """notion-fetch renvoie un JSON dont le champ "text" contient un
