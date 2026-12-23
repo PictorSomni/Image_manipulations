@@ -3372,6 +3372,74 @@ async def main(page: ft.Page) -> None:
 
     rembg_apply_btn.on_click = on_rembg_toggle
 
+    async def on_ia_mask(e) -> None:
+        """Détourage par description : même masque Gemini (et même
+        cache) que l'onglet Masques, repris ensuite aux pinceaux."""
+        what = (ia_mask_field.value or "").strip()
+        # Détourage déjà en place : on repart de la photo d'avant.
+        src = (state["rembg_before"] if state["rembg_active"]
+               else state["work_img"])
+        if not what or src is None or state["working"]:
+            return
+        state["working"] = True
+        ia_mask_ok.disabled = rembg_apply_btn.disabled = True
+        rembg_status.value = ""
+        base = src.copy()
+
+        def _do():
+            rgb = base.convert("RGB")
+            if image_ops.nb3_cached(rgb, what) is None:
+                image_ops.nb3_compute(rgb, what)
+            alpha = image_ops.mask_array(
+                {**image_ops.new_mask("ia"), "prompt": what},
+                rgb.width, rgb.height, None, rgb)
+            if alpha.max() < 0.5:
+                return None
+            rgb.putalpha(Image.fromarray(
+                (alpha * 255).round().astype("uint8")))
+            return rgb
+
+        try:
+            async with _veiled("Masque en cours…"):
+                rgba = await _gemini_wait(
+                    asyncio.to_thread(_do), CONSTANTS.AI_GEMINI_IMAGE_TIMEOUT)
+                if rgba is not None:
+                    _bg_pick_cancel()
+                    _mask_reset()
+                    state["rembg_before"] = base
+                    state["rembg_rgba"] = rgba
+                    state["rembg_active"] = True
+                    _rembg_apply_composite()
+                    await asyncio.to_thread(_prewarm_preview)
+            if rgba is None:
+                rembg_status.value = f"Rien trouvé pour « {what} »"
+            else:
+                state["modified"] = True
+                undo_btn.disabled = save_btn.disabled = False
+                rembg_apply_btn.content = "Restaurer le fond"
+                rembg_apply_btn.bgcolor = ORANGE
+                rembg_status.value = "[OK] Masque appliqué"
+        except asyncio.CancelledError:
+            rembg_status.value = "Masque annulé"
+        except asyncio.TimeoutError:
+            rembg_status.value = "[ERREUR] Gemini n'a pas répondu."
+        except Exception as ex:
+            rembg_status.value = f"[ERREUR] {ex}"
+        finally:
+            _gemini_wait_done()
+            state["working"] = False
+            ia_mask_ok.disabled = rembg_apply_btn.disabled = False
+            _render_preview()
+            page.update()
+
+    # Validation explicite : jamais d'appel payant à la perte du focus.
+    ia_mask_field = ft.TextField(
+        hint_text="la robe, le ciel, les cheveux…", dense=True, expand=True,
+        on_submit=lambda e: page.run_task(on_ia_mask, e))
+    ia_mask_ok = ft.Button(
+        "Valider", icon=ft.Icons.AUTO_AWESOME, bgcolor=BLUE, color=DARK,
+        on_click=lambda e: page.run_task(on_ia_mask, e))
+
     # ── Câblage des événements ───────────────────────────────────────────────
     send_btn.on_click      = on_send_gemini
     undo_btn.on_click      = on_undo
@@ -3597,6 +3665,7 @@ async def main(page: ft.Page) -> None:
             _zone("Suppression de fond", BLUE, [
                 rembg_dropdown,
                 rembg_apply_btn,
+                ft.Row([ia_mask_field, ia_mask_ok], spacing=6),
                 ft.Row([rembg_model_btn, pipette_sign_btn], spacing=6,
                        wrap=True),
                 ft.Row([ft.Text("Ér.", size=11, color=LIGHT_GREY),
