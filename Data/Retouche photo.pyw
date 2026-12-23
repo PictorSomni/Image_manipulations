@@ -198,6 +198,11 @@ def default_params():
                          "amount": C.MYSTIQUE_AMOUNT,
                          "softness": C.MYSTIQUE_SOFTNESS,
                          "shadows": C.MYSTIQUE_SHADOWS},
+            "detail": {"enabled": C.DETAIL_ENABLED,
+                       "small": C.DETAIL_SMALL,
+                       "medium": C.DETAIL_MEDIUM,
+                       "large": C.DETAIL_LARGE,
+                       "protect": C.DETAIL_PROTECT},
             "brume": {"enabled": C.BRUME_ENABLED,
                       "amount": C.BRUME_AMOUNT, "depth": C.BRUME_DEPTH,
                       "warmth": C.BRUME_WARMTH,
@@ -531,6 +536,7 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
             result, a["shadow_threshold"], a["shadow_intensity"],
             a["highlight_threshold"], a["highlight_intensity"],
             a["midtone_boost"])
+    clean = result  # avant les effets rêveurs, cf. add_detail
     if g["halation"]["enabled"]:
         a = g["halation"]
         result = image_ops.add_halation(
@@ -543,6 +549,8 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
            ("amount", "radius")),
           ("mystique", image_ops.add_mystical,
            ("amount", "softness", "shadows")),
+          ("detail", image_ops.add_detail,
+           ("small", "medium", "large", "protect")),
           ("brume", image_ops.add_haze,
            ("amount", "depth", "warmth", "precise", "clouds",
             "cloud_size", "show_depth", "ground",
@@ -570,6 +578,8 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
             if name == "brume" and g["rayons"].get("enabled"):
                 # Volume éclairé depuis le soleil des Rayons.
                 kw["sun"] = (g["rayons"]["x"], g["rayons"]["y"])
+            if name == "detail":
+                kw["source"] = clean
             if name == "bokeh":
                 kw["depth"] = image_ops.source_depth(image, fix)
             before = result
@@ -2814,6 +2824,13 @@ def main(page: ft.Page):
             ("amount", "Intensité", 0, 1, 0.01),
             ("softness", "Douceur", 1, 30, 0.5),
             ("shadows", "Ombres", 0, 1, 0.01)])
+    section_detail = _grain_section(
+        "Détail", YELLOW, ft.Icons.CENTER_FOCUS_STRONG, ga["detail"], [
+            ("small", "Petits", 0, 100, 1),
+            ("medium", "Moyens", 0, 100, 1),
+            ("large", "Grands", 0, 100, 1),
+            ("protect", "Protection", 0, 100, 1)])
+
     def _brume_refresh():
         for r in grain_rows.get("Brume", []):
             if callable(getattr(r, "data", None)):
@@ -3579,8 +3596,8 @@ def main(page: ft.Page):
         _group("Couleur créative", [section_virage, section_lut]),
         _group("Détail", [section_nettete, section_denoise]),
         _group("Ambiance",
-               [section_structure, section_mystique, section_brume,
-                section_rayons, section_bokeh, section_vignette]),
+               [section_structure, section_mystique, section_detail,
+                section_brume, section_rayons, section_bokeh, section_vignette]),
         _group("Effets pellicule",
                [section_grain1, section_grain2, section_halation,
                 section_bloom, section_ca, section_desat]),
