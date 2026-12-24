@@ -4622,9 +4622,10 @@ class PhotoCropper:
         extra = [dict(s) for s in self.extra_formats]
         if extra:
             cur = self._snapshot_current()
-            keys = ("label", "dims", "is_portrait", "scale", "offset_x",
-                    "offset_y", "rotation", "crop_mode")
-            if any(cur[k] != extra[-1][k] for k in keys):
+            # Tout compte (N&B, réglages…) sauf les exemplaires, remis à 1
+            # par « + », et la taille du canevas (fenêtre redimensionnée).
+            skip = {"copies", "canvas_w", "canvas_h", "base_scale"}
+            if any(cur[k] != extra[-1][k] for k in cur.keys() - skip):
                 extra.append(cur)
         return extra
 
