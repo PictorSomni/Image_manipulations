@@ -43,6 +43,8 @@ OUTBOX = os.path.expanduser("~/partage")
 # Liens de partage : ~/partage/l/<jeton>/<nom>, servi en public par
 # file-share (Funnel :8443). Sans expiration : retiré à la main.
 SHARES = os.path.expanduser("~/.pictor_shares.json")
+# Escape game du réveillon (voir _jeu), hors dépôt.
+JEU = os.path.expanduser("~/jeu")
 # Tâches + agenda perso (PictorSomni uniquement, jamais hub_sync).
 PERSO = os.path.expanduser("~/.pictor_perso.json")
 
@@ -650,12 +652,41 @@ class Handler(quiz.Handler):
             return False
         return True
 
+    def _jeu(self, path):
+        """Escape game du réveillon : fichiers de ~/jeu/<pièce>/."""
+        m = re.fullmatch(r"/jeu/(\w+)/([\w-]+\.(?:html|webp|mp3))?", path)
+        f = m and os.path.join(JEU, m[1], m[2] or "index.html")
+        if not f or not os.path.isfile(f):
+            return self._send(404, {"error": "inconnu"})
+        with open(f, "rb") as fh:
+            return self._send(200, fh.read(), mimetypes.guess_type(f)[0]
+                              or "image/webp")
+
+    def _jeu_parler(self, piece):
+        """Réplique libre des joueurs : Claude répond, sans rien débloquer."""
+        try:
+            with open(os.path.join(JEU, piece, "meneur.txt"),
+                      encoding="utf-8") as f:
+                regles = f.read()
+            d = self._body()
+            t = quiz.hub_sync.ask_claude(
+                f"{regles}\nLes joueurs regardent : {d.get('ou') or 'pièce'}"
+                f". Clé trouvée : {bool(d.get('cle'))}. Mot lu : "
+                f"{bool(d.get('mot'))}.\nRéplique des joueurs : "
+                + json.dumps(str(d.get("q", ""))[:200], ensure_ascii=False),
+                timeout=60)
+        except Exception:  # le jeu affiche sa phrase de secours
+            return self._send(502, {"error": "muet"})
+        self._send(200, {"t": t.strip()[:600]})
+
     def do_GET(self):
         if not self._guard():
             return
         path, _, query = self.path.partition("?")
         if path.startswith("/quiz"):
             return quiz.Handler.do_GET(self)
+        if path.startswith("/jeu/"):
+            return self._jeu(path)
         if path == "/cc":  # état de la session Claude (Options)
             return self._send(200, _cc_state())
         static = {"/": ("claude.html", "text/html"),
@@ -785,6 +816,8 @@ class Handler(quiz.Handler):
             return
         if self.path.startswith("/quiz"):
             return quiz.Handler.do_POST(self)
+        if re.fullmatch(r"/jeu/\w+/parler", self.path):
+            return self._jeu_parler(self.path.split("/")[2])
         if self.path.startswith("/upload?"):
             # Fichier joint (corps brut) → ~/hub_inbox, comme Hub.
             if not self._session_ok():
