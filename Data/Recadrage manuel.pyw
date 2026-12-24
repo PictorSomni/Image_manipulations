@@ -162,7 +162,7 @@ WHITE        = CONSTANTS.COLOR_WHITE
 
 
 # ===================== Layout ===================== #
-LEFT_COL_WIDTH   = 250   # Largeur de la colonne de gauche (réglages sliders)
+LEFT_COL_WIDTH   = 258   # Largeur de la colonne de gauche (réglages sliders)
 _vcenter = ft.CrossAxisAlignment.CENTER  # rangées du panneau FOND IA
 
 
@@ -6283,7 +6283,9 @@ def main(page: ft.Page):
 
                 # ── Panneau gauche : réglages sliders ──────────────────────
                 ft.Container(
-                    content=ft.Column([
+                    # Marge à droite pour la barre de défilement : elle
+                    # recouvrait le « + » des exemplaires (retour user).
+                    content=ft.Column([ft.Container(ft.Column([
                         ft.Text("Réglages", size=16, weight=ft.FontWeight.BOLD, color=WHITE),
                         ft.Divider(height=4),
 
@@ -6415,13 +6417,17 @@ def main(page: ft.Page):
                             padding=ft.Padding.only(left=8),
                             width=LEFT_COL_WIDTH - 20,
                         ),
-                    ], spacing=4, scroll=ft.ScrollMode.AUTO),
+                    ], spacing=4), padding=ft.Padding.only(right=14))],
+                        # Au doigt, la barre capte 48 px de large, marge
+                        # ou pas : elle reste visible mais laisse passer
+                        # les appuis.
+                        scroll=ft.Scrollbar(interactive=False)),
                     width=LEFT_COL_WIDTH,
                     # Onglet de Retouche photo : réglages déjà dans l'hôte
                     # (retour user).
                     visible=not embedded,
                     bgcolor=DARK,
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=12),
+                    padding=ft.Padding(10, 12, 2, 12),
                     border=ft.Border.all(1, GREY),
                     border_radius=8,
                 ),
