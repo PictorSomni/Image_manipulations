@@ -490,7 +490,7 @@ def _tmux(*keys, literal=False):
           f"{r.stderr.strip()}", flush=True)
 
 
-_KEYS = {"login": "/login", "up": "Up", "down": "Down", "enter": "Enter",
+_KEYS = {"up": "Up", "down": "Down", "enter": "Enter",
          "esc": "Escape", "1": "1", "2": "2", "3": "3"}
 
 
@@ -592,6 +592,62 @@ def _run_job(name):
     _job["code"] = p.wait()
     _job["done"] = True
     _updates["at"] = 0  # la veille revérifie les MAJ dans les 4 s
+
+
+# ── Connexion au compte Anthropic, hors de la session tmux : marche même
+# quand Claude est bloqué. Lien + code à coller (n'importe quel appareil)
+# ou page ouverte dans le Chrome du Pi (retour automatique).
+_cnx = {"p": None, "fd": None, "out": ""}
+
+
+def _cnx_lire(p, fd):
+    try:
+        while bloc := os.read(fd, 4096):
+            if _cnx["p"] is p:
+                _cnx["out"] += bloc.decode("utf-8", "replace")
+    except OSError:  # fin du programme : le terminal se ferme
+        pass
+    p.wait()
+    os.close(fd)
+
+
+def _cnx_stop():
+    p = _cnx["p"]
+    if p and p.poll() is None:
+        p.terminate()
+
+
+def _cnx_start(pi):
+    import pty
+    _cnx_stop()
+    env = dict(os.environ)
+    if not pi:
+        env["BROWSER"] = "/bin/true"  # n'ouvre rien sur le Pi
+    maitre, esclave = pty.openpty()
+    p = subprocess.Popen([CLAUDE, "auth", "login", "--claudeai"], env=env,
+                         stdin=esclave, stdout=esclave, stderr=esclave,
+                         start_new_session=True)
+    os.close(esclave)
+    _cnx.update(p=p, fd=maitre, out="")
+    threading.Thread(target=_cnx_lire, args=(p, maitre),
+                     daemon=True).start()
+    # Lien oublié : ne reste pas ouvert toute la nuit.
+    t = threading.Timer(900, lambda: p.poll() is None and p.terminate())
+    t.daemon = True
+    t.start()
+
+
+def _cnx_etat():
+    p = _cnx["p"]
+    txt = re.sub(r"\x1b\][^\x07]*\x07|\x1b\[[\d;?]*[a-zA-Z]", "",
+                 _cnx["out"])
+    url = re.search(r"https://\S+/oauth/authorize\S+", txt)
+    code = p.poll() if p else None
+    # Dernière ligne utile en cas d'échec, jamais le code collé.
+    fin = [x for x in txt.splitlines() if x.strip()
+           and not re.search("Paste code|https:|browser", x)]
+    return {"url": url and url[0], "fini": bool(p) and code is not None,
+            "ok": code == 0, "msg": fin[-1].strip() if fin else ""}
 
 
 class Handler(quiz.Handler):
@@ -990,13 +1046,23 @@ class Handler(quiz.Handler):
             k = _KEYS.get(data.get("k"))
             if not k:
                 return self._send(400, {"error": "touche"})
-            if k[0] == "/":
-                _tmux(k, literal=True)
-                time.sleep(0.3)
-                k = "Enter"
             _tmux(k)
             time.sleep(1.5)
             return self._send(200, {"t": _screen()})
+        if self.path == "/cnx":
+            a = data.get("a")
+            if a == "start":
+                _cnx_start(bool(data.get("pi")))
+            elif a == "stop":
+                _cnx_stop()
+            elif a == "code":
+                code = str(data.get("code", "")).strip()
+                if not re.fullmatch(r"[\w#.~+/=-]{8,1000}", code):
+                    return self._send(400, {"error": "Code incomplet"})
+                if not _cnx["p"] or _cnx["p"].poll() is not None:
+                    return self._send(409, {"error": "Lien expiré"})
+                os.write(_cnx["fd"], code.encode() + b"\r")
+            return self._send(200, _cnx_etat())
         if self.path == "/action":
             name = data.get("a")
             if name not in ACTIONS:

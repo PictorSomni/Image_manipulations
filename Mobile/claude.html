@@ -1461,6 +1461,9 @@ body:has(#pv:not(.hide)) :is(main, header, footer, nav, #busy) {
 #pvb * { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 body.rails #pv { margin-inline: 104px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+#pvb .opt button:disabled { opacity: .45; }
+#pvb .cnxc { width: 100%; min-height: 48px; margin: 12px 0; padding: 8px 14px;
+  font-size: 16px; }
 #pvb .scr { max-height: 55vh; overflow: auto; margin: 0 0 10px;
   padding: 10px; border-radius: 10px; background: #05080c; color: #e6edf3;
   font-size: 11px; line-height: 1.35; white-space: pre-wrap; }
@@ -2726,11 +2729,70 @@ async function screen_() {
     osec("Terminal", pre, el("div", {className: "chips"},
       el("button", {className: "k-bd", textContent: "Rafraîchir",
         onclick: () => call("/screen").then(show)}),
-      b("login", "Connexion", "k-yel"))),
+      el("button", {className: "k-yel", textContent: "Connexion",
+        onclick: () => connexion()}))),
     osec("Touches", el("div", {className: "chips"},
       b("up", "↑"), b("down", "↓"), b("enter", "Entrée", "k-green"),
       b("esc", "Échap"), b("1", "1"), b("2", "2"), b("3", "3"))));
   show(await call("/screen"));
+}
+// Connexion au compte Anthropic, d'ici (lien + code) ou dans le Chrome du
+// Pi. Indépendante de la session : marche même si Claude est bloqué.
+let cnxN = 0;
+async function connexion(pi = false) {
+  drawer(false);
+  const n = ++cnxN, st = el("p", {textContent: "Préparation du lien…"});
+  const bt = (cls, icon, t, onclick) => el("button", {className: cls,
+    onclick}, el("span", {className: "ms", textContent: icon}), " " + t);
+  const code = el("input", {placeholder: "Code", autocomplete: "off",
+    spellcheck: false, className: "cnxc"});
+  code.setAttribute("aria-label", "Code de connexion");
+  code.setAttribute("autocapitalize", "off");
+  let url = "";
+  const lien = el("div", {className: "opt"},
+    bt("k-blue", "open_in_new", "Ouvrir la page",
+      () => url && window.open(url, "_blank", "noopener")),
+    bt("k-bd", "content_copy", "Copier le lien", async () => {
+      try { await navigator.clipboard.writeText(url);
+        toast("Lien copié", "check"); }
+      catch { prompt("Lien", url); } }));
+  for (const b of lien.children) b.disabled = true;
+  const valider = bt("k-green", "check", "Valider", async () => {
+    if (!code.value.trim()) return code.focus();
+    try { await call("/cnx", {a: "code", code: code.value});
+      code.value = ""; st.textContent = "Vérification…"; }
+    catch (e) { st.textContent = e.message; } });
+  const ici = osec("Ici", lien, code, el("div", {className: "opt"}, valider));
+  const suite = osec("Autrement", el("div", {className: "opt"},
+    pi ? bt("k-blue", "link", "Avec un code", () => connexion())
+      : bt("k-vio", "desktop_windows", "Chrome du Pi",
+        () => connexion(true))));
+  ici.classList.toggle("hide", pi);
+  popen("Connexion", {back: () => { cnxN++; options();
+    call("/cnx", {a: "stop"}).catch(() => {}); }},
+    osec("État", st), ici, suite);
+  try { await call("/cnx", {a: "start", pi}); }
+  catch (e) { st.textContent = e.message; return; }
+  while (n === cnxN && st.isConnected) {
+    let d;
+    try { d = await call("/cnx", {a: "etat"}); } catch { d = {}; }
+    if (n !== cnxN) return;
+    if (d.fini) {
+      if (d.ok) { st.textContent = "Connecté ✔";
+        ici.remove(); suite.replaceChildren(el("h4",
+          {textContent: "Claude"}), el("div", {className: "opt"},
+          bt("k-yel", "restart_alt", "Reconnecter", () =>
+            act("relancer_claude", "Reconnecter Claude")))); }
+      else { st.textContent = d.msg || "Connexion interrompue";
+        ici.remove(); suite.querySelector(".opt").append(
+          bt("k-yel", "refresh", "Réessayer", () => connexion(pi))); }
+      return;
+    }
+    if (d.url && !url) { url = d.url;
+      for (const b of lien.children) b.disabled = false;
+      st.textContent = pi ? "Page ouverte sur le Pi" : "Lien prêt"; }
+    await new Promise(r => setTimeout(r, url ? 1500 : 400));
+  }
 }
 const osec = (t, ...kids) => el("section", {className: "osec"},
   el("h4", {textContent: t}), ...kids);
@@ -2758,6 +2820,9 @@ function ccBox() {
       sub("Réflexion", row("/effort",
         ["low", "medium", "high", "xhigh", "max"], s.effort)),
       el("div", {className: "opt"},
+        el("button", {className: "k-yel", onclick: () => connexion()},
+          el("span", {className: "ms", textContent: "login"}),
+          " Connexion"),
         el("button", {className: "k-blue", onclick: () =>
           cc("/remote-control")}, el("span", {className: "ms",
           textContent: "cast"}), " Remote control"),
