@@ -726,9 +726,10 @@ class Handler(quiz.Handler):
                 regles = f.read()
             d = self._body()
             t = quiz.hub_sync.ask_claude(
-                f"{regles}\nLes joueurs regardent : {d.get('ou') or 'pièce'}"
-                f". Clé trouvée : {bool(d.get('cle'))}. Mot lu : "
-                f"{bool(d.get('mot'))}.\nRéplique des joueurs : "
+                f"{regles}\nÉtat du jeu : "
+                + json.dumps({k: v for k, v in d.items() if k != "q"},
+                             ensure_ascii=False)[:300]
+                + "\nRéplique des joueurs : "
                 + json.dumps(str(d.get("q", ""))[:200], ensure_ascii=False),
                 timeout=60)
         except Exception:  # le jeu affiche sa phrase de secours
