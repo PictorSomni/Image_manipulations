@@ -111,7 +111,8 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
   touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none; }
 #lvb { --k: #8FD4FF; position: relative; margin: 0; overflow: hidden;
-  width: min(460px, 100%); min-height: 340px; padding: 60px 24px 24px;
+  width: min(460px, 100%); min-height: 340px; padding: 40px 24px 24px;
+  max-height: calc(100dvh - 130px);
   display: flex; flex-direction: column; align-items: center; gap: 16px;
   border-radius: 10px; background: rgba(10, 13, 19, .92);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 35%, transparent),
@@ -122,8 +123,8 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
 #lvb.ear { --k: #C49BFF; }
 #lvb canvas { position: absolute; inset: 0; width: 100%; height: 100%;
   opacity: 0; transition: opacity .5s ease; }
-#lvb.say canvas { opacity: .55; }
-#lvb:not(.say)::before { opacity: 0; }
+#lvb.lit canvas { opacity: .55; }
+#lvb:not(.lit)::before { opacity: 0; }
 #lvb > :not(canvas) { position: relative; margin: 0; }
 #lvb .dots { font-size: 64px; line-height: 1; justify-content: center;
   color: color-mix(in srgb, var(--k) 40%, #fff);
@@ -142,6 +143,27 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
 #lvs div:not(:last-child) { opacity: .85; }
 #lvb.say #lvs, #lvs:empty, #lvb:not(.say) #lvt:has(+ #lvs:not(:empty)) {
   display: none; }
+/* Pendant la réflexion : mêmes points et mêmes infos que l'encart. */
+#lvb .dots b { width: 15px; height: 15px; background: #eaf8ff;
+  box-shadow: 0 0 12px #45C3FF; }
+#lvb .dots:has(b) { gap: 12px; min-height: 44px; align-items: center; }
+#lvi { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) 4.6em;
+  align-items: center; gap: 10px; width: 100%; color: #BFE6FF; }
+#lvi small { font-size: 13px; font-variant-numeric: tabular-nums; }
+#lvi small:nth-child(2) { font-size: 17px; font-weight: 600;
+  color: #f2fbff; text-align: center; }
+#lvi small:last-child { text-align: right; }
+#lvb:is(.say, .ear) #lvi, #lvi:empty,
+#lvb:not(.say, .ear) h1:has(+ #lvi:not(:empty)) { display: none; }
+#lvs { min-height: 0; overflow: hidden; justify-content: flex-end; }
+#lvs div, #lvm { flex-shrink: 0; }
+#lvm:empty, #lvs:has(+ #lvm img) div:nth-last-child(n+4) {
+  display: none; }
+#lvm img { display: block; max-width: 100%; max-height: 30dvh;
+  border-radius: 10px; }
+/* Gris neutre derrière l'image agrandie : les couleurs restent justes. */
+#lvz { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
+  object-fit: contain; background: #2b2b2b; }
 #lvr { display: flex; gap: 12px; }
 #lvr button { min-height: 52px; padding: 0 20px; font-size: 16px; }
 /* iOS : la page s'arrête avant le bas de l'écran, la bande restante
@@ -455,8 +477,8 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
 </footer>
 <div id="live" class="hide">
   <div id="lvb" class="lz"><canvas></canvas>
-    <span class="ms dots">mic</span><h1></h1><p id="lvt"></p>
-    <div id="lvs"></div></div>
+    <span class="ms dots">mic</span><h1></h1><p id="lvi"></p>
+    <p id="lvt"></p><div id="lvs"></div><div id="lvm"></div></div>
   <div id="lvr">
     <button class="k-vio" onclick="LV.pocket(true)"><span
       class="ms">lock</span> Poche</button>
@@ -608,7 +630,7 @@ function add(cls, text) {
   return el;
 }
 
-async function img(path) {
+async function img(path, live) {
   const el = add("img", "");
   try {
     const r = await fetch("/img?p=" + encodeURIComponent(path),
@@ -618,6 +640,7 @@ async function img(path) {
     i.src = URL.createObjectURL(await r.blob());
     i.onclick = () => window.open(i.src);
     el.append(i);
+    if (LV.on && live) LV.pic(i.src);
   } catch (e) { el.textContent = "Image : " + path.split("/").pop(); }
 }
 
@@ -662,7 +685,7 @@ async function poll() {
         else if (live && !document.hidden) sayOnce(e.t); }
       else if (e.k === "think") add("think", e.t);
       else if (e.k === "tool") add("tool", e.t);
-      else if (e.k === "img") img(e.t);
+      else if (e.k === "img") img(e.t, live);
       else if (e.k === "ctx") ctx(e.n);
       else if (e.k === "end") sent = 0;
     }
@@ -823,7 +846,8 @@ function busy(t) {
     if (sp.children.length !== 3)
       sp.replaceChildren(...[0, 1, 2].map(() =>
         document.createElement("small")));
-    funText(t).forEach((x, i) => { sp.children[i].textContent = x; }); }
+    funText(t).forEach((x, i) => { sp.children[i].textContent = x; });
+    if (LV.on) $("lvi").innerHTML = sp.innerHTML; }
   if (busy.out) {  // sortie en cours : on la laisse finir, ou on l'annule
     if (!t) return;
     busy.out.cancel(); busy.out = null; return;
@@ -936,7 +960,11 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
   set(st, icon, label) {
     this.st = st; $("lvb").classList.toggle("ear", st === "ear");
     $("lvb").classList.toggle("say", st === "say");
-    $("lvb").querySelector(".dots").textContent = $("lvp").dataset.i = icon;
+    $("lvb").classList.toggle("lit", st === "say" || st === "wait");
+    const d = $("lvb").querySelector(".dots");
+    d.textContent = $("lvp").dataset.i = icon;
+    if (st === "wait") d.innerHTML = "<b></b><b></b><b></b>";
+    d.classList.toggle("ms", st !== "wait");
     $("lvb").querySelector("h1").textContent = label; },
   // Repère sonore, écran en poche : aigu = à toi, grave = envoyé.
   beep(f) {
@@ -962,7 +990,7 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
     this.on = false; clearInterval(this.tm); this.q = []; this.u = null;
     speechSynthesis.cancel(); this.deaf(); this.st = "";
     if (this.wl) this.wl.release().catch(() => {});
-    this.wl = null; this.pocket(false); $("live").classList.add("hide"); },
+    this.wl = null; if ($("lvz")) $("lvz").remove(); this.pocket(false); $("live").classList.add("hide"); },
   deaf() { const x = this.rec; this.rec = null; this.txt = "";
     if (x) { x.onend = x.onresult = x.onerror = null;
       try { x.abort(); } catch (e) {} } },
@@ -970,6 +998,13 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
     t = t.replace(/```[\s\S]*?```/g, " ").replace(/https?:\/\/\S+/g, "lien")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`#_>|]/g, "");
     this.q.push(...t.split(/\n+/).map(x => x.trim()).filter(Boolean)); },
+  // Animé seulement si Claude réfléchit ou parle, écran visible.
+  lit() { return $("lvb").matches(".lit:not(.hide)"); },
+  pic(src) {  // dernière capture ; toucher = plein écran
+    const i = new Image(); i.src = src; $("lvm").replaceChildren(i);
+    i.onclick = e => { e.stopPropagation(); const z = new Image();
+      z.id = "lvz"; z.src = src; z.onclick = () => z.remove();
+      $("live").append(z); }; },
   step(k, t) {  // les 4 dernières étapes, sous « Je réfléchis »
     const d = document.createElement("div"), p = document.createElement("p");
     d.className = k; p.textContent = t; d.append(p); $("lvs").append(d);
@@ -984,7 +1019,8 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
     speechSynthesis.speak(u); },
   listen() {
     this.set("ear", "mic", "Je t'écoute"); $("lvt").textContent = "";
-    $("lvs").replaceChildren(); this.txt = ""; this.beep(880); this.open(""); },
+    for (const x of ["lvs", "lvm", "lvi"]) $(x).replaceChildren();
+    this.txt = ""; this.beep(880); this.open(""); },
   open(kept) {  // iOS ferme seul l'écoute : on rouvre en gardant le texte
     const x = this.rec = new SR(), t0 = Date.now();
     x.lang = "fr-FR"; x.continuous = x.interimResults = true;
@@ -1982,8 +2018,8 @@ for (const cv of [$("neur"), $("login").querySelector("canvas"),
   function frame(now) {
     requestAnimationFrame(frame);
     if (box.classList.contains("hide") || !box.clientHeight) return;
-    // Batterie : en Live, seul l'encart bouge, et quand Claude parle.
-    if (LV.on && !(box === $("lvb") && LV.st === "say")) return;
+    // Batterie : en Live, seul l'encart bouge, jamais pendant l'écoute.
+    if (LV.on && !(box === $("lvb") && LV.lit())) return;
     const w = Math.round(box.clientWidth * R), ht = Math.round(
       box.clientHeight * R);
     if (cv.width !== w || cv.height !== ht) { cv.width = w; cv.height = ht; }
@@ -2047,7 +2083,7 @@ for (const cv of [$("neur"), $("login").querySelector("canvas"),
     // Batterie : 30 i/s suffisent (sauf l'encart de réflexion, à 60).
     if (t - lt < 30 && $("busy").classList.contains("hide")) return;
     lt = t;
-    if (LV.on && LV.st !== "say") return;
+    if (LV.on && !LV.lit()) return;
     const els = LV.on ? [$("lvb")] : [...document.querySelectorAll(SEL)];
     const a = document.activeElement;
     if (a && a.matches("input, textarea")) els.push(a);
