@@ -164,6 +164,9 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
 /* Gris neutre derrière l'image agrandie : les couleurs restent justes. */
 #lvz { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
   object-fit: contain; background: #2b2b2b; }
+/* Lecture : le morceau lu est affiché en entier. */
+#lvb.say #lvt { max-height: none; flex-shrink: 0; }
+#lvb.say #lvm { flex-shrink: 1; min-height: 0; overflow: hidden; }
 #lvr { display: flex; gap: 12px; }
 #lvr button { min-height: 52px; padding: 0 20px; font-size: 16px; }
 /* iOS : la page s'arrête avant le bas de l'écran, la bande restante
@@ -997,7 +1000,13 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
   say(t) {
     t = t.replace(/```[\s\S]*?```/g, " ").replace(/https?:\/\/\S+/g, "lien")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`#_>|]/g, "");
-    this.q.push(...t.split(/\n+/).map(x => x.trim()).filter(Boolean)); },
+    // Morceaux de 280 signes au plus, coupés en fin de phrase : tient
+    // toujours à l'écran.
+    for (const l of t.split(/\n+/)) { let c = "";
+      for (const x of l.trim().split(/(?<=[.!?…])\s+/)) {
+        if (c && c.length + x.length > 280) { this.q.push(c); c = ""; }
+        c = (c + " " + x).trim(); }
+      if (c) this.q.push(c); } },
   // Animé seulement si Claude réfléchit ou parle, écran visible.
   lit() { return $("lvb").matches(".lit:not(.hide)"); },
   pic(src) {  // dernière capture ; toucher = plein écran
