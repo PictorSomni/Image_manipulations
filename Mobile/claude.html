@@ -131,6 +131,17 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
 #lvt { color: #e8edf6; text-align: center; line-height: 1.45;
   max-height: 7.2em; overflow: hidden; display: flex;
   flex-direction: column; justify-content: flex-end; }
+/* Étapes en direct : réflexions claires, commandes bleues. */
+#lvs { width: 100%; display: flex; flex-direction: column; gap: 8px;
+  font-size: 15px; line-height: 1.35; }
+#lvs div { padding: 8px 12px; border-radius: 10px; color: #e8edf6;
+  background: rgba(255, 255, 255, .07); overflow-wrap: anywhere; }
+#lvs p { margin: 0; display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3; overflow: hidden; }
+#lvs .tool { color: #8FD4FF; background: rgba(95, 195, 255, .12); }
+#lvs div:not(:last-child) { opacity: .85; }
+#lvb.say #lvs, #lvs:empty, #lvb:not(.say) #lvt:has(+ #lvs:not(:empty)) {
+  display: none; }
 #lvr { display: flex; gap: 12px; }
 #lvr button { min-height: 52px; padding: 0 20px; font-size: 16px; }
 /* iOS : la page s'arrête avant le bas de l'écran, la bande restante
@@ -444,7 +455,8 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
 </footer>
 <div id="live" class="hide">
   <div id="lvb" class="lz"><canvas></canvas>
-    <span class="ms dots">mic</span><h1></h1><p id="lvt"></p></div>
+    <span class="ms dots">mic</span><h1></h1><p id="lvt"></p>
+    <div id="lvs"></div></div>
   <div id="lvr">
     <button class="k-vio" onclick="LV.pocket(true)"><span
       class="ms">lock</span> Poche</button>
@@ -637,6 +649,7 @@ async function poll() {
       busy(d.busy || (Date.now() - sent < 15000 ? "Envoi…" : ""));
     }
     for (const e of d.ev) {
+      if (LV.on && (e.k === "think" || e.k === "tool")) LV.step(e.k, e.t);
       if (e.k === "queued")
         pending[e.t] = add("user pending", e.t);
       else if (e.k === "user" && pending[e.t]) {
@@ -957,6 +970,10 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
     t = t.replace(/```[\s\S]*?```/g, " ").replace(/https?:\/\/\S+/g, "lien")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`#_>|]/g, "");
     this.q.push(...t.split(/\n+/).map(x => x.trim()).filter(Boolean)); },
+  step(k, t) {  // les 4 dernières étapes, sous « Je réfléchis »
+    const d = document.createElement("div"), p = document.createElement("p");
+    d.className = k; p.textContent = t; d.append(p); $("lvs").append(d);
+    while ($("lvs").children.length > 4) $("lvs").firstChild.remove(); },
   next() {
     const t = this.q.shift(), u = new SpeechSynthesisUtterance(t);
     this.set("say", "graphic_eq", "Claude"); $("lvt").textContent = t;
@@ -967,7 +984,7 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
     speechSynthesis.speak(u); },
   listen() {
     this.set("ear", "mic", "Je t'écoute"); $("lvt").textContent = "";
-    this.txt = ""; this.beep(880); this.open(""); },
+    $("lvs").replaceChildren(); this.txt = ""; this.beep(880); this.open(""); },
   open(kept) {  // iOS ferme seul l'écoute : on rouvre en gardant le texte
     const x = this.rec = new SR(), t0 = Date.now();
     x.lang = "fr-FR"; x.continuous = x.interimResults = true;
