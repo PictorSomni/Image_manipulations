@@ -8358,7 +8358,6 @@ def main(page: ft.Page):
                                          bgcolor=DARK)
             pictor_box.visible = True
         pictor_box.left, pictor_box.right = (0, 0) if on else (9999, -9999)
-        statusbar.visible = panels_dock.visible = not on
 
     def _pictor_toggle():
         """Montre ou cache l'onglet ; caché, la page est fermée."""
