@@ -23,4 +23,4 @@ $ws = New-Object -ComObject WScript.Shell
 foreach ($d in @([Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop"))) {
   $s = $ws.CreateShortcut("$d\Hub.lnk"); $s.TargetPath = "$dst\hub.exe"; $s.WorkingDirectory = $dst; $s.Save()
 }
-"{0:N0} Mo" -f ((Get-ChildItem -Recurse $dst | Measure-Object Length -Sum).Sum / 1MB)
+"Compilation terminee : {0:N0} Mo" -f ((Get-ChildItem -Recurse $dst | Measure-Object Length -Sum).Sum / 1MB)

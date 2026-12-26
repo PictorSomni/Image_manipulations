@@ -21,4 +21,4 @@ find build ~/.pub-cache/hosted/pub.dev/serious_python_darwin-* \( -name PyObjCTe
 (cd $F && flutter pub get && flutter build macos --release)
 mkdir -p ~/Applications && rm -rf ~/Applications/Hub.app
 cp -R $F/build/macos/Build/Products/Release/*.app ~/Applications/Hub.app
-echo "OK → ~/Applications/Hub.app"
+echo "Compilation terminée → ~/Applications/Hub.app"
