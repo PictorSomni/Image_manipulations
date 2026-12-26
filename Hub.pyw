@@ -50,8 +50,15 @@ import webbrowser
 import zipfile
 from types import SimpleNamespace
 
+if sys.platform.startswith("linux") and not os.environ.get("HUB_APP"):
+    # Seul le client « full » de Flet affiche une page web (PictorSomni).
+    os.environ.setdefault("FLET_DESKTOP_FLAVOR", "full")
 import flet as ft
 import flet.canvas as ftcv
+try:
+    from flet_webview import WebView
+except ImportError:   # Hub compilé avant Flet 1.2
+    WebView = None
 from flet.messaging import flet_socket_server as _fss
 
 
@@ -125,6 +132,9 @@ SURFACES = [
     # depuis la barre du bas (notes_panel), plus en surface plein écran —
     # cf. bouton Notes de la statusbar.
 ]
+
+PICTOR_URL = "https://pictorsomni.taild63b02.ts.net:10000/#hub"
+PICTOR_FLAG = CONSTANTS.state_file(".hub_pictor")
 
 # Hauteur de fenêtre en mode bandeau (strip mode) — juste assez pour la
 # barre de titre. Même valeur que Dashboard.pyw (CONSTANTS.WDA_HEIGHT) :
@@ -700,7 +710,8 @@ def main(page: ft.Page):
 
     SURFACE_ACCENT = {"files": BLUE, "liste": PINK, "kanban": MINT,
                       "ia": YELLOW, "actus": LIGHT_GREY,
-                      "agenda": YELLOW_GREEN, "briefing": ORANGE}
+                      "agenda": YELLOW_GREEN, "briefing": ORANGE,
+                      "pictor": VIOLET}
 
     # Couleur par valeur, comme dans Notion (cf. _kanban_prop_menu).
     KANBAN_PROJET_COLORS = {"Pas de projet": LIGHT_GREY, "Faire projet": BLUE,
@@ -8181,13 +8192,18 @@ def main(page: ft.Page):
 
     def _select_surface(key):
         ft.context.disable_auto_update()
+        if key == "pictor" and WebView is None:
+            _open_pictor()   # Hub pas recompilé : fenêtre à part
+            return
         # Fondu d'entrée : nouvelle surface posée à opacité 0 sans
         # animation, puis remontée à 1 en 200 ms (une seule couche, pas
         # de double rendu comme un AnimatedSwitcher).
         fade = state.get("surface") != key
         state["surface"] = key
-        center.content = surface_content[key]
-        if fade:
+        _pictor_place(key == "pictor")
+        if key != "pictor":
+            center.content = surface_content[key]
+        if fade and key != "pictor":
             try:
                 # IA : boutons étroits, glissement latéral plus ample
                 # et plus lent pour qu'il se voie (retour user).
@@ -8324,6 +8340,40 @@ def main(page: ft.Page):
         # DragTarget ignore expand : Container autour.
         return ft.Container(drop, expand=1)
 
+    # PictorSomni : onglet caché, montré par le code Konami.
+    pictor_tab = ft.Container(
+        ft.Column([ft.Container(
+            height=1, margin=ft.Margin.symmetric(horizontal=16),
+            bgcolor=ft.Colors.with_opacity(0.2, WHITE)),
+            _rail_tab("pictor", "PictorSomni", ft.Icons.AUTO_AWESOME)],
+            spacing=0),
+        expand=1, visible=os.path.exists(PICTOR_FLAG))
+    pictor_box = ft.Container(bgcolor=DARK, top=0, bottom=0, visible=False)
+
+    def _pictor_place(on):
+        """Page gardée ouverte mais poussée hors de l'écran quand on
+        change d'onglet : sinon elle repartirait du code d'accès."""
+        if on and pictor_box.content is None:
+            pictor_box.content = WebView(url=PICTOR_URL, expand=True,
+                                         bgcolor=DARK)
+            pictor_box.visible = True
+        pictor_box.left, pictor_box.right = (0, 0) if on else (9999, -9999)
+        statusbar.visible = panels_dock.visible = not on
+
+    def _pictor_toggle():
+        """Montre ou cache l'onglet ; caché, la page est fermée."""
+        show = not pictor_tab.visible
+        if show:
+            open(PICTOR_FLAG, "w").close()
+        else:
+            os.remove(PICTOR_FLAG)
+            pictor_box.content, pictor_box.visible = None, False
+        pictor_tab.visible = show
+        # Pas ouvert d'office : créée pendant qu'un dialogue se ferme, la
+        # page restait invisible sous Linux.
+        _select_surface("files" if state["surface"] == "pictor"
+                        else state["surface"])
+
     left_rail = ft.Container(
         # Séparateurs entre onglets pour bien les distinguer (retour user).
         content=ft.Column(
@@ -8331,7 +8381,8 @@ def main(page: ft.Page):
              for c in ([ft.Container(height=1, margin=ft.Margin.symmetric(
                                          horizontal=16),
                                      bgcolor=ft.Colors.with_opacity(0.2, WHITE))]
-                       if i else []) + [_rail_tab(*s_)]],
+                       if i else []) + [_rail_tab(*s_)]]
+            + [pictor_tab],
             spacing=0, expand=True),
         width=60, bgcolor=GREY,
     )
@@ -12578,7 +12629,21 @@ def main(page: ft.Page):
                 tight=True, spacing=CONSTANTS.SPACE_SM),
             actions=[_dlg_btn("Annuler", "cancel", on_click=_cancel),
                      _dlg_btn("Enregistrer", "primary", on_click=_save)])
+        konami["dlg"], konami["keys"] = dlg, []
         ui_helpers.show_dialog(page, dlg)
+
+    konami = {"dlg": None, "keys": []}
+
+    def _konami(key):
+        """↑↑↓↓←→←→BA dans la fenêtre Identifiants."""
+        if not (konami["dlg"] and konami["dlg"].open):
+            return
+        keys = konami["keys"] = (
+            konami["keys"] + [key.replace("Arrow", "").strip()])[-10:]
+        if keys == ["Up", "Up", "Down", "Down", "Left", "Right", "Left",
+                    "Right", "B", "A"]:
+            konami["dlg"].open = False   # rien d'enregistré
+            _pictor_toggle()
 
     def _open_pictor(e=None):
         """PictorSomni dans sa fenêtre, à côté de Hub (pas un outil de
@@ -12604,7 +12669,6 @@ def main(page: ft.Page):
         threading.Thread(target=_run, daemon=True).start()
 
     _TITLEBAR_ACCESSORY_TOOLS = [
-        (ft.Icons.AUTO_AWESOME, "PictorSomni", VIOLET, _open_pictor),
         (ft.Icons.KEY_OUTLINED, "Identifiants", YELLOW, _open_identifiants),
         (ft.Icons.BLUETOOTH, "Recevoir un fichier via Bluetooth", BLUE,
          _launch_bluetooth),
@@ -12700,7 +12764,9 @@ def main(page: ft.Page):
 
     # Seul l'onglet est raccourci sous les bandeaux : le rail des
     # onglets garde toute la hauteur (retour user).
-    center_box = ft.Container(center, expand=True,
+    center_box = ft.Container(ft.Stack([
+        ft.Container(center, left=0, top=0, right=0, bottom=0),
+        pictor_box]), expand=True,
                               padding=ft.Padding.only(bottom=0))
     main_row = ft.Row([left_rail, center_box], expand=True, spacing=0,
                       vertical_alignment=ft.CrossAxisAlignment.STRETCH)
@@ -12914,6 +12980,7 @@ def main(page: ft.Page):
             _do_delete(list(selected))
 
     def _on_key_escape(event):
+        _konami(event.key or "")
         # Simple lettre tapée : rien à redessiner. Sinon Flet compare
         # toute la page à chaque frappe (cf. _hover des tuiles).
         if len(event.key or "") == 1 and not (event.ctrl or event.meta):
