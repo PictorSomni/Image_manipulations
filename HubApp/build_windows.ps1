@@ -11,14 +11,24 @@ if (-not (Test-Path "$V\Scripts\flet.exe")) {
   py -3.14 -m venv $V
 }
 & "$V\Scripts\pip" -q install "flet[all]==1.2.0"
-Set-Location "$repo\HubApp"
-Remove-Item -Recurse -Force build -ErrorAction SilentlyContinue
+# Hors du depot : OneDrive verrouille les fichiers pendant la compilation.
+$B = "$env:USERPROFILE\.hub_build"
+Set-Location $env:USERPROFILE
+Remove-Item -Recurse -Force $B -ErrorAction SilentlyContinue
+if (Test-Path $B) { "ECHEC : $B est verrouille, Hub actuel garde tel quel"; exit 1 }
+robocopy "$repo\HubApp" $B /E /XD "$repo\HubApp\build" /NFL /NDL /NJH /NJS /NP | Out-Null
+Set-Location $B
 & "$V\Scripts\flet" build windows --no-compile-packages --yes -v 2>&1 | Select-Object -Last 60
-$src = "$repo\HubApp\build\windows"
+$code = $LASTEXITCODE
+$src = "$B\build\windows"
 $dst = "$env:LOCALAPPDATA\Programs\Hub"
-if (-not (Test-Path "$src\hub.exe")) { "ECHEC : Hub actuel garde tel quel"; exit 1 }
+if ($code -ne 0 -or -not (Test-Path "$src\hub.exe")) { "ECHEC : Hub actuel garde tel quel"; exit 1 }
+while (Get-Process hub -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dst\*" }) {
+  Read-Host "Hub est ouvert : ferme-le puis appuie sur Entree"
+}
 Remove-Item -Recurse -Force $dst -ErrorAction SilentlyContinue
 robocopy $src $dst /E /NFL /NDL /NJH /NJS /NP | Out-Null  # Copy-Item imbriquait
+if ($LASTEXITCODE -ge 8) { "ECHEC : copie incomplete, ferme Hub et relance"; exit 1 }
 $ws = New-Object -ComObject WScript.Shell
 foreach ($d in @([Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop"))) {
   $s = $ws.CreateShortcut("$d\Hub.lnk"); $s.TargetPath = "$dst\hub.exe"; $s.WorkingDirectory = $dst; $s.Save()

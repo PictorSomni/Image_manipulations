@@ -8,6 +8,7 @@ export PATH=/opt/homebrew/bin:$PATH
 V=~/.hub_build_venv
 [ -x $V/bin/flet ] || /opt/homebrew/bin/python3.14 -m venv $V
 $V/bin/pip -q install "flet[all]==1.2.0"
+rm -rf build  # sinon un échec recompilerait l'ancienne version
 $V/bin/flet build macos --arch arm64 --no-compile-packages --yes -v || true          # génère build/flutter (échoue à xcodebuild)
 F=build/flutter
 export PATH=$(ls -d ~/flutter/*/bin | tail -1):$PATH
