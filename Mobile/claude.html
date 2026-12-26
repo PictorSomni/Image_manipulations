@@ -121,7 +121,9 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
   animation: loginIn .75s cubic-bezier(.2, .8, .2, 1) backwards; }
 #lvb.ear { --k: #C49BFF; }
 #lvb canvas { position: absolute; inset: 0; width: 100%; height: 100%;
-  opacity: .55; }
+  opacity: 0; transition: opacity .5s ease; }
+#lvb.say canvas { opacity: .55; }
+#lvb:not(.say)::before { opacity: 0; }
 #lvb > :not(canvas) { position: relative; margin: 0; }
 #lvb .dots { font-size: 64px; line-height: 1; justify-content: center;
   color: color-mix(in srgb, var(--k) 40%, #fff);
@@ -910,6 +912,7 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
   txt: "", at: 0, end: 0, wl: null, ac: null, PAUSE: 2500,
   set(st, icon, label) {
     this.st = st; $("lvb").classList.toggle("ear", st === "ear");
+    $("lvb").classList.toggle("say", st === "say");
     $("lvb").querySelector(".dots").textContent = icon;
     $("lvb").querySelector("h1").textContent = label; },
   // Repère sonore, écran en poche : aigu = à toi, grave = envoyé.
@@ -1952,6 +1955,8 @@ for (const cv of [$("neur"), $("login").querySelector("canvas"),
   function frame(now) {
     requestAnimationFrame(frame);
     if (box.classList.contains("hide") || !box.clientHeight) return;
+    // Batterie : en Live, seul l'encart bouge, et quand Claude parle.
+    if (LV.on && !(box === $("lvb") && LV.st === "say")) return;
     const w = Math.round(box.clientWidth * R), ht = Math.round(
       box.clientHeight * R);
     if (cv.width !== w || cv.height !== ht) { cv.width = w; cv.height = ht; }
@@ -2015,7 +2020,8 @@ for (const cv of [$("neur"), $("login").querySelector("canvas"),
     // Batterie : 30 i/s suffisent (sauf l'encart de réflexion, à 60).
     if (t - lt < 30 && $("busy").classList.contains("hide")) return;
     lt = t;
-    const els = [...document.querySelectorAll(SEL)];
+    if (LV.on && LV.st !== "say") return;
+    const els = LV.on ? [$("lvb")] : [...document.querySelectorAll(SEL)];
     const a = document.activeElement;
     if (a && a.matches("input, textarea")) els.push(a);
     for (const el of els) {
