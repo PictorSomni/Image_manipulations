@@ -133,6 +133,16 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
   flex-direction: column; justify-content: flex-end; }
 #lvr { display: flex; gap: 12px; }
 #lvr button { min-height: 52px; padding: 0 20px; font-size: 16px; }
+/* iOS : la page s'arrête avant le bas de l'écran, la bande restante
+   prend la couleur de html. */
+html:has(#live:not(.hide)) { background: rgb(8, 12, 20) !important; }
+html:has(#lvp:not(.hide)) { background: #000 !important; }
+#live { box-shadow: 0 0 0 120px rgb(8, 12, 20); }
+#live:has(#lvp:not(.hide)) { box-shadow: 0 0 0 120px #000; }
+/* Poche : petit repère sombre, violet = à toi, bleu = Claude. */
+#lvp::before { content: attr(data-i); position: absolute; top: 30%;
+  font: 34px "Material Symbols Rounded"; color: #3f6f8c; }
+#lvp[data-i="mic"]::before { color: #7a55b0; }
 #lvp { position: absolute; inset: 0; background: #000; display: grid;
   place-items: center; color: #aab3c4; touch-action: none; }
 #lvp b { opacity: 0; transition: opacity .3s; padding: 14px 22px;
@@ -913,7 +923,7 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
   set(st, icon, label) {
     this.st = st; $("lvb").classList.toggle("ear", st === "ear");
     $("lvb").classList.toggle("say", st === "say");
-    $("lvb").querySelector(".dots").textContent = icon;
+    $("lvb").querySelector(".dots").textContent = $("lvp").dataset.i = icon;
     $("lvb").querySelector("h1").textContent = label; },
   // Repère sonore, écran en poche : aigu = à toi, grave = envoyé.
   beep(f) {
