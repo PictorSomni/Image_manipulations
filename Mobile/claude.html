@@ -363,7 +363,14 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
 </footer>
 <script>
 let session = "", f = "", pos = null, timer = null;
-try { session = localStorage.getItem("s") || ""; } catch (e) {}
+// Ouvert depuis Hub (« #hub », PC partagés) : le jeton ne survit pas à la
+// fenêtre, le code est redemandé à chaque fois.
+let store = null;
+try {
+  if (location.hash === "#hub") sessionStorage.setItem("hub", "1");
+  store = sessionStorage.getItem("hub") ? sessionStorage : localStorage;
+  session = store.getItem("s") || "";
+} catch (e) {}
 const $ = id => document.getElementById(id);
 const log = $("log");
 
@@ -446,7 +453,7 @@ async function login() {
   $("err").textContent = "";
   try {
     session = (await call("/login", {pin: $("pin").value})).session;
-    try { localStorage.setItem("s", session); } catch (e) {}
+    try { store.setItem("s", session); } catch (e) {}
     $("pin").value = "";
     show(true);
   } catch (e) { $("err").textContent = e.message; }

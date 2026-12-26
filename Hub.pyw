@@ -12580,7 +12580,31 @@ def main(page: ft.Page):
                      _dlg_btn("Enregistrer", "primary", on_click=_save)])
         ui_helpers.show_dialog(page, dlg)
 
+    def _open_pictor(e=None):
+        """PictorSomni dans sa fenêtre, à côté de Hub (pas un outil de
+        lot : ni barre de progression, ni STOP)."""
+        def _run():
+            env = {k: v for k, v in os.environ.items()
+                   if not k.startswith("FLET_")}  # cf. _launch_tool
+            data = os.path.join(_APP_DIR, "Data")
+            try:
+                code = subprocess.run(
+                    [sys.executable, os.path.join(data, "PictorSomni.pyw")],
+                    env=env, cwd=data, stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL).returncode
+            except OSError:
+                code = 1
+            if code == 3:
+                _log_to_terminal("PictorSomni : mets d'abord Hub à jour",
+                                 YELLOW)
+            elif code > 0:
+                _log_to_terminal("[ERREUR] PictorSomni ne s'est pas "
+                                 "ouvert", RED)
+        threading.Thread(target=_run, daemon=True).start()
+
     _TITLEBAR_ACCESSORY_TOOLS = [
+        (ft.Icons.AUTO_AWESOME, "PictorSomni", VIOLET, _open_pictor),
         (ft.Icons.KEY_OUTLINED, "Identifiants", YELLOW, _open_identifiants),
         (ft.Icons.BLUETOOTH, "Recevoir un fichier via Bluetooth", BLUE,
          _launch_bluetooth),
