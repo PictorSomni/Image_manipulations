@@ -103,7 +103,42 @@ pre { font: 12px ui-monospace, monospace; white-space: pre-wrap;
     inset 0 0 40px -6px rgba(69, 195, 255, .9),
     0 0 46px 4px rgba(95, 195, 255, .8), 0 10px 26px rgba(0, 0, 0, .45); } }
 @media (prefers-reduced-motion: reduce) {
-  #login, #login * { animation: none !important; } }
+  #login, #login *, #lvb { animation: none !important; } }
+/* Live : conversation à la voix. Violet = Charles parle, bleu = Claude. */
+#live { position: fixed; inset: 0; z-index: 200; background: rgb(8, 12, 20);
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 22px; padding: 16px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; }
+#lvb { --k: #8FD4FF; position: relative; margin: 0; overflow: hidden;
+  width: min(460px, 100%); min-height: 340px; padding: 60px 24px 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  border-radius: 10px; background: rgba(10, 13, 19, .92);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 35%, transparent),
+    inset 0 0 34px -8px var(--k),
+    0 0 34px 0 color-mix(in srgb, var(--k) 60%, transparent);
+  transition: box-shadow .5s ease;
+  animation: loginIn .75s cubic-bezier(.2, .8, .2, 1) backwards; }
+#lvb.ear { --k: #C49BFF; }
+#lvb canvas { position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: .55; }
+#lvb > :not(canvas) { position: relative; margin: 0; }
+#lvb .dots { font-size: 64px; line-height: 1; justify-content: center;
+  color: color-mix(in srgb, var(--k) 40%, #fff);
+  text-shadow: 0 0 22px var(--k); }
+#lvt { color: #e8edf6; text-align: center; line-height: 1.45;
+  max-height: 7.2em; overflow: hidden; display: flex;
+  flex-direction: column; justify-content: flex-end; }
+#lvr { display: flex; gap: 12px; }
+#lvr button { min-height: 52px; padding: 0 20px; font-size: 16px; }
+#lvp { position: absolute; inset: 0; background: #000; display: grid;
+  place-items: center; color: #aab3c4; touch-action: none; }
+#lvp b { opacity: 0; transition: opacity .3s; padding: 14px 22px;
+  border-radius: 10px; font-weight: 500;
+  background: linear-gradient(90deg, #6b4aa8 var(--h, 0%), #1a1f2a 0); }
+#lvp.see b { opacity: 1; }
+@property --h { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+#lvp.hold { --h: 100%; transition: --h 1.5s linear; }
 .hide { display: none !important; }
 #upd { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 #upd #mail { flex-basis: 100%; background: var(--red); color: #1b1d21;
@@ -391,8 +426,20 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <input id="files" type="file" multiple class="hide">
   <button class="k-vio" onclick="$('files').click()"><span class="ms">attach_file</span></button>
   <textarea id="msg" rows="1"></textarea>
+  <button id="lvgo" class="k-cyan hide" onclick="LV.start()"
+    aria-label="Live"><span class="ms">graphic_eq</span></button>
   <button class="k-vio" onclick="send()"><span class="ms">send</span></button>
 </footer>
+<div id="live" class="hide">
+  <div id="lvb" class="lz"><canvas></canvas>
+    <span class="ms dots">mic</span><h1></h1><p id="lvt"></p></div>
+  <div id="lvr">
+    <button class="k-vio" onclick="LV.pocket(true)"><span
+      class="ms">lock</span> Poche</button>
+    <button class="warn" onclick="LV.stop()"><span
+      class="ms">close</span> Fermer</button></div>
+  <div id="lvp" class="hide"><b>Maintiens pour déverrouiller</b></div>
+</div>
 <script>
 let session = "", f = "", pos = null, timer = null;
 // Ouvert depuis Hub (« #hub », PC partagés) : le jeton ne survit pas à la
@@ -573,6 +620,7 @@ async function poll() {
                    : []).concat(d.upd));
     if ("ask" in d) showAsk(d.ask);
     if ("busy" in d) {
+      LV.work = !!d.busy;
       if (d.busy) sent = 0;
       busy(d.busy || (Date.now() - sent < 15000 ? "Envoi…" : ""));
     }
@@ -585,7 +633,8 @@ async function poll() {
       else if (e.k === "text") { add("text", e.t);
         // Page cachée (2e onglet, autre appareil en veille) : muette,
         // sinon la réponse était lue en double, décalée (retour user).
-        if (live && !document.hidden) sayOnce(e.t); }
+        if (live && LV.on) LV.say(e.t);
+        else if (live && !document.hidden) sayOnce(e.t); }
       else if (e.k === "think") add("think", e.t);
       else if (e.k === "tool") add("tool", e.t);
       else if (e.k === "img") img(e.t);
@@ -643,6 +692,8 @@ function showAsk(a) {
   askAt = a && a.at;
   if (askBox) { askBox.remove(); askBox = null; }
   if (a) askBox = ask(a.q, true, a.perm);
+  if (a && LV.on) LV.say("J'ai une question pour toi à l'écran. "
+    + a.q.map(q => q.t).join(". "));
 }
 
 function ask(qs, live, perm) {
@@ -850,6 +901,117 @@ function sayOnce(t) {
   } catch (e) {}
   say(t);
 }
+// ── Live : écoute → envoi après une pause → réponse lue → écoute ─────
+// Micro fermé pendant la lecture (sinon Claude s'entend lui-même).
+// ponytail: reconnaissance du navigateur (iOS, Chrome) ; Whisper sur le
+// Pi si elle est refusée dans l'app de l'écran d'accueil.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
+  txt: "", at: 0, end: 0, wl: null, ac: null, PAUSE: 2500,
+  set(st, icon, label) {
+    this.st = st; $("lvb").classList.toggle("ear", st === "ear");
+    $("lvb").querySelector(".dots").textContent = icon;
+    $("lvb").querySelector("h1").textContent = label; },
+  // Repère sonore, écran en poche : aigu = à toi, grave = envoyé.
+  beep(f) {
+    try { const a = this.ac, o = a.createOscillator(), v = a.createGain();
+      o.frequency.value = f; o.connect(v).connect(a.destination);
+      v.gain.setValueAtTime(.12, a.currentTime);
+      v.gain.exponentialRampToValueAtTime(.001, a.currentTime + .18);
+      o.start(); o.stop(a.currentTime + .2); } catch (e) {} },
+  async wake() {  // écran gardé allumé : verrouillé, iOS coupe le micro
+    try { this.wl = await navigator.wakeLock.request("screen");
+      if (!this.on) this.wl.release(); } catch (e) {} },
+  start() {
+    if (this.on) return;
+    this.on = true; this.q = []; hush(); $("lvt").textContent = "";
+    if (document.activeElement) document.activeElement.blur();
+    $("live").classList.remove("hide");
+    try { this.ac = this.ac || new AudioContext(); this.ac.resume(); }
+    catch (e) {}
+    this.wake();
+    this.say("Je t'écoute");  // geste : débloque la voix sur iOS
+    this.tm = setInterval(() => this.tick(), 250); },
+  stop() {
+    this.on = false; clearInterval(this.tm); this.q = []; this.u = null;
+    speechSynthesis.cancel(); this.deaf(); this.st = "";
+    if (this.wl) this.wl.release().catch(() => {});
+    this.wl = null; this.pocket(false); $("live").classList.add("hide"); },
+  deaf() { const x = this.rec; this.rec = null; this.txt = "";
+    if (x) { x.onend = x.onresult = x.onerror = null;
+      try { x.abort(); } catch (e) {} } },
+  say(t) {
+    t = t.replace(/```[\s\S]*?```/g, " ").replace(/https?:\/\/\S+/g, "lien")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`#_>|]/g, "");
+    this.q.push(...t.split(/\n+/).map(x => x.trim()).filter(Boolean)); },
+  next() {
+    const t = this.q.shift(), u = new SpeechSynthesisUtterance(t);
+    this.set("say", "graphic_eq", "Claude"); $("lvt").textContent = t;
+    u.lang = "fr-FR"; this.u = u;
+    // iOS perd parfois « onend » : délai de secours.
+    this.end = Date.now() + 5000 + t.length * 130;
+    u.onend = u.onerror = () => { if (this.u === u) this.u = null; };
+    speechSynthesis.speak(u); },
+  listen() {
+    this.set("ear", "mic", "Je t'écoute"); $("lvt").textContent = "";
+    this.txt = ""; this.beep(880); this.open(""); },
+  open(kept) {  // iOS ferme seul l'écoute : on rouvre en gardant le texte
+    const x = this.rec = new SR(), t0 = Date.now();
+    x.lang = "fr-FR"; x.continuous = x.interimResults = true;
+    x.onresult = e => {
+      this.txt = (kept + " " + [...e.results].map(
+        y => y[0].transcript.trim()).join(" ")).trim();
+      this.at = Date.now(); $("lvt").textContent = this.txt; };
+    x.onerror = e => {
+      if (/not-allowed|audio-capture/.test(e.error)) {
+        this.deaf(); this.set("ko", "mic_off", "Micro refusé"); } };
+    x.onend = () => { if (this.rec !== x) return;
+      setTimeout(() => { if (this.rec === x) this.open(this.txt); },
+        Date.now() - t0 < 1000 ? 1000 : 100); };
+    try { x.start(); } catch (e) {} },
+  async send() {
+    // « [Live] » : Claude sait que sa réponse sera écoutée, pas lue.
+    const t = this.txt; this.deaf(); this.beep(440);
+    this.set("wait", "more_horiz", "Je réfléchis");
+    sent = follow = Date.now();
+    try { await call("/send", {text: "[Live] " + t}); }
+    catch (e) { sent = 0; this.say("Message pas envoyé : " + t); } },
+  tick() {
+    if (this.st === "ko" || document.hidden) return;
+    if (this.u) { if (Date.now() < this.end) return;
+      this.u = null; speechSynthesis.cancel(); }
+    if (this.st === "ear") {
+      if (this.txt) { if (Date.now() - this.at > this.PAUSE) this.send();
+        return; }
+      if (!this.q.length) return;
+      this.deaf(); }
+    if (this.q.length) return this.next();
+    if (this.work || Date.now() - sent < 15000) {
+      if (this.st !== "wait") this.set("wait", "more_horiz",
+        "Je réfléchis");
+      return; }
+    this.listen(); },
+  // Toucher l'encart : coupe la lecture, ou réessaie le micro.
+  tap() { if (this.st === "ko") return this.listen();
+    this.q = []; this.u = null; speechSynthesis.cancel(); },
+  // Poche : écran noir qui avale les touchers, appui long pour sortir.
+  pocket(on) { clearTimeout(this.ht); $("lvp").classList.remove("hold");
+    $("lvp").classList.toggle("hide", !on);
+    $("lvb").classList.toggle("hide", on); this.hint(); },
+  hint() { $("lvp").classList.add("see"); clearTimeout(this.st0);
+    this.st0 = setTimeout(() => $("lvp").classList.remove("see"), 2500); },
+};
+if (SR && window.isSecureContext) $("lvgo").classList.remove("hide");
+$("lvb").addEventListener("click", () => LV.tap());
+$("lvp").addEventListener("pointerdown", () => { LV.hint();
+  $("lvp").classList.add("hold"); clearTimeout(LV.ht);
+  LV.ht = setTimeout(() => LV.pocket(false), 1500); });
+for (const ev of ["pointerup", "pointercancel", "pointerleave"])
+  $("lvp").addEventListener(ev, () => { clearTimeout(LV.ht);
+    $("lvp").classList.remove("hold"); });
+document.addEventListener("visibilitychange", () => {
+  if (!LV.on || document.hidden) return;
+  LV.wake(); if (LV.st === "ear") { LV.deaf(); LV.listen(); } });
 // ponytail: notre propre état ; speechSynthesis.speaking n'est pas fiable
 // sur iOS (faux pendant la lecture), d'où la relecture au lieu de l'arrêt.
 let talking = null;
@@ -1774,7 +1936,8 @@ const PANEL = () => !$("pv").classList.contains("hide") ||
 </script>
 <script>
 /* Grille de points à ondes (gouttes aléatoires + toucher) */
-for (const cv of [$("neur"), $("login").querySelector("canvas")]) {
+for (const cv of [$("neur"), $("login").querySelector("canvas"),
+  $("lvb").querySelector("canvas")]) {
   const box = cv.parentNode;
   const g = cv.getContext("2d"), R = devicePixelRatio || 1, GAP = 13 * R;
   let waves = [], next = 0;
