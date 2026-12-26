@@ -2,10 +2,15 @@
 # + raccourcis menu Demarrer et Bureau. Prerequis : Python 3.14 (py), Build
 # Tools avec "Developpement Desktop en C++" (MSVC, CMake, SDK Windows).
 $ErrorActionPreference = "Continue"
+# Flutter cree des liens symboliques : Mode developpeur ou admin obligatoire.
+$t = "$env:TEMP\hub_lien_test"
+cmd /c mklink "$t" "$PSCommandPath" 2>&1 | Out-Null
+if ($LASTEXITCODE -ne 0) { "ECHEC : active le Mode developpeur de Windows (start ms-settings:developers), puis relance"; exit 1 }
+Remove-Item $t -Force
 $env:PYTHONIOENCODING = "utf-8"; $env:PYTHONUTF8 = "1"; $env:TERM = "dumb"
 $repo = Split-Path -Parent $PSScriptRoot
 git -C $repo pull -q
-git -C $repo log -1 --oneline
+git -C $repo --no-pager log -1 --oneline
 $V = "$env:USERPROFILE\.hub_build_venv"
 if (-not (Test-Path "$V\Scripts\flet.exe")) {
   py -3.14 -m venv $V
