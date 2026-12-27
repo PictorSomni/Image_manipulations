@@ -657,6 +657,25 @@ function fsize(n) {
   }
 }
 
+// Position : envoyée seulement quand Claude la demande (pictor-ou).
+function ou(id) {
+  if (!id || ou.id === id || document.hidden) return;
+  ou.id = id;
+  const dev = /iPhone/.test(navigator.userAgent) ? "iPhone"
+    : /Mac/.test(navigator.userAgent) ? (navigator.maxTouchPoints > 1
+      ? "iPad" : "Mac") : "Ordinateur";
+  const rep = r => call("/ou", {id, dev, live: LV.on, ...r})
+    .catch(() => {});
+  if (!window.isSecureContext || !navigator.geolocation)
+    return rep({err: "adresse sans https"});
+  navigator.geolocation.getCurrentPosition(
+    p => rep({lat: p.coords.latitude, lon: p.coords.longitude,
+              acc: p.coords.accuracy}),
+    e => rep({err: ["", "position refusée", "position introuvable",
+                    "position trop lente"][e.code]}),
+    {enableHighAccuracy: true, timeout: 18000, maximumAge: 15000});
+}
+
 async function poll() {
   if (poll.busy) return; poll.busy = true;
   try {
@@ -669,6 +688,7 @@ async function poll() {
     if (d.upd) upd((d.mail ? [[`${d.mail} mail(s) perso à voir`, "mail"]]
                    : []).concat(d.upd));
     if ("ask" in d) showAsk(d.ask);
+    ou(d.ou);
     if ("busy" in d) {
       LV.work = !!d.busy;
       if (d.busy) sent = 0;
@@ -987,6 +1007,11 @@ const LV = {on: false, work: false, st: "", q: [], u: null, rec: null,
     try { this.ac = this.ac || new AudioContext(); this.ac.resume(); }
     catch (e) {}
     this.wake();
+    // Autorisation demandée maintenant, téléphone en main (rien n'est
+    // envoyé) : en poche, il serait trop tard pour toucher « Autoriser ».
+    if (!this.geo && navigator.geolocation) { this.geo = true;
+      navigator.geolocation.getCurrentPosition(() => {}, () => {},
+        {maximumAge: Infinity, timeout: 9000}); }
     this.say("Je t'écoute");  // geste : débloque la voix sur iOS
     this.tm = setInterval(() => this.tick(), 250); },
   stop() {

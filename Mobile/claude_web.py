@@ -47,6 +47,8 @@ SHARES = os.path.expanduser("~/.pictor_shares.json")
 JEU = os.path.expanduser("~/jeu")
 # Tâches + agenda perso (PictorSomni uniquement, jamais hub_sync).
 PERSO = os.path.expanduser("~/.pictor_perso.json")
+# Position demandée par Claude (Pi/pictor_ou.py), en mémoire vive.
+OU = f"/run/user/{os.getuid()}/pictor_ou" if hasattr(os, "getuid") else ""
 
 
 def _perso():
@@ -464,6 +466,33 @@ def _perm(pane):
             "q": [{"t": text, "o": opts, "multi": False}]}
 
 
+def _ou():
+    """Identifiant de la demande de position en cours, ou ""."""
+    try:
+        p = os.path.join(OU, "req")
+        if time.time() - os.path.getmtime(p) < 40:
+            with open(p, encoding="utf-8") as f:
+                return f.read()
+    except OSError:
+        pass
+    return ""
+
+
+def _ou_rep(d):
+    """Réponse d'un appareil, seulement si Claude vient de demander."""
+    if not _ou() or d.get("id") != _ou():
+        return False
+    r = {"id": d["id"], "live": bool(d.get("live")),
+         "dev": re.sub(r"[^\w ]", "", str(d.get("dev")))[:20]}
+    try:
+        r.update({k: float(d[k]) for k in ("lat", "lon", "acc")})
+    except (KeyError, TypeError, ValueError):
+        r["err"] = re.sub(r"[^\w ]", "", str(d.get("err")))[:40]
+    with _lock, open(os.path.join(OU, "rep"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(r) + "\n")
+    return True
+
+
 def _ask(pane):
     """Question à choix en attente (déposée par Pi/ask_hook.py), ou
     demande d'autorisation, ou None."""
@@ -804,7 +833,7 @@ class Handler(quiz.Handler):
             except (OSError, ValueError):
                 mail = 0
             return self._send(200, {"f": q["f"], "pos": pos, "ev": ev,
-                                    "mail": mail,
+                                    "mail": mail, "ou": _ou(),
                                     "busy": _busy(pane), "upd": upd,
                                     "ask": _ask(pane)})
         if path == "/perso":
@@ -934,6 +963,8 @@ class Handler(quiz.Handler):
                 _perso_save({"tasks": data["tasks"],
                              "events": data["events"]})
             return self._send(200, {"ok": True})
+        if self.path == "/ou":
+            return self._send(200, {"ok": _ou_rep(data)})
         if self.path == "/subscribe":
             push.subscribe(data)
             push.send("Claude", "Notifications activées")
