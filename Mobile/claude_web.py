@@ -702,7 +702,8 @@ class Handler(quiz.Handler):
         except OSError:
             return False
         got = self.headers.get("X-Pi-Key", "")
-        return bool(key) and hmac.compare_digest(got, key)
+        return bool(key) and hmac.compare_digest(
+            got.encode(), key.encode())
 
     def _session_ok(self):
         if self._pi_key_ok():
@@ -946,7 +947,8 @@ class Handler(quiz.Handler):
                 pin = ""
             time.sleep(1)  # freine les essais
             if not pin or not hmac.compare_digest(
-                    str(data.get("pin", "")), pin):
+                    # octets : un « é » (chiffre sans Maj) plantait
+                    str(data.get("pin", "")).encode(), pin.encode()):
                 return self._send(403, {"error": "PIN incorrect"})
             tok = secrets.token_urlsafe(24)
             with _lock:
