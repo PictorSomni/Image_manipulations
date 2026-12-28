@@ -752,7 +752,7 @@ def _password_ok(typed, secret):
     # iOS met souvent une majuscule initiale : comparaison sans casse,
     # caractères ambigus confondus (0/o, 1/l/i).
     def norm(s):
-        return s.strip().lower().translate(_AMBIGUOUS)
+        return s.strip().lower().translate(_AMBIGUOUS).encode()
     return hmac.compare_digest(norm(typed), norm(secret))
 
 
