@@ -4261,7 +4261,7 @@ def main(page: ft.Page):
                 os.makedirs(tmp, exist_ok=True)
                 path = os.path.join(tmp, name)
                 staged.save(path, format="TIFF")
-            app.embedded_show(path)
+            app.embedded_show(path, str(folder_path))
 
     def _open_crop_tab():
         if crop_page.built:

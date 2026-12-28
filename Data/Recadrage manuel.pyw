@@ -5623,13 +5623,20 @@ class PhotoCropper:
             return (100, 150)
         return (min(w, h), max(w, h))
 
-    def embedded_show(self, path):
+    def full_frame(self):
+        """Mode Ratio, taille manuelle : cadre = photo entière."""
+        self.custom_w_field.value = self.custom_h_field.value = "100"
+        if self.current_format_label == _CUSTOM_KEY:
+            self.current_format = (100.0, 100.0)
+
+    def embedded_show(self, path, folder):
         self.image_paths = [path]
         self.current_index = 0
         self.batch_mode = True
         # Nouvelle série (autre dossier) : Résolution + Taille réelle ;
         # même série : on garde le mode et le format choisis (retour user).
-        folder = os.path.dirname(os.path.abspath(path))
+        # `folder` : dossier de la série, pas celui de `path` (copie
+        # temporaire d'une photo déjà retouchée).
         same = folder == getattr(self, "_embed_dir", None)
         self._embed_dir = folder
         if not same:
@@ -5641,6 +5648,9 @@ class PhotoCropper:
         if self.current_format_label == _REAL_KEY:
             self.current_format = self._real_dims()
             self.update_canvas_size()
+        if self.crop_mode == "ratio":
+            # Les % de la photo précédente rognaient celle-ci.
+            self.full_frame()
         self.load_image(preserve_orientation=False)
         sw = getattr(self, "custom_mode_switch", None)
         if sw is not None and sw.value:
@@ -5867,12 +5877,14 @@ def main(page: ft.Page):
         _embed_state_file = CONSTANTS.state_file(".recadrage_onglet.json")
 
         def _embed_save():
+            ratio = app.crop_mode == "ratio"
+            unit, w, h = (app._before_ratio if ratio else (
+                app.custom_unit, app.custom_w_field.value,
+                app.custom_h_field.value))
             CONSTANTS.save_json(_embed_state_file, {
                 "label": app.format_radio_group.value,
                 "custom": bool(app.custom_mode_switch.value),
-                "w": app.custom_w_field.value, "h": app.custom_h_field.value,
-                "unit": app.custom_unit,
-                "ratio": getattr(app, "crop_mode", "") == "ratio"})
+                "w": w, "h": h, "unit": unit, "ratio": ratio})
 
         _orig_change_ratio = app.change_ratio
 
@@ -6058,13 +6070,15 @@ def main(page: ft.Page):
             # Champs redevenus désactivés : plus moyen de les
             # refocaliser pour masquer le pavé via _show_custom_keypad.
             app.custom_keypad_box.visible = False
+        _sync_custom_unit_for_crop_mode()
         if enabled:
+            if app.crop_mode == "ratio":
+                app.full_frame()
             # Appliquer immédiatement les dimensions saisies en mode personnalisé
             app.change_ratio(type("Evt", (), {"control": type("Ctl", (), {"value": _CUSTOM_KEY})()})())
         else:
             # Retour au format standard actuellement sélectionné
             app.change_ratio(type("Evt", (), {"control": type("Ctl", (), {"value": app.format_radio_group.value})()})())
-        _sync_custom_unit_for_crop_mode()
         page.update()
 
     def _on_custom_mode_toggle(e):
@@ -6081,7 +6095,11 @@ def main(page: ft.Page):
         is_ratio = getattr(app, "crop_mode", "resolution") == "ratio"
         if is_ratio:
             if app.custom_unit != "%":
-                app._unit_before_ratio = app.custom_unit
+                # Des mm lus comme des % changeaient le ratio (retour user).
+                app._before_ratio = (app.custom_unit,
+                                     app.custom_w_field.value,
+                                     app.custom_h_field.value)
+                app.full_frame()
             app.custom_unit = "%"
             app.unit_dropdown.options = [ft.dropdown.Option("%")]
             app.unit_dropdown.value = "%"
@@ -6090,7 +6108,8 @@ def main(page: ft.Page):
             app.custom_h_field.label = "Hauteur (%)"
         else:
             if app.custom_unit == "%":
-                app.custom_unit = getattr(app, "_unit_before_ratio", "mm")
+                (app.custom_unit, app.custom_w_field.value,
+                 app.custom_h_field.value) = app._before_ratio
             app.unit_dropdown.options = [ft.dropdown.Option("mm"), ft.dropdown.Option("px")]
             app.unit_dropdown.value = app.custom_unit
             app.unit_dropdown.disabled = not app.custom_mode_switch.value
@@ -6108,14 +6127,19 @@ def main(page: ft.Page):
 
     def _on_crop_mode_change_and_sync(e):
         _restyle_crop_mode()
+        app.crop_mode = ("resolution", "ratio")[
+            int(e.control.selected_index)]
+        _sync_custom_unit_for_crop_mode()
         app.on_crop_mode_change(e)
+        if app.custom_mode_switch.value and app.crop_mode != "ratio":
+            app.change_ratio(types.SimpleNamespace(
+                control=types.SimpleNamespace(value=_CUSTOM_KEY)))
         if (app.crop_mode != "ratio"
                 and app.format_radio_group.value in CINE_FORMATS):
             app.format_radio_group.value = _REAL_KEY
             app.change_ratio(types.SimpleNamespace(
                 control=types.SimpleNamespace(value=_REAL_KEY)))
         _sync_format_visibility()
-        _sync_custom_unit_for_crop_mode()
         page.update()
 
     format_radios = [ft.Radio(value=fmt, label=fmt, fill_color=BLUE)
@@ -6229,6 +6253,11 @@ def main(page: ft.Page):
     _restyle_crop_mode()
 
     def _reset_crop_mode():
+        # Taille manuelle restée active = cadre carré (100 x 100 mm).
+        app.custom_mode_switch.value = False
+        app.custom_w_field.disabled = app.custom_h_field.disabled = True
+        app.unit_dropdown.disabled = True
+        app.format_radio_group.disabled = False
         if app.crop_mode != "resolution":
             crop_mode_seg.selected_index = 0
             _restyle_crop_mode()
