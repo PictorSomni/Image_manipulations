@@ -62,7 +62,7 @@ import meta_ai
 from ai_tools import _gemini_generate_image
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 ###############################################################
 #                        PALETTE                              #
@@ -873,6 +873,8 @@ async def main(page: ft.Page) -> None:
         img = Image.open(path)
         icc_profile = img.info.get("icc_profile")
         img.load()
+        # Photo verticale : couchée, l'IA ne reconnaissait pas la personne.
+        img = ImageOps.exif_transpose(img)
         # Normalisation sRGB dès le chargement (Display P3 des iPhone,
         # Adobe RGB, JPEG CMJN d'imprimerie...) : sans elle, l'aperçu, les
         # crops envoyés à Gemini ET le fichier enregistré gardaient les
@@ -2575,6 +2577,7 @@ async def main(page: ft.Page) -> None:
         "tool":    0,
         "overlay": False,  # vue de contrôle (fond teinté de rouge)
         "brush":   24,     # rayon du pinceau, pixels écran
+        "sizes":   [24, 12],  # rayon retenu : pinceaux, Affiner
         "stroke":  None,   # [sujet, rayon image, [(x, y)…]]
         "busy":    False,  # trait en cours de raffinement
     }
@@ -2585,7 +2588,7 @@ async def main(page: ft.Page) -> None:
     brush_size_slider = ft.Slider(
         value=_mask["brush"], min=4, max=120, divisions=29,
         label="{value}", active_color=RED, expand=True,
-        on_change=lambda e: _mask.update(brush=int(e.control.value)),
+        on_change=lambda e: _brush_size(int(e.control.value)),
     )
     mask_overlay_btn = ft.IconButton(
         icon=ft.Icons.LAYERS_OUTLINED, icon_color=LIGHT_GREY,
@@ -3100,12 +3103,17 @@ async def main(page: ft.Page) -> None:
             _live_tick()
         rembg_status.update()
 
+    def _brush_size(value: int) -> None:
+        _mask["brush"] = value
+        _mask["sizes"][_mask["tool"] == 3] = value
+
     def _mask_tool_set(tool: int) -> bool:
         """Outil du masque ; vue masque avec les pinceaux, vue normale
         avec Déplacer. True si la vue a changé (aperçu à refaire)."""
         _mask["tool"] = tool
         ui_helpers.seg_grid_set(mask_tool_btn, tool)
         brush_size_slider.active_color = (RED, RED, GREEN, VIOLET)[tool]
+        _mask["brush"] = brush_size_slider.value = _mask["sizes"][tool == 3]
         if not tool:
             _ring_hide()
         if _mask["overlay"] == bool(tool):
@@ -3357,7 +3365,7 @@ async def main(page: ft.Page) -> None:
             # Pixels d'origine sous le masque (rembg noircit le fond) :
             # visibles quand une érosion négative élargit le sujet.
             rgba = base.convert("RGB")
-            rgba.putalpha(cut.getchannel("A"))
+            rgba.putalpha(image_ops.crisp_alpha(rgba, cut.getchannel("A")))
             return rgba
 
         try:

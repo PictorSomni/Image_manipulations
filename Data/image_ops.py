@@ -1640,6 +1640,31 @@ def rembg_alpha(image: Image.Image, *, precise: bool, human: bool,
     return np.asarray(cut.getchannel("A"))
 
 
+def crisp_alpha(image: Image.Image, alpha) -> Image.Image:
+    """Contour net pour un détourage rapide : u2net rend 320 px de côté,
+    agrandis ils font un bord flou. GrabCut tranche dans la seule bande
+    du contour, puis le bord est recollé à celui de la photo."""
+    rgb = np.asarray(image.convert("RGB"))
+    alpha = np.asarray(alpha)
+    size = _fit_size(image.size, GRABCUT_WORK_PX)
+    small = _resize_u8(alpha, size, cv2.INTER_AREA)
+    hard = (small >= 128).astype(np.uint8)
+    band = max(2, round(max(size) / 320 * 1.5))
+    kernel = np.ones((2 * band + 1,) * 2, np.uint8)
+    labels = np.where(hard, cv2.GC_PR_FGD, cv2.GC_PR_BGD).astype(np.uint8)
+    labels[cv2.erode(hard, kernel) == 1] = cv2.GC_FGD
+    labels[cv2.dilate(hard, kernel) == 0] = cv2.GC_BGD
+    if not ((labels == cv2.GC_FGD).any() and (labels == cv2.GC_BGD).any()):
+        return Image.fromarray(alpha)  # rien à apprendre
+    work = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA)
+    cv2.grabCut(np.ascontiguousarray(work[..., ::-1]), labels, None,
+                np.zeros((1, 65)), np.zeros((1, 65)), 3,
+                cv2.GC_INIT_WITH_MASK)
+    out = np.isin(labels, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
+    return Image.fromarray(guided_upsample(
+        cv2.medianBlur(out * 255, 5), rgb, image.width / size[0]))
+
+
 def guided_upsample(mask_small, guide_rgb, factor):
     """Remonte un masque binaire basse résolution à la taille de
     `guide_rgb` en recollant ses bords sur ceux de l'image (filtre

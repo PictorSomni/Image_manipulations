@@ -936,6 +936,7 @@ class PhotoCropper:
         self._mask_tool = 0
         self._mask_overlay = False
         self._brush_px = 24          # rayon du pinceau, pixels écran
+        self._brush_sizes = [24, 12]  # rayon retenu : pinceaux, Affiner
         self._stroke = None          # [sujet, rayon image, [(x, y)…]]
         self._stroke_busy = False    # trait en cours de raffinement
         self._stroke_sessions = {}   # sessions rembg du pinceau
@@ -3423,6 +3424,8 @@ class PhotoCropper:
         self._mask_tool = tool
         self.brush_size_slider.active_color = (RED, RED, GREEN,
                                                VIOLET)[tool]
+        self._brush_px = self._brush_sizes[tool == 3]
+        self.brush_size_slider.value = self._brush_px
         self.brush_size_slider.update()
         if tool:
             self._pipette_cancel()
@@ -3439,6 +3442,7 @@ class PhotoCropper:
 
     def on_brush_size_change(self, e):
         self._brush_px = int(e.control.value)
+        self._brush_sizes[self._mask_tool == 3] = self._brush_px
 
     def _set_mask_overlay(self, on: bool) -> None:
         self._mask_overlay = on
@@ -3721,7 +3725,8 @@ class PhotoCropper:
             # Pixels d'origine + alpha IA : la découpe de rembg met le
             # fond à noir, qui réapparaissait en élargissant le masque
             # ou au pinceau Ajouter.
-            source_rgb.putalpha(result.getchannel("A"))
+            source_rgb.putalpha(image_ops.crisp_alpha(
+                source_rgb, result.getchannel("A")))
             return source_rgb
 
         veil_text = self.load_veil.content.controls[1]

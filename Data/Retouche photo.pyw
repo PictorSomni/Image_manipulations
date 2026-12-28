@@ -56,7 +56,7 @@ import flet as ft
 import flet.canvas as cv
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 DARK = CONSTANTS.COLOR_DARK
 BG = CONSTANTS.COLOR_BACKGROUND
@@ -1713,7 +1713,7 @@ def main(page: ft.Page):
             try:
                 with Image.open(folder_path / name) as im:
                     im.draft("RGB", (200, 200))
-                    im = im.convert("RGB")
+                    im = ImageOps.exif_transpose(im).convert("RGB")
                     im.thumbnail((200, 200))
                     buf = io.BytesIO()
                     im.save(buf, format="JPEG", quality=80)
