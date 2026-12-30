@@ -2773,28 +2773,6 @@ def add_mystical(pil_img, amount, softness, shadows):
     return _to_pil(out)
 
 
-def add_detail(pil_img, source, small, medium, large, protect):
-    """Rend les détails perdus par les effets rêveurs : contraste local
-    à trois tailles, lu sur `source` (la photo avant ces effets).
-    Curseurs 0-100 ; protect épargne les zones lisses (peau, bruit)."""
-    img = np.asarray(pil_img.convert("RGB"), np.float32) / 255.0
-    prev = _luma(np.asarray(source.convert("RGB"), np.float32) / 255.0)
-    add = np.zeros_like(prev)
-    for amount, radius, top in ((small, 0.12, 0.5), (medium, 0.6, 0.3),
-                                (large, 3.0, 0.12)):
-        blur = _blur_pct(prev, radius)
-        band, prev = prev - blur, blur
-        if amount:
-            t2 = (protect / 100.0 * 0.05) ** 2
-            keep = band * band / (band * band + t2 + 1e-9)
-            # Écarts au-delà de `top` atténués : pas de halo au bord.
-            add += amount / 100.0 * 2.0 * keep * band / (
-                1 + (band / top) ** 2)
-    luma = _luma(img)
-    room = np.clip(4 * luma * (1 - luma), 0, 1) ** 0.5  # ni noir ni blanc
-    return _to_pil(img + (add * room)[..., None])
-
-
 def add_dramatic(pil_img, amount, contrast, brightness, saturation):
     """Rendu brut et cinéma type « Dramatic » de Luminar : grands écarts
     de lumière tassés, relief local poussé, couleurs éteintes.
