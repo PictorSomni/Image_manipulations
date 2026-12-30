@@ -1156,11 +1156,16 @@ class PhotoCropper:
             self._status_ring.update()
         except Exception:
             pass
-        if not processing:
+        # Pas de minuteur pendant la fermeture : tué en plein sommeil, il
+        # laissait une erreur asyncio dans Hub (« Task … pending »).
+        if not processing and not getattr(self, '_closing', False):
             delay = (STATUS_ERROR_SECONDS if color == RED
                      else STATUS_INFO_SECONDS)
-            self.page.run_task(self._auto_clear_status,
-                               self._status_token, delay)
+            self._status_timers = [
+                t for t in getattr(self, '_status_timers', [])
+                if not t.done()]
+            self._status_timers.append(self.page.run_task(
+                self._auto_clear_status, self._status_token, delay))
 
     async def _auto_clear_status(self, token, delay):
         """Efface la barre de statut après `delay` secondes, sauf si un
@@ -5712,6 +5717,8 @@ class PhotoCropper:
             # Onglet de Retouche photo : la fenêtre appartient à l'hôte.
             return
         self._closing = True
+        for timer in getattr(self, '_status_timers', []):
+            timer.cancel()
 
         # Fenêtre masquée EN PREMIER : l'interface vide restait affichée
         # plusieurs secondes pendant la finalisation des exports (retour
@@ -5740,6 +5747,8 @@ class PhotoCropper:
                 shutil.rmtree(self._preview_tmp_dir, ignore_errors=True)
         except Exception:
             pass
+        # Laisse les minuteurs annulés se terminer avant la fermeture.
+        await asyncio.sleep(0.05)
         try:
             await self.page.window.destroy()
         except Exception:
