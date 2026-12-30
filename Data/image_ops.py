@@ -2795,6 +2795,30 @@ def add_detail(pil_img, source, small, medium, large, protect):
     return _to_pil(img + (add * room)[..., None])
 
 
+def add_dramatic(pil_img, amount, contrast, brightness, saturation):
+    """Rendu brut et cinéma type « Dramatic » de Luminar : grands écarts
+    de lumière tassés, relief local poussé, couleurs éteintes.
+    amount et contrast 0-100, brightness et saturation -100..100."""
+    img = np.asarray(pil_img.convert("RGB"), np.float32) / 255.0
+    luma = _luma(img)
+    side = min(luma.shape)
+    # Bases qui suivent les contours : pas de halo autour des sujets.
+    fine = _guided_fast(luma, max(1.0, side * 0.004), 0.002)
+    wide = _guided_fast(luma, max(2.0, side * 0.03), 0.02)
+    # Hautes lumières et ombres ramenées vers les mi-tons.
+    tone = np.clip(wide + 0.35 * (0.45 - wide) * np.abs(2 * wide - 0.9),
+                   0, 1) ** (2.0 ** (-brightness / 100.0))
+    c = contrast / 100.0
+    room = np.clip(4 * tone * (1 - tone), 0, 1) ** 0.5  # ni noir ni blanc
+    grey = tone + (luma - wide) + c * room * (
+        1.8 * (fine - wide) + 1.2 * (luma - fine))
+    grey = np.clip(grey, 0, 1)
+    ratio = np.clip(grey / np.maximum(luma, 0.02), 0, 1.6)
+    res = grey[..., None] + (img - luma[..., None]) * (
+        ratio * (1 + saturation / 100.0))[..., None]
+    return _to_pil(img + (res - img) * (amount / 100.0))
+
+
 _DEPTH_URLS = {
     "small": "https://huggingface.co/onnx-community/"
              "depth-anything-v2-small/resolve/main/onnx/"

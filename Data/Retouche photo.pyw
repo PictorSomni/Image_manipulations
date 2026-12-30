@@ -198,6 +198,11 @@ def default_params():
                          "amount": C.MYSTIQUE_AMOUNT,
                          "softness": C.MYSTIQUE_SOFTNESS,
                          "shadows": C.MYSTIQUE_SHADOWS},
+            "dramatic": {"enabled": C.DRAMATIC_ENABLED,
+                         "amount": C.DRAMATIC_AMOUNT,
+                         "contrast": C.DRAMATIC_CONTRAST,
+                         "brightness": C.DRAMATIC_BRIGHTNESS,
+                         "saturation": C.DRAMATIC_SATURATION},
             "detail": {"enabled": C.DETAIL_ENABLED,
                        "small": C.DETAIL_SMALL,
                        "medium": C.DETAIL_MEDIUM,
@@ -547,6 +552,8 @@ def _pipeline_rest(result, params, *, date_label, filename_stem, ref_size,
         result = image_ops.add_bloom(result, a["radius"], a["intensity"])
     fx = [("structure", image_ops.add_structure,
            ("amount", "radius")),
+          ("dramatic", image_ops.add_dramatic,
+           ("amount", "contrast", "brightness", "saturation")),
           ("mystique", image_ops.add_mystical,
            ("amount", "softness", "shadows")),
           ("detail", image_ops.add_detail,
@@ -2824,6 +2831,12 @@ def main(page: ft.Page):
             ("amount", "Intensité", 0, 1, 0.01),
             ("softness", "Douceur", 1, 30, 0.5),
             ("shadows", "Ombres", 0, 1, 0.01)])
+    section_dramatic = _grain_section(
+        "Dramatic", ORANGE, ft.Icons.THUNDERSTORM, ga["dramatic"], [
+            ("amount", "Intensité", 0, 100, 1),
+            ("contrast", "Contraste local", 0, 100, 1),
+            ("brightness", "Luminosité", -100, 100, 1),
+            ("saturation", "Saturation", -100, 100, 1)])
     section_detail = _grain_section(
         "Détail", YELLOW, ft.Icons.CENTER_FOCUS_STRONG, ga["detail"], [
             ("small", "Petits", 0, 100, 1),
@@ -3597,7 +3610,8 @@ def main(page: ft.Page):
         _group("Détails", [section_nettete, section_structure,
                            section_detail, section_denoise]),
         _group("Ambiance",
-               [section_mystique, section_brume, section_rayons,
+               [section_dramatic, section_mystique, section_brume,
+                section_rayons,
                 section_bokeh, section_vignette]),
         _group("Effets pellicule",
                [section_grain1, section_grain2, section_halation,
