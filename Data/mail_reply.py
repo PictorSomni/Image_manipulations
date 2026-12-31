@@ -6,6 +6,7 @@ Rien ne part sans validation dans Hub ou la webapp. Tourne sur le Pi
 (mot de passe via `pass`) ; Hub y accède par hub-sync (POST /mail).
 """
 import base64
+import contextlib
 import email
 import email.utils
 import datetime
@@ -17,10 +18,16 @@ import os
 import re
 import smtplib
 import subprocess
+import threading
 import time
 from email.message import EmailMessage
 
 import hub_sync
+
+try:
+    import fcntl
+except ImportError:  # Windows (mode secours)
+    fcntl = None
 
 HOME = os.path.expanduser("~")
 MAILS = os.path.join(HOME, "briefing_mails.json")
@@ -42,16 +49,35 @@ def _read():
         return []
 
 
+_LOCK = threading.Lock()
+
+
+@contextlib.contextmanager
+def edit():
+    """Modifie la liste des mails, un seul écrivain à la fois : deux
+    « marquer comme lu » simultanés la vidaient (retour user). Un
+    fichier illisible lève une erreur au lieu d'être réécrit vide."""
+    with _LOCK, open(MAILS + ".lock", "w") as lock:
+        if fcntl:  # hub-sync et hub-mobile : deux processus
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            with open(MAILS, encoding="utf-8") as f:
+                mails = json.load(f)
+        except FileNotFoundError:
+            mails = []
+        yield mails
+        with open(MAILS + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(mails, f, ensure_ascii=False, indent=1)
+        os.replace(MAILS + ".tmp", MAILS)
+
+
 def _mark_done(mid, replied=False):
-    mails = _read()
-    for m in mails:
-        if m["message_id"] == mid:
-            m["done"] = True
-            if replied:
-                m["replied"] = True
-    with open(MAILS + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(mails, f, ensure_ascii=False, indent=1)
-    os.replace(MAILS + ".tmp", MAILS)
+    with edit() as mails:
+        for m in mails:
+            if m["message_id"] == mid:
+                m["done"] = True
+                if replied:
+                    m["replied"] = True
 
 
 def quiz_daily():

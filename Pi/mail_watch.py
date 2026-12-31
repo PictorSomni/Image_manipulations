@@ -417,16 +417,13 @@ def _run():
             f"({datetime.datetime.now():%H:%M}) : {summary}")
     # Relire juste avant d'écrire : pendant les appels à Claude, l'app
     # a pu marquer un mail répondu ; l'ancienne copie l'effaçait.
-    current = mail_reply._read()
-    seen = {m["message_id"] for m in current}
     fids = {m["message_id"]: m["files_id"] for m in pending
             if "files_id" in m}
-    for m in current:
-        m.setdefault("files_id", fids.get(m["message_id"], ""))
-    current += [m for m in pending if m["message_id"] not in seen]
-    with open(mail_reply.MAILS + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(current, f, ensure_ascii=False, indent=1)
-    os.replace(mail_reply.MAILS + ".tmp", mail_reply.MAILS)
+    with mail_reply.edit() as current:
+        seen = {m["message_id"] for m in current}
+        for m in current:
+            m.setdefault("files_id", fids.get(m["message_id"], ""))
+        current += [m for m in pending if m["message_id"] not in seen]
 
 
 def _easter(year):

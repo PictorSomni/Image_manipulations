@@ -59,7 +59,7 @@ eval $RS --delete --relative --exclude=__pycache__ --exclude=claude_cwd \
     task_files partage .claude/projects/-home-pictorsomni/memory \
     .claude/CLAUDE.md .claude/settings.json \
     .config/systemd/user/hub-mobile.service \
-    .config/systemd/user/quiz.service bin briefing.md \
+    .config/systemd/user/quiz.service bin briefing.md briefing_mails.json \
     .briefing_prompt.txt gmail_important.md .quiz_path \
     .hub_mobile_lastcat.json .claude_web_push.json \
     "\"$MAC:$DEST/donnees/\"" 2>&1 | grep -v "No such file" || true

@@ -21,7 +21,7 @@ tar czf "$SD/pi/data-$D.tar.gz.tmp" --ignore-failed-read \
     task_files .claude/projects/-home-pictorsomni/memory \
     .claude/CLAUDE.md .claude/settings.json .password-store .gnupg \
     .config/systemd/user/hub-mobile.service .config/systemd/user/quiz.service \
-    bin briefing.md .briefing_prompt.txt gmail_important.md .quiz_path \
+    bin briefing.md briefing_mails.json .briefing_prompt.txt gmail_important.md .quiz_path \
     .hub_mobile_lastcat.json .claude_web_push.json
 crontab -l > "$SD/pi/crontab-$D.txt"
 mv "$SD/pi/data-$D.tar.gz.tmp" "$SD/pi/data-$D.tar.gz"
