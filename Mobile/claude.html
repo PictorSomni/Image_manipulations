@@ -2878,7 +2878,10 @@ function jeu() {
     f.contentWindow.location.pathname === "/jeu/menu/"
       ? "hidden" : "visible"; };
   popen("Jeux", {back: null}, f);
-  $("pvback").onclick = () => { f.src = "/jeu/menu/"; }; }
+  // D'une partie : la liste ; de la liste ou du quiz : le choix.
+  $("pvback").onclick = () => { f.src =
+    /^\/jeu\/(?!menu\/)/.test(f.contentWindow.location.pathname)
+      ? "/jeu/menu/escape.html" : "/jeu/menu/"; }; }
 function ia() {
   drawer(false);
   const chips = (k, vals) => el("div", {className: "chips"},
