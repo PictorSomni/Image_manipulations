@@ -1061,8 +1061,8 @@ BLOOM_INTENSITY  = 0.64
 
 # Effets « Luminar » : Structure, Vignette, Mystique, Brume, Rayons
 STRUCTURE_ENABLED = False
-STRUCTURE_AMOUNT = 30  # -100..100
-STRUCTURE_RADIUS = 1.0  # % de la petite dimension
+STRUCTURE_AMOUNT = -32  # -100..100
+STRUCTURE_RADIUS = 2.0  # % de la petite dimension
 VIGNETTE_ENABLED = False
 VIGNETTE_AMOUNT = -40  # < 0 assombrit, > 0 éclaircit
 VIGNETTE_SIZE = 50
@@ -1073,10 +1073,10 @@ MYSTIQUE_AMOUNT = 0.5
 MYSTIQUE_SOFTNESS = 8
 MYSTIQUE_SHADOWS = 0.3
 DRAMATIC_ENABLED = False
-DRAMATIC_AMOUNT = 60  # 0..100
-DRAMATIC_CONTRAST = 50  # 0..100 : relief local
+DRAMATIC_AMOUNT = 64  # 0..100
+DRAMATIC_CONTRAST = 64  # 0..100 : relief local
 DRAMATIC_BRIGHTNESS = 0  # -100..100
-DRAMATIC_SATURATION = -40  # -100..100
+DRAMATIC_SATURATION = 0  # -100..100
 BRUME_ENABLED = False
 BRUME_AMOUNT = 0.4
 BRUME_DEPTH = 0.0  # 0 uniforme · 1 fond · 2 fond seul
