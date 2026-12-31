@@ -217,7 +217,7 @@ h1 span { background: none; color: var(--text); }
 <main id="app"></main>
 <script>
 const $app = document.getElementById("app");
-const S = {info: null, profile: localStorage.quizProfile || "Ensemble",
+const S = {info: null, profile: "Charles",
   themes: JSON.parse(localStorage.quizThemes || "[]"), kind: localStorage.quizKind || "qcm",
   level: +localStorage.quizLevel || 0, game: null};
 S.sound = localStorage.quizSound !== "0";
@@ -303,8 +303,6 @@ async function home() {
     catch (e) { return show(h("div", {class: "wait"}, "Erreur : " +
       e.message)); }
   }
-  const names = ["Aurélie", "Charles", S.info.team];
-  if (!names.includes(S.profile)) S.profile = S.info.team;
   const p = S.info.profiles[S.profile] || {};
   // Plusieurs thèmes cochés (retour user) ; aucun = tout mélangé.
   const all = S.info.themes[0];
@@ -324,11 +322,6 @@ async function home() {
       if (t && !S.themes.includes(t)) pick(t); }}, "+"));
   show(
     h("h1", {class: "title"}, h("span", {}, "Quiz")),
-    h("div", {class: "muted", style: "text-align:center"}, "Apprendre ensemble, une question à la fois"),
-    h("div", {class: "label"}, "Qui joue"),
-    h("div", {class: "seg"}, ...names.map(v => h("button",
-      {class: v === S.profile ? "on" : "", onclick: () => {
-        S.profile = v; localStorage.quizProfile = v; redraw(); }}, v))),
     h("div", {class: "card stats"},
       h("div", {}, h("div", {class: "ico"}, "🧭"),
         h("b", {}, (p.good || 0) + (p.bad || 0)),
