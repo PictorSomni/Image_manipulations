@@ -14,6 +14,7 @@ Pour Charles seul, triple verrou :
 """
 
 
+import datetime
 import glob
 import hmac
 import json
@@ -57,6 +58,42 @@ def _perso():
             return json.load(f)
     except (OSError, ValueError):
         return {"tasks": [], "events": []}
+
+
+def _brief():
+    """Briefing : météo, mails perso à regarder (3 jours) et le texte
+    du matin de la boutique, complété par la veille des mails."""
+    from __main__ import load_weather  # ponytail: lancé par mobile.py
+    import hub_sync
+    home, now = os.path.expanduser("~"), datetime.date.today()
+    out = {"text": "", "at": None, "mails": [], "weather": None, "pi": []}
+    for key, call in (("weather", load_weather),
+                      ("pi", hub_sync.pi_problems)):
+        try:
+            out[key] = call()
+        except Exception as exc:
+            print(f"[Claude web] briefing, {key} : {exc}", flush=True)
+    try:
+        path = os.path.join(home, "briefing.md")
+        with open(path, encoding="utf-8") as f:
+            out["text"] = f.read()
+        out["at"] = os.path.getmtime(path)
+    except OSError:
+        pass
+    try:
+        with open(os.path.join(home, "gmail_important.md"),
+                  encoding="utf-8") as f:
+            blocks = re.split(r"(?m)^## ", f.read())[1:]
+    except OSError:
+        blocks = []
+    days = {f"{now - datetime.timedelta(k):%d/%m}" for k in range(3)}
+    for b in blocks:
+        if b[:5] in days:
+            out["mails"] += [
+                {"t": t, "from": who, "s": "" if "impossible" in s else s}
+                for t, who, s in re.findall(
+                    r"(?m)^- \*\*(.+?)\*\* — (.*?)(?: <.*>)?\n  (.*)", b)]
+    return out
 
 
 def _perso_save(d):
@@ -839,6 +876,8 @@ class Handler(quiz.Handler):
                                     "ask": _ask(pane)})
         if path == "/perso":
             return self._send(200, _perso())
+        if path == "/brief":
+            return self._send(200, _brief())
         if path == "/job":
             return self._send(200, _job)
         if path == "/screen":

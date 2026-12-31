@@ -211,7 +211,7 @@ html:has(#lvp:not(.hide)) { background: #000 !important; }
 .m.text { border-left: 3px solid var(--green); }
 .m.tool { border-left: 3px solid var(--orange); }
 .m.think { border-left: 3px solid #ffffff33; }
-#drawer { grid-column: 1 / -1; display: flex; align-items: center;
+#drawer { grid-column: 1 / -2; display: flex; align-items: center;
   gap: 8px; min-height: 40px; padding: 8px 12px; font-weight: 700;
   color: var(--blue); background: color-mix(in srgb, var(--blue) 16%,
   transparent); border-bottom: 3px solid var(--blue);
@@ -418,6 +418,8 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
 </div>
   <button id="drawer" onclick="drawer()"><span class="ms">build</span>
     <b>Outils</b><span class="ms chev">chevron_right</span></button>
+  <button id="brBtn" class="k-ora" onclick="brief()"><span class="ms">wb_sunny</span>
+    <b>Briefing</b></button>
   <div id="tools"><div>
   <button id="filesBtn" class="k-cob" onclick="files()"><span class="ms">folder_open</span>
     <b>Fichiers</b></button>
@@ -1807,6 +1809,27 @@ body.rails #pv { margin-inline: 104px; }
   white-space: normal; line-height: 1.2; }
 #pvb h4 { margin: 8px 0 0; color: #8FD4FF; font-size: 13px;
   text-transform: uppercase; letter-spacing: .08em; }
+/* Briefing : une carte par sujet, liseré de sa couleur. */
+#pvb .bf { width: 100%; max-width: 760px; margin: 0 auto; flex: none;
+  padding: 12px 14px; border-radius: 10px; background: rgba(34, 40, 52, .8);
+  border-left: 3px solid var(--k); box-sizing: border-box; }
+#pvb .bf h4 { margin: 0 0 4px; color: color-mix(in srgb, var(--k) 70%, #fff);
+  display: flex; align-items: center; gap: 8px; }
+#pvb .bf h4 small { margin-left: auto; color: #9FB4C8; text-transform: none;
+  letter-spacing: 0; font-weight: 400; }
+#pvb .bfh { width: 100%; max-width: 760px; margin: 8px auto 0; }
+.bf p { margin: 0; padding: 8px 0; color: #f2fbff; font-size: 16px;
+  line-height: 1.4; }
+.bf p + p { border-top: 1px solid #ffffff14; }
+.bf p small { display: block; color: #9FB4C8; font-size: 13px; }
+.bf p a { color: #8FD4FF; white-space: nowrap; }
+.bfw { display: flex; align-items: center; gap: 12px; }
+.bfw > .ms { font-size: 38px; color: var(--k); }
+.bfw > div { flex: 1; color: #f2fbff; font-size: 18px; font-weight: 600; }
+.bfw > div small { display: block; color: #9FB4C8; font-size: 13px;
+  font-weight: 400; }
+.bfw > span:not(.ms) { text-align: center; font-size: 13px; color: #cfe6f5; }
+.bfw > span .ms { display: block; font-size: 22px; }
 /* Options : sections en cartes, centrées, grilles régulières. */
 #pvb .osec { width: 100%; max-width: 760px; margin: 0 auto 22px;
   padding: 18px 22px 22px; border-radius: 14px;
@@ -2739,7 +2762,7 @@ if (AURORA) { // Halo bleu-blanc autour de la réflexion, devant les messages, s
   const c = document.createElement("button"); c.className = "k-ice";
   c.innerHTML = '<span class="ms">forum</span><b>Claude</b>';
   c.onclick = () => home(); c.id = "railHome";
-  side("l", [c, $("filesBtn"), $("newsBtn"), $("quizBtn"),
+  side("l", [c, $("brBtn"), $("filesBtn"), $("newsBtn"), $("quizBtn"),
     $("jeuBtn")]);
   side("l top", [$("pvback")]);  // Retour : coin haut gauche (iOS)
   const o = document.createElement("button"); o.className = "k-ora";
@@ -2795,7 +2818,7 @@ function enter(nodes) {
       boxShadow: "none", translate: "0 16px"}, {translate: "0 0"}]
     : [{opacity: 0, translate: "0 16px"}, {opacity: 1, translate: "0 0"}],
     {...T, delay});
-  const SOLID = /^(IMG|CANVAS|BUTTON|TEXTAREA|INPUT|LABEL|H4|B|SPAN)$/;
+  const SOLID = /^(IMG|CANVAS|BUTTON|TEXTAREA|INPUT|LABEL|H4|B|P|SPAN)$/;
   const leaves = (n, d = 0) => [...n.children].flatMap(c =>
     d < 2 && c.children.length > 1 && !SOLID.test(c.tagName)
       ? leaves(c, d + 1) : [c]);
@@ -3175,6 +3198,64 @@ const pid = () => Date.now().toString(36) + Math.random().toString(36)
 const ib = (icon, onclick, cls) => el("button", {className: cls || "",
   onclick}, el("span", {className: "ms", textContent: icon}));
 
+// Briefing : météo, perso du jour, puis la boutique (~/briefing.md).
+const BFK = [[/échéance/i, "k-red", "alarm"], [/mail/i, "k-green", "mail"],
+  [/agenda/i, "k-cyan", "calendar_month"],
+  [/rappel/i, "k-yel", "push_pin"], [/./, "k-bd", "info"]];
+function bfText(t) {  // gras + numéros de GSM à toucher (contenu externe)
+  return t.split(/(\*\*.+?\*\*|\b04\d\d[ .\/]?(?:\d\d[ .]?\d\d[ .]?\d\d|\d{3}[ .]?\d{3})\b)/)
+    .map((x, i) => i % 2 === 0 ? x : x.startsWith("*")
+      ? el("b", {textContent: x.slice(2, -2)})
+      : el("a", {href: "tel:" + x.replace(/\D/g, ""), textContent: x}));
+}
+function bfCard(title, k, icon, rows, when) {
+  return rows.length ? el("div", {className: "bf " + k},
+    el("h4", {}, el("span", {className: "ms", textContent: icon}), title,
+      when ? el("small", {textContent: when}) : null), ...rows) : null;
+}
+async function brief() {
+  drawer(false);
+  if ($("pvt").textContent !== "Briefing"
+      || $("pv").classList.contains("hide"))
+    popen("Briefing", el("div", {className: "muted"}, "Chargement…"));
+  let d;
+  try { [d, PERSO] = await Promise.all([call("/brief"), call("/perso")]); }
+  catch (e) { return popen("Briefing", el("div", {}, e.message)); }
+  if ($("pvt").textContent !== "Briefing") return;  // déjà parti ailleurs
+  const w = d.weather, ic = n => el("span", {className: "ms",
+    textContent: n});
+  const wx = w && el("div", {className: "bf k-ora"},
+    el("div", {className: "bfw"}, ic(w.icon),
+      el("div", {textContent: `${w.max}° / ${w.min}°`},
+        el("small", {textContent: `${w.label} · pluie ${w.rain} %`})),
+      ...w.next.map(n => el("span", {}, new Date(n.day + "T12:00")
+        .toLocaleDateString("fr-BE", {weekday: "short"}), ic(n.icon),
+        n.max + "°"))));
+  const me = [];
+  for (const [k, name] of ["Aujourd'hui", "Demain"].entries()) {
+    const x = new Date(); x.setDate(x.getDate() + k);
+    for (const e of evOn(iso(x))) me.push(el("p", {}, el("b", {},
+      name + (e.h ? " " + e.h : "")), " : " + e.t)); }
+  for (const t of PERSO.tasks) if (!t.done
+      && (t.cat || "Tâches") === "Tâches") me.push(el("p", {}, t.t));
+  const shop = d.text.split(/^## /m).slice(1).map(s => {
+    const [title, ...ls] = s.split("\n");
+    const [, k, icon] = BFK.find(([r]) => r.test(title));
+    return bfCard(title.trim(), k, icon, ls.filter(l => l.trim()).map(l =>
+      el("p", {}, ...bfText(l.replace(/^\s*[-*] /, ""))))); });
+  const at = d.at && new Date(d.at * 1000);
+  popen("Briefing", wx,
+    bfCard("Le Pi", "k-red", "warning", d.pi.map(p => el("p", {},
+      typeof p === "string" ? p : p.text || JSON.stringify(p)))),
+    bfCard("Perso", "k-vio", "person", me),
+    bfCard("Mails perso", "k-pink", "mail", d.mails.map(m => el("p", {},
+      el("b", {textContent: m.t}), el("small", {textContent: m.from}),
+      m.s))),
+    at && el("h4", {className: "bfh", textContent: "Boutique · " + at.toLocaleString("fr-BE",
+      {weekday: "long", day: "numeric", month: "long", hour: "2-digit",
+        minute: "2-digit"})}),
+    ...shop);
+}
 async function todo() {
   drawer(false);
   try { await perso(); } catch (e) { return toast(e.message); }
