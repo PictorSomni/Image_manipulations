@@ -440,6 +440,7 @@ body:has(#fv:not(.hide)) #busy { display: none !important; }  /* + ses halos */
   <hr class="tsep">
   <button class="k-bd" onclick="shell()"><span class="ms">terminal</span> Terminal</button>
   <button class="k-green" onclick="act('bilan', 'Bilan du Pi')"><span class="ms">monitor_heart</span> Bilan</button>
+  <button class="k-cyan" onclick="requetes()"><span class="ms">swap_vert</span> Requêtes</button>
   <button class="k-bd" onclick="screen_()"><span class="ms">visibility</span> Écran Claude</button>
   <button class="k-yel" onclick="act('relancer_claude', 'Reconnecter Claude')"><span class="ms">restart_alt</span> Reconnecter</button>
   <button class="warn" onclick="act('reboot', 'Redémarrer le Pi')"><span class="ms">power_settings_new</span> Redémarrer</button>
@@ -1790,6 +1791,24 @@ body.rails #pv { margin-inline: 104px; }
 .chips button.on { color: #fff; background: rgba(69, 195, 255, .3); }
 .nw { display: flex; gap: 10px; padding: 10px; text-align: left;
   border-radius: 10px; color: #E6F6FF; align-items: flex-start; }
+.rql { width: 100%; max-width: 760px; margin: 0 auto; display: grid;
+  gap: 6px; }
+.rq { display: flex; gap: 12px; align-items: center; padding: 9px 12px;
+  border-radius: 10px; background: rgba(34, 40, 52, .8); color: #E6F6FF;
+  border-left: 3px solid var(--k); min-width: 0; }
+.rq.neuf { animation: rqin .75s cubic-bezier(.2, .8, .3, 1); }
+@keyframes rqin { from { transform: translateY(-14px);
+  background: color-mix(in srgb, var(--k) 45%, #222834); } }
+.rq .ms { color: var(--k); }
+.rq .run { animation: rqrun 1.2s linear infinite; }
+@keyframes rqrun { to { rotate: -360deg; } }
+.rq div { flex: 1; min-width: 0; text-align: left; }
+.rq b { display: block; font-weight: 600; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.rq small { color: #B9D9EE; font-size: 12px; }
+.rq em { font-style: normal; font-weight: 700; font-size: 14px;
+  max-width: 40%; text-align: right;
+  color: color-mix(in srgb, var(--k) 70%, #fff); }
 .nw b { display: block; font-weight: 600; }
 .nw small { color: #8FD4FF; font-size: 12px; }
 .nw img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px;
@@ -3040,7 +3059,8 @@ function options() {
     // Pour le remettre : take($("tts"), $("notifBtn"), ...).
     osec("Préférences", take($("tts"),
       document.querySelector("#ctx button"), ...notifKinds())),
-    osec("Pi", take(by("shell"), by("bilan"), by("screen_"), by("relancer"),
+    osec("Pi", take(by("shell"), by("bilan"), by("requetes"),
+      by("screen_"), by("relancer"),
       by("reboot"))),
     ccBox());
 }
@@ -3061,6 +3081,65 @@ function notifKinds() {
   call("/notif").then(d => { r.classList.toggle("on", d.rappels);
     a.classList.toggle("on", d.reponses); }).catch(() => {});
   return [r, a];
+}
+// Requêtes de Hub reçues par le Pi, en direct tant que la page est ouverte.
+const RQ_ERR = {400: "Demande invalide", 403: "Clé refusée",
+  404: "Introuvable", 412: "Modifié ailleurs", 413: "Trop gros",
+  429: "Trop d'appels", 503: "Indisponible"};
+const RQ_NOM = {tasks: "Tâches", mail: "Mails", claude: "Claude",
+  export: "Copie de secours", import: "Reprise du secours"};
+let rqPb = false;
+function requetes() {
+  drawer(false);
+  let last = null;
+  const list = el("div", {className: "rql"}), seen = new Set();
+  const oct = n => n < 1e3 ? n + " o" : n < 1e6 ? Math.round(n / 1e3) + " Ko"
+    : (n / 1e6).toFixed(1).replace(".", ",") + " Mo";
+  const dur = ms => ms < 1e3 ? Math.round(ms) + " ms"
+    : (ms / 1e3).toFixed(1).replace(".", ",") + " s";
+  const draw = () => {
+    if (!last) return;
+    const rows = last.r.slice().reverse().map(q => {
+      const ms = q.ms ?? (last.now - q.t) * 1e3, run = q.ms === null;
+      const bad = q.err || q.code >= 400 || !run && !q.code;
+      // Claude et la relève des mails sont lents par nature.
+      const slow = ms > 3e3 && !/claude|mail/.test(q.p);
+      return {q, ms, run, bad, slow}; }).filter(x => !rqPb || x.bad || x.slow);
+    list.replaceChildren(...rows.map(({q, ms, run, bad, slow}) => {
+      const f = q.p.match(/\/files\/([^/]*)\/?(.*)/);
+      const nom = q.p.replace(/\/$/, "").split("/").pop();
+      const what = f ? f[2] || "Liste des fichiers"
+        : (RQ_NOM[nom] || nom.replace(".json", "")) +
+          (q.quoi ? " · " + q.quoi : "");
+      const id = q.t + q.p, neuf = !seen.has(id); seen.add(id);
+      const c = bad ? "#FF7F8E" : slow ? "#FFC24D" : run ? "#45C3FF"
+        : "#5FD38D";
+      const d = el("div", {className: "rq" + (neuf ? " neuf" : "")},
+        el("span", {className: "ms" + (run ? " run" : ""), textContent:
+          run ? "sync" : q.m === "PUT" ? "upload" : q.m === "DELETE"
+            ? "delete" : q.m === "POST" ? "swap_vert" : "download"}),
+        el("div", {}, el("b", {textContent: what}), el("small", {textContent:
+          [new Date(q.t * 1e3).toLocaleTimeString("fr-BE"),
+            q.nom || "Appareil inconnu", oct(Math.max(q.in, q.out))]
+            .join(" · ")})),
+        el("em", {textContent: bad ? q.code >= 400 ? RQ_ERR[q.code]
+          || "Erreur " + q.code : q.code && q.err || "Coupée" : dur(ms)}));
+      d.style.setProperty("--k", c); return d; }));
+    if (!rows.length) list.append(el("p", {textContent: rqPb
+      ? "Aucun problème" : "Aucune requête"})); };
+  const chip = (v, t) => el("button", {className: rqPb === v ? "on" : "",
+    textContent: t, onclick: e => { rqPb = v;
+      e.target.parentNode.querySelectorAll("button").forEach(
+        b => b.classList.toggle("on", b === e.target)); draw(); }});
+  popen("Requêtes", el("div", {className: "chips"}, chip(false, "Toutes"),
+    chip(true, "Problèmes")), list);
+  const tick = async () => {
+    if (!list.isConnected) return;
+    if (!document.hidden) try { last = await call("/requetes"); draw(); }
+      catch (e) { if (!last) list.replaceChildren(
+        el("p", {textContent: e.message})); }
+    setTimeout(tick, 2000); };
+  tick();
 }
 // Écran du terminal de Claude + touches (connexion, menus) sans taper.
 async function screen_() {

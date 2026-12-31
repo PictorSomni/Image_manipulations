@@ -18,6 +18,7 @@ sa copie locale.
 
 import json
 import os
+import socket
 from collections import Counter
 import urllib.error
 import urllib.parse
@@ -29,6 +30,8 @@ try:  # Pi en panne : adresse du secours (Pi/secours.sh)
         URL = _f.read().strip() or URL
 except OSError:
     pass
+# Nom de la machine, pour la page Requêtes de PictorSomni.
+NOM = urllib.parse.quote(socket.gethostname().split(".")[0])
 _KEY_FILE = os.path.expanduser("~/.hub_sync")
 
 
@@ -54,7 +57,8 @@ def available():
 def _req(method, name, body=None, timeout=8, headers=None):
     req = urllib.request.Request(
         URL + name + ".json", data=body, method=method,
-        headers={"X-Hub-Key": _key(), "Content-Type": "application/json",
+        headers={"X-Hub-Key": _key(), "X-Hub-Nom": NOM,
+                 "Content-Type": "application/json",
                  **(headers or {})})
     return urllib.request.urlopen(req, timeout=timeout)
 
@@ -66,7 +70,8 @@ def file_req(method, page_id, name=None, body=None, timeout=60):
     if name:
         url += "/" + urllib.parse.quote(name)
     req = urllib.request.Request(url, data=body, method=method,
-                                 headers={"X-Hub-Key": _key()})
+                                 headers={"X-Hub-Key": _key(),
+                                          "X-Hub-Nom": NOM})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
@@ -78,7 +83,7 @@ def tasks_call(tool, args, timeout=30):
         req = urllib.request.Request(
             URL + "tasks", method="POST",
             data=json.dumps({"tool": tool, "args": args}).encode(),
-            headers={"X-Hub-Key": _key(),
+            headers={"X-Hub-Key": _key(), "X-Hub-Nom": NOM,
                      "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.read().decode("utf-8")
@@ -281,7 +286,7 @@ def ask_claude(prompt, timeout=320, skill=None):
     req = urllib.request.Request(
         URL + "claude", method="POST",
         data=json.dumps({"prompt": prompt, "skill": skill}).encode(),
-        headers={"X-Hub-Key": _key(),
+        headers={"X-Hub-Key": _key(), "X-Hub-Nom": NOM,
                  "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.load(resp)
@@ -295,7 +300,7 @@ def mail(action, timeout=320, **args):
     req = urllib.request.Request(
         URL + "mail", method="POST",
         data=json.dumps({"action": action, **args}).encode(),
-        headers={"X-Hub-Key": _key(),
+        headers={"X-Hub-Key": _key(), "X-Hub-Nom": NOM,
                  "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.load(resp)

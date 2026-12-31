@@ -14,6 +14,8 @@ GET /export : zip des listes + tâches (copie du PC de secours, 15 min).
 POST /import {"pages": {pid: page}} : tâches modifiées pendant une panne,
 reprises telles quelles (le secours gagne) puis recopiées vers Notion.
 
+GET /requetes : dernières requêtes reçues (page Requêtes de PictorSomni).
+
 HUB_SYNC_SECOURS=1 : tourne sur le PC du magasin quand le Pi est
 injoignable (Data/hub_secours.py) — ni Notion, ni mails, ni Claude."""
 import shutil
@@ -54,6 +56,8 @@ NAME_RE = re.compile(r"^[a-z0-9_-]{1,40}\.json$")
 LOCK = threading.Lock()
 CLAUDE = os.path.expanduser("~/.local/bin/claude")
 CLAUDE_SLOTS = threading.Semaphore(2)
+# Dernières requêtes, en mémoire seulement et sans leur contenu.
+REQS = collections.deque(maxlen=300)
 CLAUDE_CWD = os.path.expanduser("~/hub_sync/claude_cwd")
 SKILLS_DIR = os.path.expanduser("~/.claude/skills")
 
@@ -93,6 +97,45 @@ def etag(body):
 
 
 class H(http.server.BaseHTTPRequestHandler):
+    req = None
+
+    def parse_request(self):
+        """Requête notée dès son arrivée : un envoi lent se voit en cours."""
+        ok = super().parse_request()
+        if ok and not self.path.rstrip("/").endswith("/requetes"):
+            size = self.headers.get("Content-Length", "")
+            self.req = {
+                "t": time.time(), "m": self.command,
+                "p": urllib.parse.unquote(self.path)[:200],
+                "nom": urllib.parse.unquote(
+                    self.headers.get("X-Hub-Nom", ""))[:40],
+                "in": int(size) if size.isdecimal() else 0,
+                "out": 0, "code": None, "ms": None, "quoi": "", "err": ""}
+            REQS.append(self.req)
+        return ok
+
+    def handle_one_request(self):
+        self.req = None
+        try:
+            super().handle_one_request()
+        except Exception as exc:
+            if self.req:
+                self.req["err"] = type(exc).__name__
+            raise
+        finally:
+            if self.req:
+                self.req["ms"] = round((time.time() - self.req["t"]) * 1000)
+
+    def send_response(self, code, message=None):
+        if self.req:
+            self.req["code"] = int(code)
+        super().send_response(code, message)
+
+    def send_header(self, keyword, value):
+        if self.req and keyword == "Content-Length":
+            self.req["out"] = int(value)
+        super().send_header(keyword, value)
+
     def _path(self):
         if not _key_ok(self.headers.get("X-Hub-Key", "")):
             self.send_error(403)
@@ -197,6 +240,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 return
             self._reply(200, _export(), "application/zip")
             return
+        if self.path.rstrip("/").endswith("/requetes"):
+            if not _key_ok(self.headers.get("X-Hub-Key", "")):
+                self.send_error(403)
+                return
+            self._reply(200, json.dumps(list(REQS)).encode())
+            return
         path = self._path()
         if not path:
             return
@@ -220,7 +269,10 @@ class H(http.server.BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", 0))
             try:
                 req = json.loads(self.rfile.read(size))
+                self.req["quoi"] = str(req["tool"])[:60]
                 out = tasks.call_tool(req["tool"], req["args"])
+                if str(out).startswith("Erreur"):
+                    self.req["err"] = str(out)[:200]
             except (ValueError, KeyError):
                 self.send_error(400)
                 return
@@ -244,6 +296,7 @@ class H(http.server.BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", 0))
             try:
                 req = json.loads(self.rfile.read(min(size, 40_000_000)))
+                self.req["quoi"] = str(req.get("action"))[:60]
                 if req.get("action") == "fetch":  # bouton Rafraîchir
                     mail_watch.run()
                     out = {"ok": True}
@@ -251,6 +304,7 @@ class H(http.server.BaseHTTPRequestHandler):
                     out = {"ok": mail_reply.call(req)}
             except Exception as exc:
                 out = {"error": str(exc)}
+                self.req["err"] = str(exc)[:200]
             self._reply(200, json.dumps(out, ensure_ascii=False).encode(),
                         "application/json")
             return
@@ -292,6 +346,7 @@ class H(http.server.BaseHTTPRequestHandler):
                     else {"error": (r.stderr or r.stdout).strip()[-500:]}
             except subprocess.TimeoutExpired:
                 out = {"error": "Pas de réponse après 5 minutes"}
+        self.req["err"] = out.get("error", "")[:200]
         body = json.dumps(out, ensure_ascii=False).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")

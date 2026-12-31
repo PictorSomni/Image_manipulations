@@ -871,6 +871,18 @@ class Handler(quiz.Handler):
             return self._send(200, _perso())
         if path == "/brief":
             return self._send(200, _brief())
+        if path == "/requetes":  # reçues par hub-sync (Pi/server.py)
+            try:
+                with open(os.path.expanduser("~/.hub_sync_key")) as f:
+                    key = f.read().strip()
+                with urllib.request.urlopen(urllib.request.Request(
+                        "http://127.0.0.1:8095/requetes",
+                        headers={"X-Hub-Key": key}), timeout=5) as r:
+                    return self._send(200, {"r": json.load(r),
+                                            "now": time.time()})
+            except (OSError, ValueError) as exc:
+                return self._send(502, {
+                    "error": f"hub-sync ne répond pas ({exc})"})
         if path == "/job":
             return self._send(200, _job)
         if path == "/screen":
