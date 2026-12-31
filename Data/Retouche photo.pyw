@@ -32,15 +32,18 @@ import base64
 import inspect
 import copy
 import ctypes
+import errno
 import gc
 import io
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import threading
 import time
+import traceback
 import importlib.machinery
 import importlib.util
 import types
@@ -50,6 +53,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import CONSTANTS
 import colorsys
+import hub_toasts
 import image_ops
 import ui_helpers
 import flet as ft
@@ -123,6 +127,52 @@ def _update_in_place(dst, src):
             _update_in_place(dst[key], value)
         else:
             dst[key] = value
+
+
+def _why(exc):
+    """Erreur de lecture / d'écriture en clair."""
+    code = getattr(exc, "errno", None)
+    if isinstance(exc, PermissionError) or code == errno.EROFS:
+        return "protégé en écriture"
+    if code == errno.ENOSPC:
+        return "disque plein"
+    if isinstance(exc, FileNotFoundError):
+        return "introuvable"
+    return str(exc) or type(exc).__name__
+
+
+class _ErrorWatch:
+    """stderr recopié : chaque erreur s'affiche aussi dans la fenêtre
+    (elles ne se voyaient que dans Hub, réduit derrière — retour user)."""
+
+    def __init__(self, stream, show):
+        self._stream, self._show = stream, show
+        self._seen = {}
+
+    def write(self, text):
+        if self._stream:
+            self._stream.write(text)
+        for line in text.splitlines():
+            # Lignes en retrait = code cité par la trace, pas l'erreur.
+            if line[:1].isspace() or not re.search(
+                    r"(Error|Exception)\b", line):
+                continue
+            now = time.monotonic()
+            # Une même erreur en boucle ne donne qu'une carte.
+            if now - self._seen.get(line, -60) > 30:
+                self._seen[line] = now
+                try:
+                    self._show(f"[ERREUR] {line[:300]}")
+                except Exception:
+                    pass  # fenêtre déjà fermée
+        return len(text)
+
+    def flush(self):
+        if self._stream:
+            self._stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
 
 
 def default_params():
@@ -705,6 +755,9 @@ def main(page: ft.Page):
     page.bgcolor = BG
     page.padding = 0
     page.run_task(ui_helpers.force_front, page)
+    toasts = hub_toasts.Toasts(page)
+    sys.stderr = _ErrorWatch(
+        sys.stderr, lambda msg: page.run_task(toasts.show, msg, RED))
 
     folder_path = Path(os.environ.get(
         "FOLDER_PATH", str(Path(__file__).resolve().parent)))
@@ -740,6 +793,8 @@ def main(page: ft.Page):
         "cur": None,
         "base": None,
         "checked": set(),
+        "batch_ok": {},  # enregistrées par le lot : {nom: réglages}
+        "out_dir": folder_path,
         # Résultats IA / Redresser en attente (nom → image pleine taille),
         # écrits sur disque seulement à « Valider ».
         # ponytail: tout en RAM, à revoir si on retouche des centaines
@@ -1438,6 +1493,7 @@ def main(page: ft.Page):
                 if failures <= 3:
                     time.sleep(0.05)
                     continue
+                print(f"Aperçu impossible : {exc!r}", file=sys.stderr)
 
                 async def _unveil():
                     if state.get("batch"):
@@ -1528,6 +1584,11 @@ def main(page: ft.Page):
         return state["overrides"].get(name) or state["base"]
 
     def _is_edited(name):
+        # Déjà enregistrée par un lot en partie raté : seules les autres
+        # sont à refaire, sauf si on l'a retouchée depuis.
+        if (name not in state["staged"] and name in state["batch_ok"]
+                and state["batch_ok"][name] == _photo_params(name)):
+            return False
         return name in state["staged"] or (
             state["base"] is not None
             and _photo_params(name) != state["base"])
@@ -3097,95 +3158,168 @@ def main(page: ft.Page):
         progress_text.value = f"{done} / {total}"
         veil_text.value = f"Traitement {done} / {total}…"
 
+    def _process_one(name, out_dir):
+        """Traite et enregistre une image ; lève en cas de problème."""
+        # Hors du dossier source : rien n'y est touché, ni copié.
+        away = out_dir != folder_path
+        originaux_folder = folder_path / "ORIGINAUX"
+        src_path = folder_path / name
+        with Image.open(src_path) as raw:
+            date_label = image_ops.get_date_taken(raw)
+            src_dpi = raw.info.get("dpi")
+            src_exif = raw.getexif()
+        img = state["staged"].get(name) or image_ops.open_srgb(src_path)
+        # Préfixes de recadrage retirés : une seule copie par original.
+        stem = _FMT_PREFIX.sub("", Path(name).stem)
+        if not away and not (originaux_folder.is_dir() and any(
+                Path(f).stem == stem
+                for f in os.listdir(originaux_folder))):
+            originaux_folder.mkdir(exist_ok=True)
+            shutil.copy2(src_path, originaux_folder / name)
+        file_params = state["overrides"][name]
+        result = run_pipeline(img, file_params,
+                              date_label=date_label, filename_stem=stem)
+        fmt = state.get("crop_fmt", {}).get(name)
+        if fmt:
+            stem = f"{fmt}_{stem}"
+        elif stem != Path(name).stem:
+            stem = Path(name).stem  # pas recadré : nom inchangé
+        # Fond transparent (détourage) : le pipeline sort du RGB, on
+        # remet l'alpha d'origine et on enregistre en PNG.
+        alpha = img.mode == "RGBA" and result.size == img.size
+        if alpha:
+            result = result.convert("RGB")
+            result.putalpha(img.getchannel("A"))
+        ext = "png" if alpha else "jpg"
+        out_path = out_dir / f"{stem}.{ext}"
+        n = 2
+        while away and out_path.exists():  # ne rien écraser ailleurs
+            out_path = out_dir / f"{stem} ({n}).{ext}"
+            n += 1
+        # Métadonnées gardées ; recadrage en mode résolution = 300 DPI
+        # pour que Photoshop retrouve la taille d'impression.
+        dpi = (300, 300) if fmt and not fmt.startswith("Ratio_") \
+            else (src_dpi or (300, 300))
+        src_exif[0x0112] = 1  # orientation déjà appliquée
+        # Photoshop lit la résolution EXIF avant celle du JFIF.
+        src_exif[0x011A], src_exif[0x011B] = dpi
+        src_exif[0x0128] = 2  # pouces
+        if alpha:
+            result.save(str(out_path), format="PNG", dpi=dpi,
+                        exif=src_exif.tobytes(),
+                        icc_profile=image_ops._SRGB_ICC)
+        else:
+            result.save(str(out_path), format="JPEG",
+                        subsampling=0, quality=100, dpi=dpi,
+                        exif=src_exif.tobytes(),
+                        icc_profile=image_ops._SRGB_ICC)
+        # L'original est déjà en sécurité dans ORIGINAUX/ : on retire
+        # la source d'extension différente pour ne garder qu'une seule
+        # version (la dernière validée) dans le dossier courant.
+        if (not away and src_path != out_path
+                and src_path.exists()):
+            for attempt in range(5):
+                try:
+                    src_path.unlink()
+                    break
+                except OSError:
+                    if attempt == 4:
+                        raise
+                    time.sleep(0.3 * (attempt + 1))
+        # Seulement une fois tout réussi : un nouvel essai repart du
+        # même résultat IA et du même format.
+        state["staged"].pop(name, None)
+        state.get("crop_fmt", {}).pop(name, None)
+        state["batch_ok"][name] = copy.deepcopy(file_params)
+
+    def _show_failed(failed, done, total):
+        """Lot en partie ou totalement raté : rien n'est perdu, on peut
+        corriger le dossier et réessayer, ou enregistrer ailleurs."""
+        folder = state["out_dir"]
+
+        def _retry(e=None):
+            fail_dlg.open = False
+            _confirm_batch(None)
+
+        async def _elsewhere(e):
+            picked = await ft.FilePicker().get_directory_path(
+                dialog_title="Enregistrer dans")
+            if picked:
+                state["out_dir"] = Path(picked)
+                _retry()
+
+        def _open_folder(e):
+            if sys.platform == "win32":
+                os.startfile(folder)
+            else:
+                subprocess.Popen(["open" if sys.platform == "darwin"
+                                  else "xdg-open", str(folder)])
+
+        def _close(e):
+            fail_dlg.open = False
+            page.update()
+
+        lines = [ft.Text(f"{name} : {why}", size=CONSTANTS.TEXT_SM,
+                         color=WHITE) for name, why in failed[:8]]
+        if len(failed) > 8:
+            lines.append(ft.Text(f"+ {len(failed) - 8}",
+                                 size=CONSTANTS.TEXT_SM, color=WHITE))
+        fail_dlg = ft.AlertDialog(
+            modal=True,
+            icon=ft.Icon(ft.Icons.ERROR, color=RED, size=36),
+            title=ft.Text(f"{done} / {total} enregistrées",
+                          size=CONSTANTS.TEXT_LG, color=RED),
+            content=ft.Column([
+                *lines,
+                ft.Text(str(folder), size=CONSTANTS.TEXT_SM, color=ORANGE,
+                        selectable=True)],
+                tight=True, spacing=6),
+            actions=[
+                ft.TextButton("Fermer", on_click=_close),
+                ft.TextButton("Ouvrir le dossier", on_click=_open_folder),
+                ft.TextButton("Réessayer", on_click=_retry),
+                ft.FilledButton("Enregistrer ailleurs", bgcolor=GREEN,
+                                color=DARK, on_click=_elsewhere)])
+        ui_helpers.show_dialog(page, fail_dlg)
+
     def batch_worker(params_snapshot):
         # Enregistre en place, dans le dossier source — plus de sous-dossier
         # RETOUCHE. Le tout premier original de chaque fichier est préservé
         # dans ORIGINAUX/ (jamais écrasé par un lot ultérieur) ; le fichier
         # dans le dossier courant, lui, reflète toujours la dernière version
         # validée (retour user).
-        originaux_folder = folder_path / "ORIGINAUX"
-        # Réglages utilisés pour ce lot — rechargeables via "Charger des
-        # réglages…" pour reprendre et ajuster un lot précédent.
-        with open(folder_path / "retouche_params.json", "w",
-                  encoding="utf-8") as f:
-            todo = [n for n in file_names if _is_edited(n)]
-            # Réglages photo par photo : "Charger des réglages…" les
-            # redistribue sur chaque image.
-            json.dump(dict(params_snapshot, _photos={
-                n: _photo_params(n) for n in todo}), f, indent=2,
-                ensure_ascii=False)
+        out_dir = state["out_dir"]
+        todo = [n for n in file_names if _is_edited(n)]
         total = len(todo)
         done = 0
+        failed = []  # (nom, raison)
+        # Réglages utilisés pour ce lot — rechargeables via "Charger des
+        # réglages…" pour reprendre et ajuster un lot précédent. Première
+        # écriture : un dossier protégé se voit ici, avant tout calcul.
+        try:
+            with open(out_dir / "retouche_params.json", "w",
+                      encoding="utf-8") as f:
+                # Réglages photo par photo : "Charger des réglages…" les
+                # redistribue sur chaque image.
+                json.dump(dict(params_snapshot, _photos={
+                    n: _photo_params(n) for n in todo}), f, indent=2,
+                    ensure_ascii=False)
+        except Exception as exc:
+            traceback.print_exc()
+            failed.append((out_dir.name or str(out_dir), _why(exc)))
+            todo = []
         for i, name in enumerate(todo):
             if batch_stop.is_set():
                 break
             print(f"Image {i + 1} sur {total}")
-            src_path = folder_path / name
             try:
-                with Image.open(src_path) as raw:
-                    date_label = image_ops.get_date_taken(raw)
-                    src_dpi = raw.info.get("dpi")
-                    src_exif = raw.getexif()
-                img = (state["staged"].get(name)
-                       or image_ops.open_srgb(src_path))
-            except Exception:
-                continue
-            # Préfixes de recadrage retirés : une seule copie par original.
-            stem = _FMT_PREFIX.sub("", Path(name).stem)
-            if not (originaux_folder.is_dir() and any(
-                    Path(f).stem == stem
-                    for f in os.listdir(originaux_folder))):
-                originaux_folder.mkdir(exist_ok=True)
-                shutil.copy2(src_path, originaux_folder / name)
-            file_params = state["overrides"][name]
-            result = run_pipeline(img, file_params,
-                                  date_label=date_label, filename_stem=stem)
-            fmt = state.get("crop_fmt", {}).pop(name, None)
-            if fmt:
-                stem = f"{fmt}_{stem}"
-            elif stem != Path(name).stem:
-                stem = Path(name).stem  # pas recadré : nom inchangé
-            # Fond transparent (détourage) : le pipeline sort du RGB, on
-            # remet l'alpha d'origine et on enregistre en PNG.
-            alpha = img.mode == "RGBA" and result.size == img.size
-            if alpha:
-                result = result.convert("RGB")
-                result.putalpha(img.getchannel("A"))
-            out_path = folder_path / f"{stem}.{'png' if alpha else 'jpg'}"
-            # Métadonnées gardées ; recadrage en mode résolution = 300 DPI
-            # pour que Photoshop retrouve la taille d'impression.
-            dpi = (300, 300) if fmt and not fmt.startswith("Ratio_") \
-                else (src_dpi or (300, 300))
-            src_exif[0x0112] = 1  # orientation déjà appliquée
-            # Photoshop lit la résolution EXIF avant celle du JFIF.
-            src_exif[0x011A], src_exif[0x011B] = dpi
-            src_exif[0x0128] = 2  # pouces
-            if alpha:
-                result.save(str(out_path), format="PNG", dpi=dpi,
-                            exif=src_exif.tobytes(),
-                            icc_profile=image_ops._SRGB_ICC)
-            else:
-                result.save(str(out_path), format="JPEG",
-                            subsampling=0, quality=100, dpi=dpi,
-                            exif=src_exif.tobytes(),
-                            icc_profile=image_ops._SRGB_ICC)
-            state["staged"].pop(name, None)
-            # L'original est déjà en sécurité dans ORIGINAUX/ : on retire
-            # la source d'extension différente pour ne garder qu'une seule
-            # version (la dernière validée) dans le dossier courant.
-            if src_path != out_path and src_path.exists():
-                for attempt in range(5):
-                    try:
-                        src_path.unlink()
-                        break
-                    except OSError:
-                        if attempt == 4:
-                            raise
-                        time.sleep(0.3 * (attempt + 1))
+                _process_one(name, out_dir)
+                done += 1
+            except Exception as exc:
+                traceback.print_exc()
+                failed.append((name, _why(exc)))
 
-            done = i + 1
-
-            async def _tick(done=done, total=total):
+            async def _tick(done=i + 1, total=total):
                 _update_progress(done, total)
                 progress_bar.update()
                 progress_text.update()
@@ -3193,14 +3327,22 @@ def main(page: ft.Page):
             page.run_task(_tick)
 
         stopped = batch_stop.is_set()
-        if stopped:
+        if failed:
+            print(f"{done} image(s) sur {total} enregistrée(s)")
+        elif stopped:
             print(f"Traitement interrompu — {done} image(s) sur {total} "
-                  f"traitées, enregistrées dans {folder_path}")
+                  f"traitées, enregistrées dans {out_dir}")
         else:
             print("Terminé !")
-            print(f"NAVIGATE_TO:{folder_path}")
+            print(f"NAVIGATE_TO:{out_dir}")
 
         async def _done(stopped=stopped, done=done, total=total):
+            if failed:
+                progress_text.value = f"{done} / {total}"
+                _set_batch_running(False)
+                _refresh_filmstrip()
+                _show_failed(failed, done, total)
+                return
             # Interruption : on reste dans l'app (les réglages sont encore
             # là, on peut relancer) ; fin normale : on ferme comme avant.
             if stopped:
@@ -3889,7 +4031,7 @@ def main(page: ft.Page):
             try:
                 image_ops.nb3_compute(src, what)
             except Exception as exc:
-                print(f"[NB3] {exc}")
+                print(f"[NB3] {exc!r}", file=sys.stderr)
             ui_helpers.set_busy_veil(load_veil, False)
             ia_bar.visible, ia_ok.disabled = False, False
             page.update()
@@ -4348,6 +4490,14 @@ def main(page: ft.Page):
         threading.Thread(target=_load_thumbs, daemon=True).start()
         if os.environ.get("START_TAB") in rail_buttons:
             _show_pane(os.environ["START_TAB"])
+        # Dossier protégé : prévenir avant de retoucher, pas à la fin.
+        try:
+            # Pas tempfile : sous Windows il réessaie sans fin si refusé.
+            probe = folder_path / f".essai_{os.getpid()}"
+            probe.touch()
+            probe.unlink()
+        except OSError as exc:
+            await toasts.show(f"[ERREUR] Dossier {_why(exc)}", RED)
 
     page.run_task(_startup)
 
