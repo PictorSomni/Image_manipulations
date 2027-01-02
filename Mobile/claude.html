@@ -3268,8 +3268,8 @@ const iso = d => d.toLocaleDateString("sv");  // AAAA-MM-JJ local
 const fdate = s => new Date(s + "T12:00").toLocaleDateString("fr-BE",
   {weekday: "short", day: "numeric", month: "short"});
 async function perso() {
-  if (!PERSO) PERSO = await call("/perso");
-  return PERSO;
+  // Toujours relu : un client resté ouvert écraserait les ajouts du Pi.
+  return PERSO = await call("/perso");
 }
 const psave = () => call("/perso", PERSO).catch(e => toast(e.message));
 const pid = () => Date.now().toString(36) + Math.random().toString(36)
@@ -3397,11 +3397,12 @@ function evRow(e, s, after) {
     el("span", {textContent: e.t}),
     e.r ? el("i", {className: "ms rr", textContent: "repeat",
       title: RREP[e.r]}) : null,
+    ib("edit", () => daySheet(e.d, e), "k-blue"),
     ib("delete", () => {
       PERSO.events = PERSO.events.filter(x => x !== e); psave(); after();
     }));
 }
-function daySheet(s) {
+function daySheet(s, ed) {  // ed : événement à modifier
   document.querySelector(".sheet")?.remove();
   const close = () => { sh.remove(); drawAgenda(); };
   const txt = el("input", {placeholder: "Nouvel événement",
@@ -3410,24 +3411,32 @@ function daySheet(s) {
   const rep = el("select", {}, el("option", {value: "",
     textContent: "Une fois"}), ...Object.entries(RREP).map(([v, t]) =>
     el("option", {value: v, textContent: t})));
+  const day = ed && el("input", {type: "date", value: ed.d});
+  if (ed) { txt.value = ed.t; hr.value = ed.h || ""; rep.value = ed.r || ""; }
   const add = () => {
     if (!txt.value.trim()) return;
+    if (ed) {
+      Object.assign(ed, {t: txt.value.trim(), d: day.value || ed.d,
+        h: hr.value, r: rep.value || undefined, rem: undefined});
+      psave(); return daySheet(ed.d);
+    }
     PERSO.events.push({id: pid(), t: txt.value.trim(), d: s, h: hr.value,
       ...(rep.value ? {r: rep.value} : {})});
     psave(); daySheet(s);
   };
   txt.onkeydown = e => { if (e.key === "Enter") add(); };
-  const evs = evOn(s);
+  const evs = ed ? [] : evOn(s);
   const sh = el("div", {className: "sheet", onclick: e => {
       if (e.target === sh) close(); }},
     el("div", {},
-      el("h3", {}, fdate(s), ib("close", close)),
+      el("h3", {}, ed ? "Modifier" : fdate(s), ib("close", close)),
       ...evs.map(e => evRow(e, null, () => daySheet(s))),
-      el("div", {className: "padd"}, txt, hr, rep,
+      el("div", {className: "padd"}, txt, day, hr, rep,
         el("button", {className: "k-blue lz", onclick: add},
-          el("span", {className: "ms", textContent: "add"})))));
+          el("span", {className: "ms",
+            textContent: ed ? "check" : "add"})))));
   document.body.append(sh);
-  if (!evs.length && matchMedia("(hover: hover)").matches) txt.focus();
+  if ((ed || !evs.length) && matchMedia("(hover: hover)").matches) txt.focus();
 }
 function drawAgenda() {
   const today = iso(new Date());
