@@ -964,8 +964,15 @@ function shopOpen() {
   const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
   return ![0, 2].includes(d.getDay()) && m >= 570 && m < 1080;
 }
+// Lecture auto : coupée aux heures du magasin, sauf si le bouton a été
+// touché aujourd'hui (congé, fermeture exceptionnelle).
+function ttsOn() {
+  let day = "";
+  try { day = localStorage.getItem("ttsDay"); } catch (e) {}
+  return tts && (!shopOpen() || day === new Date().toDateString());
+}
 function sayOnce(t) {
-  if (shopOpen()) return;  // magasin ouvert : lecture auto coupée
+  if (!ttsOn()) return;
   try {
     const h = t.length + ":" + t.slice(0, 80);
     const o = JSON.parse(localStorage.getItem("said") || "{}");
@@ -1118,18 +1125,22 @@ document.addEventListener("visibilitychange", () => {
 let talking = null;
 function hush() { talking = null; speechSynthesis.cancel(); }
 function drawTts() {
-  $("tts").innerHTML = `<span class="ms">${tts ? "volume_up" :
+  const on = ttsOn();
+  $("tts").innerHTML = `<span class="ms">${on ? "volume_up" :
     "volume_off"}</span> Lecture`;
-  $("tts").classList.toggle("go", tts);
+  $("tts").classList.toggle("go", on);
 }
 function toggleTts() {
-  tts = !tts;
-  try { localStorage.setItem("tts", tts ? "1" : "0"); } catch (e) {}
+  tts = !ttsOn();
+  try { localStorage.setItem("tts", tts ? "1" : "0");
+    localStorage.setItem("ttsDay", tts ? new Date().toDateString() : "");
+  } catch (e) {}
   speechSynthesis.cancel();
   if (tts) say("Lecture activée");  // iOS : 1er son lancé par un geste
   drawTts();
 }
 drawTts();
+setInterval(drawTts, 60000);  // le bouton suit les heures du magasin
 // iOS n'autorise la voix qu'après un geste dans la page, à chaque
 // chargement : le premier toucher la débloque en silence.
 // pointerdown ne compte pas comme geste pour Safari : touchend/click.
